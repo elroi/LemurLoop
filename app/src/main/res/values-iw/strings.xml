@@ -780,4 +780,7 @@
     <string name="voice_challenge_listening">מקשיב… אמור את התשובה</string>
     <string name="voice_challenge_say_answer_hint">ענה על השאלה בקול</string>
     <string name="voice_challenge_type_heading">הקלד את התשובה</string>
+    <string name="wizard_3_voice_challenge">ענה בקול</string>
+    <string name="wizard_3_voice_challenge_desc">אמור את התשובה לבדיקת היקיצה במקום להקיש. תמיד אפשר להקליד במקום.</string>
+    <string name="wizard_voice_permission_required">נדרשת הרשאת מיקרופון כדי לענות בקול.</string>
 </resources>

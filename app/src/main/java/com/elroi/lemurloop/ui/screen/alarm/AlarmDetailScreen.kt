@@ -116,6 +116,20 @@ fun AlarmDetailScreen(
     var soundUri       by remember { mutableStateOf<String?>(null) }
     var soundName      by remember { mutableStateOf(context.getString(R.string.settings_sound_default)) }
     var isSmartWakeupEnabled by remember { mutableStateOf<Boolean>(false) }
+    var isVoiceChallengeEnabled by remember { mutableStateOf<Boolean>(false) }
+    var hasRecordAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasRecordAudioPermission = isGranted
+        isVoiceChallengeEnabled = isGranted
+    }
     var wakeupCheckDelayMinutes by remember { mutableIntStateOf(3) }
     var wakeupCheckTimeoutSeconds by remember { mutableIntStateOf(60) }
     var briefingTimeoutSeconds by remember { mutableIntStateOf(defaultSettings.briefingTimeoutSeconds) }
@@ -135,7 +149,7 @@ fun AlarmDetailScreen(
         snoozeDuration, isSnoozeEnabled, crescendoDuration, isBriefingEnabled, aiPersona, isTtsEnabled, isEvasiveSnooze,
         evasiveSnoozesBeforeMoving, isSmoothFadeOut, isVibrate, isSoundEnabled, soundUri, isSmartWakeupEnabled,
         wakeupCheckDelayMinutes, wakeupCheckTimeoutSeconds, briefingTimeoutSeconds,
-        vibrationPattern, vibrationCrescendoStartGapSeconds
+        vibrationPattern, vibrationCrescendoStartGapSeconds, isVoiceChallengeEnabled
     ) {
         val current = AlarmStateSnapshot(
             time, label, isGentleWake, buddyPhone, buddyName,
@@ -145,7 +159,7 @@ fun AlarmDetailScreen(
             snoozeDuration, isSnoozeEnabled, crescendoDuration, isBriefingEnabled, aiPersona, isTtsEnabled, isEvasiveSnooze,
             evasiveSnoozesBeforeMoving, isSmoothFadeOut, isVibrate, isSoundEnabled, soundUri, isSmartWakeupEnabled,
             wakeupCheckDelayMinutes, wakeupCheckTimeoutSeconds, briefingTimeoutSeconds,
-            vibrationPattern, vibrationCrescendoStartGapSeconds
+            vibrationPattern, vibrationCrescendoStartGapSeconds, isVoiceChallengeEnabled
         )
         initialState != null && current != initialState
     }
@@ -293,6 +307,10 @@ fun AlarmDetailScreen(
                     isVibrate      = it.isVibrate
                     isSoundEnabled = it.isSoundEnabled
                     isSmartWakeupEnabled = it.isSmartWakeupEnabled
+                    isVoiceChallengeEnabled = it.isVoiceChallengeEnabled
+                    hasRecordAudioPermission = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
                     wakeupCheckDelayMinutes = it.wakeupCheckDelayMinutes
                     wakeupCheckTimeoutSeconds = it.wakeupCheckTimeoutSeconds
                     briefingTimeoutSeconds = it.briefingTimeoutSeconds
@@ -307,7 +325,7 @@ fun AlarmDetailScreen(
                             snoozeDuration, isSnoozeEnabled, crescendoDuration, isBriefingEnabled, aiPersona, isTtsEnabled, isEvasiveSnooze,
                             evasiveSnoozesBeforeMoving, isSmoothFadeOut, isVibrate, isSoundEnabled, soundUri, isSmartWakeupEnabled,
                             wakeupCheckDelayMinutes, wakeupCheckTimeoutSeconds, briefingTimeoutSeconds,
-                            vibrationPattern, vibrationCrescendoStartGapSeconds
+                            vibrationPattern, vibrationCrescendoStartGapSeconds, isVoiceChallengeEnabled
                         )
                     }
                 }
@@ -349,7 +367,7 @@ fun AlarmDetailScreen(
                     snoozeDuration, isSnoozeEnabled, crescendoDuration, isBriefingEnabled, aiPersona, isTtsEnabled, isEvasiveSnooze,
                     evasiveSnoozesBeforeMoving, isSmoothFadeOut, isVibrate, isSoundEnabled, soundUri, isSmartWakeupEnabled,
                     wakeupCheckDelayMinutes, wakeupCheckTimeoutSeconds, briefingTimeoutSeconds,
-                    vibrationPattern, vibrationCrescendoStartGapSeconds
+                    vibrationPattern, vibrationCrescendoStartGapSeconds, isVoiceChallengeEnabled
                 )
             }
         }
@@ -972,6 +990,44 @@ Text(stringResource(R.string.wizard_3_smart_check), fontWeight = FontWeight.Medi
                             valueRange = 10f..120f,
                             steps = 10
                         )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.wizard_3_voice_challenge), fontWeight = FontWeight.Medium)
+                                Text(
+                                    stringResource(R.string.wizard_3_voice_challenge_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = isVoiceChallengeEnabled,
+                                onCheckedChange = { checked ->
+                                    if (checked) {
+                                        if (hasRecordAudioPermission) {
+                                            isVoiceChallengeEnabled = true
+                                        } else {
+                                            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    } else {
+                                        isVoiceChallengeEnabled = false
+                                    }
+                                }
+                            )
+                        }
+                        if (isVoiceChallengeEnabled && !hasRecordAudioPermission) {
+                            Text(
+                                stringResource(R.string.wizard_voice_permission_required),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }
@@ -1153,6 +1209,7 @@ Text(stringResource(R.string.alarm_detail_briefing_title), fontWeight = FontWeig
                         isVibrate             = isVibrate,
                         isSoundEnabled        = isSoundEnabled,
                         isSmartWakeupEnabled  = isSmartWakeupEnabled,
+                        isVoiceChallengeEnabled = isVoiceChallengeEnabled,
                         wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
                         wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
                         briefingTimeoutSeconds = briefingTimeoutSeconds
@@ -1184,6 +1241,7 @@ Text(stringResource(R.string.alarm_detail_briefing_title), fontWeight = FontWeig
                         isVibrate             = isVibrate,
                         isSoundEnabled        = isSoundEnabled,
                         isSmartWakeupEnabled  = isSmartWakeupEnabled,
+                        isVoiceChallengeEnabled = isVoiceChallengeEnabled,
                         wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
                         wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
                         briefingTimeoutSeconds = briefingTimeoutSeconds
@@ -1829,5 +1887,6 @@ private data class AlarmStateSnapshot(
     val wakeupCheckTimeoutSeconds: Int,
     val briefingTimeoutSeconds: Int,
     val vibrationPattern: String,
-    val vibrationCrescendoStartGapSeconds: Int
+    val vibrationCrescendoStartGapSeconds: Int,
+    val isVoiceChallengeEnabled: Boolean
 )

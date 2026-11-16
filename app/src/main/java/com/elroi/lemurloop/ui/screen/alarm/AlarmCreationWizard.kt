@@ -121,6 +121,7 @@ fun AlarmCreationWizard(
     var smileToDismiss by remember { mutableStateOf<Boolean>(defaultSettings.smileToDismiss) }
     var smileFallbackMethod by remember { mutableStateOf<String>(defaultSettings.smileFallbackMethod) }
     var isSmartWakeupEnabled by remember { mutableStateOf<Boolean>(defaultSettings.isSmartWakeupEnabled) }
+    var isVoiceChallengeEnabled by remember { mutableStateOf<Boolean>(false) }
     var wakeupCheckDelayMinutes by remember { mutableIntStateOf(defaultSettings.wakeupCheckDelayMinutes) }
     var wakeupCheckTimeoutSeconds by remember { mutableIntStateOf(defaultSettings.wakeupCheckTimeoutSeconds) }
     
@@ -211,6 +212,7 @@ fun AlarmCreationWizard(
                 isEvasiveSnooze = isEvasiveSnooze,
                 evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving,
                 isSmartWakeupEnabled = isSmartWakeupEnabled,
+                isVoiceChallengeEnabled = isVoiceChallengeEnabled,
                 wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
                 wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
                 userName = buddyUserName,
@@ -365,7 +367,8 @@ fun AlarmCreationWizard(
                             smileFallbackMethod, { smileFallbackMethod = it },
                             isSmartWakeupEnabled, { isSmartWakeupEnabled = it },
                             wakeupCheckDelayMinutes, { wakeupCheckDelayMinutes = it },
-                            wakeupCheckTimeoutSeconds, { wakeupCheckTimeoutSeconds = it }
+                            wakeupCheckTimeoutSeconds, { wakeupCheckTimeoutSeconds = it },
+                            isVoiceChallengeEnabled, { isVoiceChallengeEnabled = it }
                         )
                         3 -> WakeUpBuddyStep(
                             buddyName, buddyPhone, buddyMessage, { buddyMessage = it },
@@ -1364,7 +1367,9 @@ fun WakeUpChallengeStep(
     wakeupCheckDelayMinutes: Int,
     onWakeupCheckDelayChange: (Int) -> Unit,
     wakeupCheckTimeoutSeconds: Int,
-    onWakeupCheckTimeoutChange: (Int) -> Unit
+    onWakeupCheckTimeoutChange: (Int) -> Unit,
+    isVoiceChallengeEnabled: Boolean,
+    onVoiceChallengeChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val cameraPermission = Manifest.permission.CAMERA
@@ -1383,6 +1388,22 @@ fun WakeUpChallengeStep(
         } else {
             onSmileToDismissChange(false)
         }
+    }
+
+    // Voice challenge opt-in requests RECORD_AUDIO here, in the unlocked creation flow — never at
+    // alarm time. If denied, the toggle stays off and the wake-up check uses the typed number pad.
+    var hasRecordAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasRecordAudioPermission = isGranted
+        onVoiceChallengeChange(isGranted)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -1587,6 +1608,33 @@ fun WakeUpChallengeStep(
                         onValueChange = { onWakeupCheckTimeoutChange(it.toInt()) },
                         valueRange = 10f..120f,
                         steps = 10
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                FeatureToggle(
+                    title = stringResource(R.string.wizard_3_voice_challenge),
+                    desc = stringResource(R.string.wizard_3_voice_challenge_desc),
+                    checked = isVoiceChallengeEnabled,
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            if (hasRecordAudioPermission) {
+                                onVoiceChallengeChange(true)
+                            } else {
+                                recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        } else {
+                            onVoiceChallengeChange(false)
+                        }
+                    },
+                    icon = "🎤"
+                )
+                if (isVoiceChallengeEnabled && !hasRecordAudioPermission) {
+                    Text(
+                        stringResource(R.string.wizard_voice_permission_required),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }

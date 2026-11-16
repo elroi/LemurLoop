@@ -782,4 +782,7 @@
     <string name="voice_challenge_listening">Listening… say your answer</string>
     <string name="voice_challenge_say_answer_hint">Answer the question out loud</string>
     <string name="voice_challenge_type_heading">Type your answer</string>
+    <string name="wizard_3_voice_challenge">Answer out loud</string>
+    <string name="wizard_3_voice_challenge_desc">Speak your answer to the wake-up check instead of tapping. Always falls back to typing.</string>
+    <string name="wizard_voice_permission_required">Microphone permission is needed to answer out loud.</string>
 </resources>
