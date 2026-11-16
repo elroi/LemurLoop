@@ -19,6 +19,22 @@ interface TtsEngine {
     val onSpeechCompleted: SharedFlow<Unit>
     fun initializeIfNeeded()
     suspend fun speak(text: String, personaId: String? = null)
+
+    /**
+     * Speak [text] and suspend until the engine actually finishes speaking it
+     * (UtteranceProgressListener.onDone for this specific utterance, or onError), plus a short
+     * acoustic-settling gap. Unlike [speak] — which returns as soon as speaking is *queued* — this
+     * lets a caller start listening only after the app has stopped talking, so the microphone does
+     * not pick up the app's own voice (voice challenge, see docs/voice-challenge-plan.md).
+     * Returns promptly (without awaiting) if the utterance could not be queued, so a caller never
+     * hangs on a broken engine.
+     */
+    suspend fun speakAndAwait(
+        text: String,
+        personaId: String? = null,
+        settlingGapMs: Long = 350L,
+    )
+
     fun stop()
     fun shutdown()
 }
@@ -37,6 +53,10 @@ class TextToSpeechManager @Inject constructor(
     
     private val _onSpeechCompleted = MutableSharedFlow<Unit>()
     override val onSpeechCompleted: SharedFlow<Unit> = _onSpeechCompleted.asSharedFlow()
+
+    /** Per-utterance completion signals for [speakAndAwait], keyed by utterance id. */
+    private val pendingUtterances =
+        java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<Unit>>()
 
     init {
         initializeIfNeeded()
@@ -72,6 +92,7 @@ class TextToSpeechManager @Inject constructor(
 
                     override fun onDone(utteranceId: String?) {
                         Log.d("TTS_DEBUG", "TTS finished speaking")
+                        utteranceId?.let { pendingUtterances.remove(it)?.complete(Unit) }
                         // Fire the completion event
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
                             _onSpeechCompleted.emit(Unit)
@@ -80,6 +101,8 @@ class TextToSpeechManager @Inject constructor(
 
                     override fun onError(utteranceId: String?) {
                         Log.e("TTS_DEBUG", "TTS encountered an error")
+                        // Complete the awaiting caller so speakAndAwait never hangs on an error.
+                        utteranceId?.let { pendingUtterances.remove(it)?.complete(Unit) }
                         // Also fire completion on error to not block the UI forever
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
                             _onSpeechCompleted.emit(Unit)
@@ -122,6 +145,36 @@ class TextToSpeechManager @Inject constructor(
         }
     }
 
+    override suspend fun speakAndAwait(text: String, personaId: String?, settlingGapMs: Long) {
+        initializeIfNeeded()
+        isInitialized.first { it }
+        applyPersonaVoiceConfig(personaId)
+
+        val cleanText = text.replace(Regex("""[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F700}-\x{1F77F}\x{1F780}-\x{1F7FF}\x{1F800}-\x{1F8FF}\x{1F900}-\x{1F9FF}\x{1FA00}-\x{1FA6F}\x{1FA70}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{2300}-\x{23FF}]"""), "")
+
+        val utteranceId = "voice_challenge_${java.util.UUID.randomUUID()}"
+        val completion = kotlinx.coroutines.CompletableDeferred<Unit>()
+        pendingUtterances[utteranceId] = completion
+
+        val params = android.os.Bundle().apply {
+            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
+        }
+        val queued = tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        if (queued == null || queued == TextToSpeech.ERROR) {
+            Log.w("TTS_DEBUG", "speakAndAwait: speak() was not queued (result=$queued); not awaiting")
+            pendingUtterances.remove(utteranceId)
+            return
+        }
+
+        // onDone/onError complete the deferred; the timeout is a safety net for an engine that
+        // reports neither, so the challenge loop can never stall here.
+        kotlinx.coroutines.withTimeoutOrNull(SPEAK_TIMEOUT_MS) { completion.await() }
+        pendingUtterances.remove(utteranceId)
+
+        // Short acoustic-settling gap so the tail of the app's speech is not captured by the mic.
+        if (settlingGapMs > 0) kotlinx.coroutines.delay(settlingGapMs)
+    }
+
     override fun stop() {
         Log.d("TTS_DEBUG", "stop() called")
         tts?.stop()
@@ -133,6 +186,14 @@ class TextToSpeechManager @Inject constructor(
         tts?.shutdown()
         tts = null
         isInitialized.value = false
+        // Release any speakAndAwait callers so they don't hang after the engine is gone.
+        pendingUtterances.values.forEach { it.complete(Unit) }
+        pendingUtterances.clear()
+    }
+
+    companion object {
+        /** Safety net for an engine that reports neither onDone nor onError. */
+        private const val SPEAK_TIMEOUT_MS = 15_000L
     }
 
     private suspend fun applyPersonaVoiceConfig(explicitPersonaId: String?) {
