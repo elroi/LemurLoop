@@ -42,6 +42,8 @@ data class Alarm(
     val isSoundEnabled: Boolean = true,
     val isSnoozeEnabled: Boolean = true,
     val isSmartWakeupEnabled: Boolean = false,
+    /** Opt-in ("Answer out loud"): speak the Smart Wakeup math check and accept a spoken answer. */
+    val isVoiceChallengeEnabled: Boolean = false,
     val wakeupCheckDelayMinutes: Int = 3,
     val wakeupCheckTimeoutSeconds: Int = 60,
     val briefingTimeoutSeconds: Int = 30,

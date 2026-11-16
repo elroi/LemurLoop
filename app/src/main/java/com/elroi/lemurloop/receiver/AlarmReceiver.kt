@@ -49,6 +49,7 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_IS_SOUND_ENABLED, intent.getBooleanExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_IS_SOUND_ENABLED, true))
             putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, intent.getBooleanExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, true))
             putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, intent.getBooleanExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, false))
+            putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, intent.getBooleanExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, false))
             putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, intent.getIntExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, 3))
             putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_WAKEUP_CHECK_TIMEOUT, intent.getIntExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_WAKEUP_CHECK_TIMEOUT, 60))
             putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_BRIEFING_TIMEOUT, intent.getIntExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_BRIEFING_TIMEOUT, 30))

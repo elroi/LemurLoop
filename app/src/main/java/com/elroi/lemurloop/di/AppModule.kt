@@ -50,7 +50,8 @@ object AppModule {
                 com.elroi.lemurloop.data.local.MIGRATION_22_23,
                 com.elroi.lemurloop.data.local.MIGRATION_23_24,
                 com.elroi.lemurloop.data.local.MIGRATION_24_25,
-                com.elroi.lemurloop.data.local.MIGRATION_25_26
+                com.elroi.lemurloop.data.local.MIGRATION_25_26,
+                com.elroi.lemurloop.data.local.MIGRATION_26_27
             )
             .build()
     }

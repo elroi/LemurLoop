@@ -92,6 +92,7 @@ class AlarmService : Service() {
     private var currentIsSoundEnabled: Boolean = true
     private var currentIsSnoozeEnabled: Boolean = true
     private var currentIsSmartWakeupEnabled: Boolean = false
+    private var currentIsVoiceChallengeEnabled: Boolean = false
     private var currentWakeupCheckDelayMinutes: Int = 3
     private var currentWakeupCheckTimeoutSeconds: Int = 60
     private var currentBriefingTimeoutSeconds: Int = 30
@@ -179,6 +180,8 @@ class AlarmService : Service() {
             intent.getBooleanExtra(AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, true)
         val isSmartWakeupEnabled =
             intent.getBooleanExtra(AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, false)
+        val isVoiceChallengeEnabled =
+            intent.getBooleanExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, false)
         val wakeupCheckDelay =
             intent.getIntExtra(AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, 3)
         val wakeupCheckTimeout =
@@ -215,6 +218,7 @@ class AlarmService : Service() {
         currentIsSoundEnabled = isSoundEnabled
         currentIsSnoozeEnabled = isSnoozeEnabled
         currentIsSmartWakeupEnabled = isSmartWakeupEnabled
+        currentIsVoiceChallengeEnabled = isVoiceChallengeEnabled
         currentWakeupCheckDelayMinutes = wakeupCheckDelay
         currentWakeupCheckTimeoutSeconds = wakeupCheckTimeout
         currentBriefingTimeoutSeconds = briefingTimeout
@@ -541,6 +545,7 @@ class AlarmService : Service() {
             putExtra(AlarmIntentExtras.EXTRA_IS_SOUND_ENABLED, currentIsSoundEnabled)
             putExtra(AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, currentIsSnoozeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, true)
+            putExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, currentIsVoiceChallengeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, currentWakeupCheckDelayMinutes)
             putExtra(
                 AlarmIntentExtras.EXTRA_WAKEUP_CHECK_TIMEOUT,
@@ -636,6 +641,7 @@ class AlarmService : Service() {
                 isSoundEnabled = currentIsSoundEnabled,
                 isSnoozeEnabled = currentIsSnoozeEnabled,
                 isSmartWakeupEnabled = currentIsSmartWakeupEnabled,
+                isVoiceChallengeEnabled = currentIsVoiceChallengeEnabled,
                 wakeupCheckDelayMinutes = currentWakeupCheckDelayMinutes,
                 wakeupCheckTimeoutSeconds = currentWakeupCheckTimeoutSeconds,
                 briefingEnabled = currentBriefingEnabled,

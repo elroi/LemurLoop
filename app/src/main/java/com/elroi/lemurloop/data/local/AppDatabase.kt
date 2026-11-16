@@ -170,12 +170,19 @@ val MIGRATION_25_26 = object : Migration(25, 26) {
     }
 }
 
+val MIGRATION_26_27 = object : Migration(26, 27) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Voice challenge opt-in ("Answer out loud"). Existing rows default to 0 (off).
+        db.execSQL("ALTER TABLE alarms ADD COLUMN isVoiceChallengeEnabled INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(entities = [
     AlarmEntity::class,
     com.elroi.lemurloop.data.local.entity.SleepRecordEntity::class,
     com.elroi.lemurloop.data.local.entity.DiagnosticLogEntity::class,
     TimerEntity::class
-], version = 26, exportSchema = false)
+], version = 27, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao
