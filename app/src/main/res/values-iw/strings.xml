@@ -769,4 +769,15 @@
     <string name="content_desc_timer_settings">הגדרות טיימר</string>
     <string name="search_timer_settings_title">טיימר</string>
     <string name="search_timer_settings_desc">צליל, עוצמה, רטט ומסך לטיימרים</string>
+    <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
+         English-gated); the on-screen labels are localized. -->
+    <string name="voice_challenge_title">ענה בקול</string>
+    <string name="voice_challenge_greeting_named">בוקר טוב, %1$s. בוא נוודא שאתה ער. כמה זה %2$s?</string>
+    <string name="voice_challenge_greeting_anon">בוקר טוב. בוא נוודא שאתה ער. כמה זה %1$s?</string>
+    <string name="voice_challenge_reprompt">לא מדויק. כמה זה %1$s?</string>
+    <string name="voice_challenge_correct_spoken">יופי, אתה ער!</string>
+    <string name="voice_challenge_speaking">מדבר…</string>
+    <string name="voice_challenge_listening">מקשיב… אמור את התשובה</string>
+    <string name="voice_challenge_say_answer_hint">ענה על השאלה בקול</string>
+    <string name="voice_challenge_type_heading">הקלד את התשובה</string>
 </resources>

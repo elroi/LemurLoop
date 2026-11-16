@@ -771,4 +771,15 @@
     <string name="content_desc_timer_settings">Timer settings</string>
     <string name="search_timer_settings_title">Timer</string>
     <string name="search_timer_settings_desc">Sound, volume, vibration, and screen for timers</string>
+    <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
+         English-gated); the on-screen labels are localized. -->
+    <string name="voice_challenge_title">Answer out loud</string>
+    <string name="voice_challenge_greeting_named">Good morning, %1$s. Let\'s make sure you\'re up. What\'s %2$s?</string>
+    <string name="voice_challenge_greeting_anon">Good morning. Let\'s make sure you\'re up. What\'s %1$s?</string>
+    <string name="voice_challenge_reprompt">Not quite. What\'s %1$s?</string>
+    <string name="voice_challenge_correct_spoken">Great, you\'re awake!</string>
+    <string name="voice_challenge_speaking">Speaking…</string>
+    <string name="voice_challenge_listening">Listening… say your answer</string>
+    <string name="voice_challenge_say_answer_hint">Answer the question out loud</string>
+    <string name="voice_challenge_type_heading">Type your answer</string>
 </resources>
