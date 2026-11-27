@@ -231,6 +231,7 @@ class AlarmService : Service() {
             putExtra(AlarmIntentExtras.EXTRA_MATH_DIFFICULTY, mathDifficulty)
             putExtra(AlarmIntentExtras.EXTRA_MATH_PROBLEM_COUNT, mathProblemCount)
             putExtra(AlarmIntentExtras.EXTRA_MATH_GRADUAL_DIFFICULTY, mathGradualDifficulty)
+            putExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, isVoiceChallengeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_SNOOZE_DURATION, snoozeDuration)
             putExtra(AlarmIntentExtras.EXTRA_SNOOZE_COUNT, snoozeCount)
             putExtra(AlarmIntentExtras.EXTRA_SMILE_TO_DISMISS, smileToDismiss)

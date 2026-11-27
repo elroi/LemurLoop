@@ -157,9 +157,6 @@ class WakeupCheckActivity : ComponentActivity() {
     }
 }
 
-/** Status shown while the voice challenge runs. */
-private enum class VoicePhase { SPEAKING, LISTENING, TYPED, DONE }
-
 @Composable
 fun VoiceChallengeWakeupScreen(
     timeoutSeconds: Int,
@@ -194,44 +191,22 @@ fun VoiceChallengeWakeupScreen(
         LaunchedEffect(Unit) {
             val name = getUserName()
             val spokenQuestion = problem.question.toSpokenWords()
-            var state = VoiceChallengeState()
-            var prompt = if (name.isBlank()) {
+            val initialPrompt = if (name.isBlank()) {
                 context.getString(R.string.voice_challenge_greeting_anon, spokenQuestion)
             } else {
                 context.getString(R.string.voice_challenge_greeting_named, name, spokenQuestion)
             }
-
-            while (isActive && phase != VoicePhase.TYPED && phase != VoicePhase.DONE) {
-                phase = VoicePhase.SPEAKING
-                speak(prompt)
-                phase = VoicePhase.LISTENING
-                val result = listen()
-                if (result == null) {
-                    // Unavailable or hung -> drop to the number pad immediately.
-                    phase = VoicePhase.TYPED
-                    break
-                }
-                val (next, outcome) = when (result) {
-                    is VoiceRecognitionResult.Heard ->
-                        interactor.onSpokenResult(state, result.candidates, problem.answer)
-                    is VoiceRecognitionResult.Failed ->
-                        interactor.onRecognizerError(state, result.errorCode)
-                }
-                state = next
-                when (outcome) {
-                    is VoiceChallengeOutcome.Correct -> {
-                        phase = VoicePhase.DONE
-                        speak(context.getString(R.string.voice_challenge_correct_spoken))
-                        onConfirmed()
-                    }
-                    is VoiceChallengeOutcome.Retry ->
-                        prompt = context.getString(R.string.voice_challenge_reprompt, spokenQuestion)
-                    is VoiceChallengeOutcome.Fallback -> {
-                        // Both ATTEMPTS_EXHAUSTED and RECOGNIZER_UNAVAILABLE land on the pad.
-                        phase = VoicePhase.TYPED
-                    }
-                }
-            }
+            runSpokenMathLoop(
+                context = context,
+                spokenQuestion = spokenQuestion,
+                expectedAnswer = problem.answer,
+                initialPrompt = initialPrompt,
+                interactor = interactor,
+                speak = speak,
+                listen = listen,
+                setPhase = { phase = it },
+                onCorrect = { onConfirmed() },
+            )
         }
     }
 
@@ -342,16 +317,6 @@ private fun TypedAnswerFallback(expectedAnswer: Int, onCorrect: () -> Unit) {
         }
     }
 }
-
-/** Turn a generated math question like "7 + 5" into speakable words ("7 plus 5"). */
-private fun String.toSpokenWords(): String =
-    replace("+", " plus ")
-        .replace("-", " minus ")
-        .replace("*", " times ")
-        .replace("(", "")
-        .replace(")", "")
-        .replace(Regex("\\s+"), " ")
-        .trim()
 
 @Composable
 fun PlainWakeupCheckScreen(

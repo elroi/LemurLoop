@@ -781,6 +781,7 @@
     <string name="voice_challenge_say_answer_hint">ענה על השאלה בקול</string>
     <string name="voice_challenge_type_heading">הקלד את התשובה</string>
     <string name="wizard_3_voice_challenge">ענה בקול</string>
-    <string name="wizard_3_voice_challenge_desc">אמור את התשובה לבדיקת היקיצה במקום להקיש. תמיד אפשר להקליד במקום.</string>
-    <string name="wizard_voice_permission_required">נדרשת הרשאת מיקרופון כדי לענות בקול.</string>
+    <string name="wizard_3_voice_challenge_desc">אמרו את התשובה לאתגר החשבון במקום להקליד. באנגלית בלבד; תמיד אפשר לחזור להקלדה.</string>
+    <string name="voice_challenge_bedside_note">לתשומת לבכם — תצטרכו לדבר בקול כשההתראה או בדיקת ההתעוררות פועלות.</string>
+    <string name="wizard_voice_permission_required">נדרשת הרשאת מיקרופון כדי לענות בקול — יש להקיש כדי לפתוח הגדרות.</string>
 </resources>

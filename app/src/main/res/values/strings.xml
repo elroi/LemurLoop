@@ -783,6 +783,7 @@
     <string name="voice_challenge_say_answer_hint">Answer the question out loud</string>
     <string name="voice_challenge_type_heading">Type your answer</string>
     <string name="wizard_3_voice_challenge">Answer out loud</string>
-    <string name="wizard_3_voice_challenge_desc">Speak your answer to the wake-up check instead of tapping. Always falls back to typing.</string>
-    <string name="wizard_voice_permission_required">Microphone permission is needed to answer out loud.</string>
+    <string name="wizard_3_voice_challenge_desc">Speak your answer to the math challenge instead of typing. English only; always falls back to the number pad.</string>
+    <string name="voice_challenge_bedside_note">Heads up — you\'ll be speaking out loud when the alarm or wake-up check runs.</string>
+    <string name="wizard_voice_permission_required">Microphone permission is needed to answer out loud — tap to open Settings.</string>
 </resources>

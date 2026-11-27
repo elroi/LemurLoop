@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
+import android.provider.Settings
 import android.provider.ContactsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -128,7 +129,8 @@ fun AlarmDetailScreen(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasRecordAudioPermission = isGranted
-        isVoiceChallengeEnabled = isGranted
+        // Keep the user's "answer out loud" intent even if they deny — the wake-up
+        // check falls back to the typed number pad until permission is granted.
     }
     var wakeupCheckDelayMinutes by remember { mutableIntStateOf(3) }
     var wakeupCheckTimeoutSeconds by remember { mutableIntStateOf(60) }
@@ -250,6 +252,7 @@ fun AlarmDetailScreen(
                 putExtra("ALARM_MATH_DIFFICULTY", if (mathEnabled) mathDifficulty else 0)
                 putExtra("ALARM_MATH_PROBLEM_COUNT", mathProblemCount)
                 putExtra("ALARM_MATH_GRADUAL_DIFFICULTY", mathGraduallyIncreaseDifficulty)
+                putExtra(com.elroi.lemurloop.service.AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, isVoiceChallengeEnabled)
                 putExtra("ALARM_SMILE_TO_DISMISS", smileToDismiss)
                 putExtra("ALARM_SNOOZE_DURATION", snoozeDuration)
                 putExtra("ALARM_IS_EVASIVE_SNOOZE", isEvasiveSnooze)
@@ -485,6 +488,7 @@ fun AlarmDetailScreen(
                             isSoundEnabled = isSoundEnabled,
                             soundUri = soundUri,
                             isSmartWakeupEnabled = isSmartWakeupEnabled,
+                            isVoiceChallengeEnabled = isVoiceChallengeEnabled,
                             wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
                             wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
                             briefingTimeoutSeconds = briefingTimeoutSeconds,
@@ -874,6 +878,56 @@ fun AlarmDetailScreen(
                     }
                 }
 
+                // Answer out loud — spoken answer to the math challenge. Applies to the alarm's math
+                // dismissal and the Smart Wakeup check; English only, microphone required. Decoupled
+                // from Smart Wakeup; voice only activates at runtime when math is on.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.wizard_3_voice_challenge), fontWeight = FontWeight.Medium)
+                        Text(
+                            stringResource(R.string.wizard_3_voice_challenge_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isVoiceChallengeEnabled,
+                        onCheckedChange = { checked ->
+                            isVoiceChallengeEnabled = checked
+                            if (checked && !hasRecordAudioPermission) {
+                                recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    )
+                }
+                if (isVoiceChallengeEnabled) {
+                    Text(
+                        stringResource(R.string.voice_challenge_bedside_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                if (isVoiceChallengeEnabled && !hasRecordAudioPermission) {
+                    Text(
+                        stringResource(R.string.wizard_voice_permission_required),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.clickable {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null)
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    )
+                }
+
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                 Row(
@@ -991,43 +1045,6 @@ Text(stringResource(R.string.wizard_3_smart_check), fontWeight = FontWeight.Medi
                             steps = 10
                         )
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.wizard_3_voice_challenge), fontWeight = FontWeight.Medium)
-                                Text(
-                                    stringResource(R.string.wizard_3_voice_challenge_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = isVoiceChallengeEnabled,
-                                onCheckedChange = { checked ->
-                                    if (checked) {
-                                        if (hasRecordAudioPermission) {
-                                            isVoiceChallengeEnabled = true
-                                        } else {
-                                            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                        }
-                                    } else {
-                                        isVoiceChallengeEnabled = false
-                                    }
-                                }
-                            )
-                        }
-                        if (isVoiceChallengeEnabled && !hasRecordAudioPermission) {
-                            Text(
-                                stringResource(R.string.wizard_voice_permission_required),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
                     }
                 }
             }
