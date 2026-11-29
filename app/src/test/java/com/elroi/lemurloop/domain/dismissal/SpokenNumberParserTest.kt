@@ -57,4 +57,22 @@ class SpokenNumberParserTest {
         assertNull(parser.parse("banana"))
         assertNull(parser.parse("twelve apples"))
     }
+
+    @Test
+    fun `filler lead-in words around the number are ignored`() {
+        // A groggy user naturally answers in a phrase, not a bare number.
+        assertEquals(5, parser.parse("it is five"))
+        assertEquals(5, parser.parse("it's 5"))
+        assertEquals(7, parser.parse("the answer is seven"))
+        assertEquals(21, parser.parse("the answer is twenty one"))
+        assertEquals(5, parser.parse("um five"))
+    }
+
+    @Test
+    fun `non-filler unknown words and ambiguous answers still return null`() {
+        // Stays conservative: this gates a wake-up, so never guess.
+        assertNull(parser.parse("twelve apples"))  // real noun, not filler -> reject
+        assertNull(parser.parse("five or six"))    // two different numbers -> ambiguous
+        assertNull(parser.parse("it is banana"))   // filler + unknown, no number
+    }
 }

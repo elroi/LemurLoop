@@ -26,6 +26,20 @@ class SpokenNumberParser @Inject constructor() {
         "sixty" to 60, "seventy" to 70, "eighty" to 80, "ninety" to 90,
     )
 
+    /**
+     * Lead-in / filler words a groggy user wraps the number in ("it is five", "the answer is 7").
+     * Dropped before parsing so the number still reads. Deliberately small and number-free: a real
+     * unknown word like "apples" or a connector like "or" is NOT here, so "twelve apples" and the
+     * ambiguous "five or six" still return null — this gates a wake-up, so we never guess.
+     */
+    private val fillerWords = setOf(
+        "it", "its", "it's", "is", "the", "answer", "answer's", "answers",
+        "that", "that's", "equals", "equal", "um", "uh", "er", "hmm",
+        "well", "so", "i", "think",
+    )
+
+    private val digitToken = Regex("""\d+""")
+
     fun parse(spoken: String): Int? {
         val cleaned = spoken.trim().lowercase()
             .replace('-', ' ')
@@ -35,7 +49,8 @@ class SpokenNumberParser @Inject constructor() {
         // Bare digits, e.g. "12" or "105".
         if (cleaned.matches(Regex("""^\d+$"""))) return cleaned.toIntOrNull()
 
-        val tokens = cleaned.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val tokens = cleaned.split(Regex("\\s+"))
+            .filter { it.isNotEmpty() && it !in fillerWords }
         if (tokens.isEmpty()) return null
 
         var total = 0      // accumulates completed scale groups (… thousand)
@@ -43,6 +58,12 @@ class SpokenNumberParser @Inject constructor() {
         var sawNumber = false
 
         for (token in tokens) {
+            if (digitToken.matches(token)) {   // a bare digit inside a phrase, e.g. "it is 5"
+                val d = token.toIntOrNull() ?: return null
+                current += d
+                sawNumber = true
+                continue
+            }
             when (token) {
                 "and" -> continue            // filler: "a hundred and five"
                 "a" -> {                     // leading article before a scale: "a hundred"
@@ -66,7 +87,7 @@ class SpokenNumberParser @Inject constructor() {
                     current += tens.getValue(token)
                     sawNumber = true
                 }
-                else -> return null          // any unrecognized word fails the whole parse
+                else -> return null          // any remaining unrecognized word fails the whole parse
             }
         }
 
