@@ -1,0 +1,48 @@
+# Architecture (subsystem details)
+
+Deep reference for LemurLoop's subsystems, split out of [AGENTS.md](../../AGENTS.md) to keep that file under Antigravity's 12,000-character per-file limit. AGENTS.md carries the layer rules and a short pointer to each subsystem below; the load-bearing pipelines, gotchas, and "when you add X, touch all of Y" checklists live here. Every AI coding agent on this repo (Cursor, Claude Code, Codex, Antigravity) reads this file — read the relevant section before touching that subsystem.
+
+Layers under `app/src/main/java/com/elroi/lemurloop/` and the known Android-aware exceptions are in [AGENTS.md](../../AGENTS.md) under **## Architecture**; this file assumes them.
+
+## Alarm firing pipeline (spans several files)
+
+1. `AndroidAlarmScheduler` sets the exact system alarm, packing every alarm option into Intent extras, and enqueues `BriefingWorker` (WorkManager) to pre-generate the spoken briefing ahead of time.
+2. `receiver/AlarmReceiver` copies those extras into an intent for `service/AlarmService` (foreground service: sound, vibration crescendo, briefing TTS) and reschedules repeating alarms. `BootReceiver` restores alarms after reboot.
+3. `AlarmService` launches `ui/activity/AlarmActivity` (math / smile-to-dismiss, snooze). **Evasive snooze** is on-screen only: past `evasiveSnoozesBeforeMoving`, the button drifts 50 dp/s faster per extra snooze. Dismissal schedules `WakeupCheckReceiver` → `WakeupCheckActivity`; `onDestroy` schedules it too, so the check still runs when the briefing ends.
+
+### Adding a per-alarm option
+
+Touches all of: `domain/model/Alarm`, `data/local/entity/AlarmEntity` + a new Room migration, the extra constant in `service/AlarmIntentExtras`, `AndroidAlarmScheduler` (put), `AlarmReceiver` (forward — easy to miss), and `AlarmService`/`AlarmActivity` (read). Mismatched extra keys fail silently (see BUG-2 in [known_bugs.md](../../known_bugs.md)); `AlarmServiceExtrasTest` pins the key constants but does not check that every hop forwards them.
+
+### Creation-UI save builders are a common miss
+
+`AlarmDetailScreen` builds an `Alarm` in three places (the checkmark FAB `copy(...)`, and the Save button's `copy(...) ?: Alarm(...)`) plus the load block and `AlarmStateSnapshot`; `AlarmCreationWizard` has one in `handleNext()`. A `copy()` omitting a field silently keeps the stored value (the FAB once dropped `isVoiceChallengeEnabled`, so checkmark saves wrote the old value), so grep every `copy(`/`Alarm(` in both screens when adding one. No Robolectric test guards them.
+
+### Voice challenge
+
+"Answer out loud" answers the **math** dismissal by speech: runs only when `mathDifficulty > 0` + English locale + `RECORD_AUDIO`; toggle in the Dismissal section (decoupled from Smart Wakeup). One shared loop in `ui/activity/VoiceChallengeUi.kt` (`runSpokenMathLoop`/`toSpokenWords`/`VoicePhase`) used by both `WakeupCheckActivity` and `AlarmActivity` — don't fork it. The flag reaches the wake-up check (scheduler→`WakeupCheckReceiver`→activity), the firing alarm (`AlarmService`→`AlarmActivity` intent) and the Detail preview intent. At the firing alarm the ring is ducked while speaking/listening (`AlarmService` DUCK/UNDUCK actions driven by `VoicePhase.needsRingDucked()`) and the prompt speaks on the alarm stream (`speakAndAwait`→`USAGE_ALARM`; `speak()` keeps the briefing on media). Gotcha: the challenge must use a `voice_challenge_*` utterance id — only `briefing_utterance` may fire `TextToSpeechManager.onSpeechCompleted`, or speaking the question trips the briefing-complete path and self-dismisses the alarm.
+
+## Database
+
+Room `AppDatabase` (currently version 28, `exportSchema = false`). Migrations are `MIGRATION_x_y` vals in `data/local/AppDatabase.kt`, registered in `di/AppModule.kt` `addMigrations(...)`. Bump the version, add the migration, and register it — all three. Trust this version number only after checking the `@Database` annotation; the line has gone stale before. Two branches each adding a migration can collide on the same number (timer cues and voice challenge both used 27, crashing on-device with an identity-hash mismatch); on merge, renumber one to the next free version rather than redefining the taken one.
+
+## Timers
+
+Not alarm rows; no `AlarmService`. Spec: [docs/superpowers/specs/2026-11-12-timer-design.md](../superpowers/specs/2026-11-12-timer-design.md). Device QA: [docs/agents/MANUAL-DEVICE-QA.md](MANUAL-DEVICE-QA.md).
+
+## Briefing (spoken wake-up summary)
+
+`domain/generator/BriefingGenerator` gathers weather + calendar and asks `GeminiManager` for the script, falling back to on-device `LocalLLMManager` (MediaPipe; model fetched by `ModelDownloader`) and to `BriefingScriptBuilder` templates. Playback goes through `TextToSpeechManager`, using `GoogleCloudTtsEngine` persona voices when enabled and a valid key exists, otherwise the Android on-device TTS.
+
+## Lemur chat (conversational alarm creation)
+
+`LemurChatViewModel` streams Gemini replies using prompts from `domain/chat/LemurChatPrompts`; `LemurChatParser` extracts visible text plus an `AlarmProposal` block from model output (with a repair turn on malformed output). The alarm draft lives in the singleton `domain/creation/AlarmCreationSessionStore`, shared across three creation entry points — Chat (`LemurChatScreen`), Wizard (`AlarmCreationWizard`) and Detailed (`AlarmDetailScreen`) — all reached from `NewAlarmBottomSheet`. Chat transcripts stay in the ViewModel. Design history: [.cursor/plans/](../../.cursor/plans/).
+
+## Buddy accountability
+
+`domain/manager/AccountabilityManager` sends SMS (opt-in via 4-digit code handled by `SmsOptInReceiver`). Lifecycle texts (alarm saved, schedule changed, dismissed, overslept) come from `domain/buddy` (`AlarmBuddyLifecycleNotifier`, `BuddySmsTemplates`, `BuddyAlarmMaterialChange`). SMS failures run off the main thread — post any UI feedback to the main looper.
+
+## Feature status
+
+- **Sleep tracking is not implemented yet.** `SleepTrackingService` and a placeholder start/stop `SleepTrackingScreen` exist, but the README's feature list overstates it.
+- BUG-2, BUG-4, BUG-5 in [known_bugs.md](../../known_bugs.md) are fixed in code but still await manual device verification.
