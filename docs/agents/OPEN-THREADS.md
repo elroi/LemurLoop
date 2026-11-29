@@ -12,8 +12,10 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 
 1. **Word-onset unevenness** — scheduling is even to ±13 ms (measured via on-device `onStart`), but "seven"/"six" open with a soft `s` that delays the heard syllable ~150 ms, so 8→7 sounded late. Added coarse per-locale onset compensation (`TimerLastTenCadence.onsetCompensationMillis`); inter-digit spread dropped from ±120 ms to ±30 ms. See known_bugs.md "Spoken countdown beat".
 2. **Display off-by-one** — speech said `ceil(remaining)` ("10") while the display showed `floor` ("9"); `formatCountdown` now rounds up to match.
+3. **First-digit cold-start** — "ten" lagged because the audio path cooled in the ~1.5 s warm-up gap. `primeVoicePath` now fills that window with muted real words (`speakMuted`, volume 0) to keep the engine hot; opening digits are stable by ear.
+4. **TTS init race (reliability bug, fixed)** — an `onCreate` race could leave the engine "failed" and the countdown **silent**; readiness now comes from `status` alone. See known_bugs.md "Timer voice cue TTS init race".
 
-**Still pending before mass production:** by-ear check with the **screen off**, in **Hebrew**, and re-characterising the onset tiers if the shipping default TTS voice differs from the measured Samsung/Google one.
+**Still pending before mass production:** by-ear check with the **screen off**, in **Hebrew**, and re-characterising the onset tiers if the shipping default TTS voice differs from the measured Samsung/Google one. (Also noted this session: the QA phone was flaky on USB/wireless `adb` — unrelated to the app.)
 
 ## Device verification pending (2026-09-17)
 
