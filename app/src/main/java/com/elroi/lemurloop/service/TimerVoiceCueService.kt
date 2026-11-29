@@ -11,6 +11,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -80,17 +81,19 @@ class TimerVoiceCueService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        tts = TextToSpeech(this) { status ->
-            val engine = tts
-            val ready = status == TextToSpeech.SUCCESS && engine != null
-            if (ready) {
-                engine?.setAudioAttributes(SPEECH_AUDIO_ATTRIBUTES)
-                engine?.setOnUtteranceProgressListener(utteranceListener)
-            } else {
+        // The init callback can fire before the constructor returns, so it must not read the `tts`
+        // field (still null then) to decide readiness — that race left the engine "failed" and the
+        // countdown silent. Signal readiness from `status` alone, and configure the engine on the
+        // returned reference after construction.
+        val engine = TextToSpeech(this) { status ->
+            if (status != TextToSpeech.SUCCESS) {
                 Log.w(TAG, "Dedicated timer TextToSpeech initialization failed: $status")
             }
-            ttsReady.complete(ready)
+            ttsReady.complete(status == TextToSpeech.SUCCESS)
         }
+        engine.setAudioAttributes(SPEECH_AUDIO_ATTRIBUTES)
+        engine.setOnUtteranceProgressListener(utteranceListener)
+        tts = engine
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -208,25 +211,38 @@ class TimerVoiceCueService : Service() {
         wakeLock.acquire(LAST_TEN_WAKE_LOCK_TIMEOUT_MILLIS)
         try {
             val localized = localizedSpeech() ?: return
-            // Wake the audio output path before "10" so the first digit isn't late.
-            warmUpAudioPath()
+            val language = localized.context.resources.configuration.locales[0]?.language.orEmpty()
             var onsetLead: Long? = null
             var pending: SpokenDigit? = null
             val digits = TimerVoiceCueFireGate.lastTenDigitsToSpeak(
                 System.currentTimeMillis(),
                 endsAtEpochMillis
             )
+            if (digits.isEmpty()) return
+            // Keep the audio output path continuously warm with muted real words up to the first
+            // audible digit. The EnterLastTen cue fires ~1.5 s early; without this the path cools
+            // during the wait and the opening digits cold-start and wobble. Priming with actual
+            // speech (not a brief silence) stabilises the engine so "ten" onward play on a hot path.
+            val firstDigit = digits.first()
+            val firstDigitSpeakAt = TimerLastTenCadence.speakAtEpochMillis(
+                firstDigit,
+                endsAtEpochMillis,
+                TimerLastTenCadence.INITIAL_ONSET_LEAD_MILLIS
+            ) - TimerLastTenCadence.onsetCompensationMillis(language, firstDigit)
+            primeVoicePath(firstDigitSpeakAt, localized.context)
             for (digit in digits) {
                 pending?.observedOnsetMillis()?.let {
                     onsetLead = TimerLastTenCadence.nextOnsetLeadMillis(onsetLead, it)
                 }
-                // Anchored to the end time, never to when the previous digit finished:
-                // waiting on speech completion drifted, then rushed and dropped digits.
+                // Anchored to the end time, never to when the previous digit finished: waiting on
+                // speech completion drifted, then rushed and dropped digits. Late-onset words (e.g.
+                // "seven") are pulled a little earlier so the heard syllable — not just the engine
+                // start — lands on the beat. See TimerLastTenCadence.
                 val speakAt = TimerLastTenCadence.speakAtEpochMillis(
                     digit,
                     endsAtEpochMillis,
                     onsetLead ?: TimerLastTenCadence.INITIAL_ONSET_LEAD_MILLIS
-                )
+                ) - TimerLastTenCadence.onsetCompensationMillis(language, digit)
                 val waitMillis = speakAt - System.currentTimeMillis()
                 if (waitMillis > 0L) delay(waitMillis)
                 val stillValid = TimerVoiceCueFireGate.lastTenDigitsToSpeak(
@@ -260,21 +276,28 @@ class TimerVoiceCueService : Service() {
             }
     }
 
-    private suspend fun warmUpAudioPath() {
-        val engine = tts ?: return
-        val utteranceId = UUID.randomUUID().toString()
-        val completion = CompletableDeferred<Unit>()
-        utterances[utteranceId] = completion
-        if (engine.playSilentUtterance(
-                WARMUP_SILENCE_MILLIS,
-                TextToSpeech.QUEUE_FLUSH,
-                utteranceId
-            ) == TextToSpeech.ERROR
-        ) {
-            utterances.remove(utteranceId)
-            return
+    /**
+     * Keeps the audio output path warm until [untilEpochMillis] by speaking real number words at
+     * zero volume. The EnterLastTen cue fires ~1.5 s early; filling that window with muted speech
+     * (rather than letting the path cool) stabilises the engine so the first audible digit does not
+     * cold-start and wobble. The muted words are inaudible but exercise the full synth + playback
+     * path, so un-muting at "ten" lands on an already-hot engine.
+     */
+    private suspend fun primeVoicePath(untilEpochMillis: Long, context: Context) {
+        var word = PRIME_START_WORD
+        while (System.currentTimeMillis() < untilEpochMillis - PRIME_TAIL_MILLIS) {
+            speakMuted(context.getString(R.string.timer_voice_cue_digit, word))
+            word = if (word <= 1) PRIME_START_WORD else word - 1
+            val remaining = untilEpochMillis - PRIME_TAIL_MILLIS - System.currentTimeMillis()
+            if (remaining <= 0L) break
+            delay(remaining.coerceAtMost(PRIME_WORD_MILLIS))
         }
-        withTimeoutOrNull(WARMUP_TIMEOUT_MILLIS) { completion.await() }
+    }
+
+    private fun speakMuted(text: String) {
+        val engine = tts ?: return
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0f) }
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "prime_${UUID.randomUUID()}")
     }
 
     private fun speakDigit(text: String): SpokenDigit? {
@@ -494,8 +517,9 @@ class TimerVoiceCueService : Service() {
             TimerVoiceCueBudget.LAST_TEN_WINDOW_MILLIS +
                 TimerVoiceCueBudget.LAST_TEN_WARMUP_LEAD_MILLIS +
                 2_000L
-        private const val WARMUP_SILENCE_MILLIS = 50L
-        private const val WARMUP_TIMEOUT_MILLIS = 700L
+        private const val PRIME_START_WORD = 12
+        private const val PRIME_WORD_MILLIS = 650L
+        private const val PRIME_TAIL_MILLIS = 150L
         private const val LAST_DIGIT_DONE_TIMEOUT_MILLIS = 2_000L
         private const val TAG = "TimerVoiceCueService"
 

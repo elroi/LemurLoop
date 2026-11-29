@@ -48,4 +48,20 @@ class TimerLayoutRulesTest {
         assertFalse(TimerDuration.canStart(999L))
         assertTrue(TimerDuration.canStart(1_000L))
     }
+
+    @Test
+    fun formatCountdown_roundsUp_soShownSecondsMatchTheSpokenCountdown() {
+        // Speech says ceil(remaining) — "10" while 9.001–10.000 s remain. The display must agree,
+        // or it reads "9" while the voice says "10" (the off-by-one). Both are ceil now.
+        assertEquals("00:00:10", formatCountdown(9_001L))
+        assertEquals("00:00:10", formatCountdown(10_000L))
+        assertEquals("00:00:09", formatCountdown(9_000L))
+        // A running timer shows its full duration for the first second, and "1" (never "0") in the last.
+        assertEquals("00:00:20", formatCountdown(19_999L))
+        assertEquals("00:00:01", formatCountdown(1L))
+        assertEquals("00:00:00", formatCountdown(0L))
+        // Hours/minutes split is unaffected; exact-second values are unchanged by rounding up.
+        assertEquals("00:01:05", formatCountdown(65_000L))
+        assertEquals("01:00:00", formatCountdown(3_600_000L))
+    }
 }
