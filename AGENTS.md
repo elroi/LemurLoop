@@ -36,42 +36,14 @@ Layers under `app/src/main/java/com/elroi/lemurloop/`:
 - `ui` ViewModels should depend on `domain` only. `service` / `receiver` depend on `domain`, never on `ui`. `di/AppModule.kt` is wiring only.
 - Known exception: many `domain/manager/*` classes are Android-aware (`SettingsManager` owns DataStore directly; `GeminiManager`, `TextToSpeechManager`, `CalendarManager` use platform APIs). [docs/REFACTORING_PLAN.md](docs/REFACTORING_PLAN.md) tracks moving persistence into `data`; parts of that plan (the wipe and diagnostic-log repositories) are already done, so check the code before trusting the exceptions list in RULE.md.
 
-### Alarm firing pipeline (spans several files)
+Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all of Y" checklists live in **[docs/agents/ARCHITECTURE.md](docs/agents/ARCHITECTURE.md)** — read the relevant section there before touching that subsystem. It covers:
 
-1. `AndroidAlarmScheduler` sets the exact system alarm, packing every alarm option into Intent extras, and enqueues `BriefingWorker` (WorkManager) to pre-generate the spoken briefing ahead of time.
-2. `receiver/AlarmReceiver` copies those extras into an intent for `service/AlarmService` (foreground service: sound, vibration crescendo, briefing TTS) and reschedules repeating alarms. `BootReceiver` restores alarms after reboot.
-3. `AlarmService` launches `ui/activity/AlarmActivity` (math / smile-to-dismiss, snooze). **Evasive snooze** is on-screen only: past `evasiveSnoozesBeforeMoving`, the button drifts 50 dp/s faster per extra snooze. Dismissal schedules `WakeupCheckReceiver` → `WakeupCheckActivity`; `onDestroy` schedules it too, so the check still runs when the briefing ends.
-
-**Adding a per-alarm option** touches all of: `domain/model/Alarm`, `data/local/entity/AlarmEntity` + a new Room migration, the extra constant in `service/AlarmIntentExtras`, `AndroidAlarmScheduler` (put), `AlarmReceiver` (forward — easy to miss), and `AlarmService`/`AlarmActivity` (read). Mismatched extra keys fail silently (see BUG-2 in [known_bugs.md](known_bugs.md)); `AlarmServiceExtrasTest` pins the key constants but does not check that every hop forwards them.
-
-**Creation-UI save builders are a common miss.** `AlarmDetailScreen` builds an `Alarm` in three places (the checkmark FAB `copy(...)`, and the Save button's `copy(...) ?: Alarm(...)`) plus the load block and `AlarmStateSnapshot`; `AlarmCreationWizard` has one in `handleNext()`. A `copy()` omitting a field silently keeps the stored value (the FAB once dropped `isVoiceChallengeEnabled`, so checkmark saves wrote the old value), so grep every `copy(`/`Alarm(` in both screens when adding one. No Robolectric test guards them.
-
-**Voice challenge** ("answer out loud") answers the **math** dismissal by speech: runs only when `mathDifficulty > 0` + English locale + `RECORD_AUDIO`; toggle in the Dismissal section (decoupled from Smart Wakeup). One shared loop in `ui/activity/VoiceChallengeUi.kt` (`runSpokenMathLoop`/`toSpokenWords`/`VoicePhase`) used by both `WakeupCheckActivity` and `AlarmActivity` — don't fork it. The flag reaches the wake-up check (scheduler→`WakeupCheckReceiver`→activity), the firing alarm (`AlarmService`→`AlarmActivity` intent) and the Detail preview intent. At the firing alarm the ring is ducked while speaking/listening (`AlarmService` DUCK/UNDUCK actions driven by `VoicePhase.needsRingDucked()`) and the prompt speaks on the alarm stream (`speakAndAwait`→`USAGE_ALARM`; `speak()` keeps the briefing on media). Gotcha: the challenge must use a `voice_challenge_*` utterance id — only `briefing_utterance` may fire `TextToSpeechManager.onSpeechCompleted`, or speaking the question trips the briefing-complete path and self-dismisses the alarm.
-
-### Database
-
-Room `AppDatabase` (currently version 28, `exportSchema = false`). Migrations are `MIGRATION_x_y` vals in `data/local/AppDatabase.kt`, registered in `di/AppModule.kt` `addMigrations(...)`. Bump the version, add the migration, and register it — all three. Trust this version number only after checking the `@Database` annotation; the line has gone stale before. Two branches each adding a migration can collide on the same number (timer cues and voice challenge both used 27, crashing on-device with an identity-hash mismatch); on merge, renumber one to the next free version rather than redefining the taken one.
-
-### Timers
-
-Not alarm rows; no `AlarmService`. Spec: [docs/superpowers/specs/2026-11-12-timer-design.md](docs/superpowers/specs/2026-11-12-timer-design.md). Device QA: [docs/agents/MANUAL-DEVICE-QA.md](docs/agents/MANUAL-DEVICE-QA.md).
-
-### Briefing (spoken wake-up summary)
-
-`domain/generator/BriefingGenerator` gathers weather + calendar and asks `GeminiManager` for the script, falling back to on-device `LocalLLMManager` (MediaPipe; model fetched by `ModelDownloader`) and to `BriefingScriptBuilder` templates. Playback goes through `TextToSpeechManager`, using `GoogleCloudTtsEngine` persona voices when enabled and a valid key exists, otherwise the Android on-device TTS.
-
-### Lemur chat (conversational alarm creation)
-
-`LemurChatViewModel` streams Gemini replies using prompts from `domain/chat/LemurChatPrompts`; `LemurChatParser` extracts visible text plus an `AlarmProposal` block from model output (with a repair turn on malformed output). The alarm draft lives in the singleton `domain/creation/AlarmCreationSessionStore`, shared across three creation entry points — Chat (`LemurChatScreen`), Wizard (`AlarmCreationWizard`) and Detailed (`AlarmDetailScreen`) — all reached from `NewAlarmBottomSheet`. Chat transcripts stay in the ViewModel. Design history: [.cursor/plans/](.cursor/plans/).
-
-### Buddy accountability
-
-`domain/manager/AccountabilityManager` sends SMS (opt-in via 4-digit code handled by `SmsOptInReceiver`). Lifecycle texts (alarm saved, schedule changed, dismissed, overslept) come from `domain/buddy` (`AlarmBuddyLifecycleNotifier`, `BuddySmsTemplates`, `BuddyAlarmMaterialChange`). SMS failures run off the main thread — post any UI feedback to the main looper.
-
-### Feature status
-
-- **Sleep tracking is not implemented yet.** `SleepTrackingService` and a placeholder start/stop `SleepTrackingScreen` exist, but the README's feature list overstates it.
-- BUG-2, BUG-4, BUG-5 in [known_bugs.md](known_bugs.md) are fixed in code but still await manual device verification.
+- **Alarm firing pipeline** — scheduler → receiver → service → activity; evasive snooze; the wake-up check.
+- **Adding a per-alarm option** — the files every option touches (mismatched extra keys fail silently, BUG-2).
+- **Creation-UI save builders** — the `copy(...)`/`Alarm(...)` sites that silently keep stored values when a field is dropped.
+- **Voice challenge** ("answer out loud") — shared `VoiceChallengeUi.kt` loop, ring ducking, and the `voice_challenge_*` vs `briefing_utterance` self-dismiss gotcha.
+- **Database** — Room `AppDatabase` (version 28); bump + add migration + register all three; the colliding-migration-number lesson.
+- **Timers**, **Briefing**, **Lemur chat**, **Buddy accountability**, and **Feature status** (sleep tracking is not implemented; BUG-2/4/5 await device verification).
 
 ## UI conventions
 
