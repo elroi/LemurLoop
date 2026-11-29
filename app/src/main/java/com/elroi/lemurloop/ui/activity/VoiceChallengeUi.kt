@@ -12,6 +12,14 @@ import kotlinx.coroutines.isActive
 /** Status shown while the voice challenge runs. Shared by the alarm and the wake-up check. */
 enum class VoicePhase { SPEAKING, LISTENING, TYPED, DONE }
 
+/**
+ * Whether the alarm ringtone should be ducked (muted) for this phase. True while the app is speaking
+ * the question or listening for the answer, so the prompt is audible and the ringtone is not fed into
+ * the recognizer; false once it has dropped to the typed pad or finished.
+ */
+fun VoicePhase.needsRingDucked(): Boolean =
+    this == VoicePhase.SPEAKING || this == VoicePhase.LISTENING
+
 /** Turn a generated math question like "7 + 5" into speakable words ("7 plus 5"). */
 fun String.toSpokenWords(): String =
     replace("+", " plus ")

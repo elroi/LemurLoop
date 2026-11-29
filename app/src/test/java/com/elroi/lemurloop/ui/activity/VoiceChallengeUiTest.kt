@@ -57,6 +57,16 @@ class VoiceChallengeUiTest {
     }
 
     @Test
+    fun `needsRingDucked_trueWhileSpeakingOrListening_falseOtherwise`() {
+        // Ducking spans the whole speak+listen window so the prompt is audible and the ring is not
+        // fed to the recognizer; it must release once the pad shows or the challenge finishes.
+        assertTrue(VoicePhase.SPEAKING.needsRingDucked())
+        assertTrue(VoicePhase.LISTENING.needsRingDucked())
+        assertFalse(VoicePhase.TYPED.needsRingDucked())
+        assertFalse(VoicePhase.DONE.needsRingDucked())
+    }
+
+    @Test
     fun `toSpokenWords_convertsOperatorsAndStripsParens`() {
         assertEquals("7 plus 5", "7 + 5".toSpokenWords())
         assertEquals("10 minus 3", "10 - 3".toSpokenWords())

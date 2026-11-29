@@ -507,7 +507,8 @@ class AlarmActivity : ComponentActivity() {
                                 showMathDialog = false
                                 successMessage = finalSuccessMessages.random()
                             },
-                            onFailure = { /* keep dialog open */ }
+                            onFailure = { /* keep dialog open */ },
+                            onVoiceActive = { active -> setRingDucked(active, isPreview) }
                         )
                     }
 
@@ -533,6 +534,21 @@ class AlarmActivity : ComponentActivity() {
             }
         }
         }
+    }
+
+    /**
+     * Duck/restore the AlarmService ringtone during the spoken challenge. No-op in preview (there is
+     * no AlarmService). Mirrors [triggerDismissLogic]'s startService pattern.
+     */
+    private fun setRingDucked(active: Boolean, isPreview: Boolean) {
+        if (isPreview) return
+        startService(Intent(this, com.elroi.lemurloop.service.AlarmService::class.java).apply {
+            action = if (active) {
+                com.elroi.lemurloop.service.AlarmService.ACTION_DUCK_RINGTONE
+            } else {
+                com.elroi.lemurloop.service.AlarmService.ACTION_UNDUCK_RINGTONE
+            }
+        })
     }
 
     private fun triggerDismissLogic(isPreview: Boolean, isBriefingEnabled: Boolean, showBriefingScreen: () -> Unit) {
@@ -590,10 +606,18 @@ fun MathChallengeDialog(
     interactor: com.elroi.lemurloop.domain.dismissal.VoiceChallengeInteractor? = null,
     speak: (suspend (String) -> Unit)? = null,
     listen: (suspend () -> com.elroi.lemurloop.domain.dismissal.VoiceRecognitionResult?)? = null,
+    onVoiceActive: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     var solvedCount by remember { mutableIntStateOf(0) }
     var voicePhase by remember { mutableStateOf(VoicePhase.SPEAKING) }
+
+    // Duck the alarm ringtone while speaking/listening so the prompt is audible and the ring is not
+    // fed to the recognizer; restore otherwise, and always restore when the dialog leaves composition.
+    if (voiceEnabled) {
+        LaunchedEffect(voicePhase) { onVoiceActive(voicePhase.needsRingDucked()) }
+        DisposableEffect(Unit) { onDispose { onVoiceActive(false) } }
+    }
     
     val currentDifficulty = remember(solvedCount, difficulty, problemCount, gradualIncrease) {
         if (!gradualIncrease || problemCount <= 1 || difficulty <= 1) {

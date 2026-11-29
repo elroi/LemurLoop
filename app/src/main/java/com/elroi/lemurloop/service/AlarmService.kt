@@ -103,6 +103,12 @@ class AlarmService : Service() {
     private var originalMediaVolume: Int = 0
     private var volumeWasBoosted: Boolean = false
 
+    // Ring ducking during the spoken math challenge: the voice challenge mutes the ringtone while it
+    // speaks the question and listens, so the user can hear the prompt and the mic is not fed the
+    // alarm sound (which otherwise causes ERROR_NO_MATCH). Restored when speaking/listening ends.
+    private var isRingDucked: Boolean = false
+    private var ringVolumeBeforeDuck: Float = 1.0f
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -121,6 +127,14 @@ class AlarmService : Service() {
             }
             ACTION_MUTE_RINGTONE -> {
                 handleMute()
+                return START_NOT_STICKY
+            }
+            ACTION_DUCK_RINGTONE -> {
+                handleDuckRingtone()
+                return START_NOT_STICKY
+            }
+            ACTION_UNDUCK_RINGTONE -> {
+                handleUnduckRingtone()
                 return START_NOT_STICKY
             }
             ACTION_STOP_TTS -> {
@@ -410,6 +424,30 @@ class AlarmService : Service() {
     private fun handleMute() {
         stopRingtone(useFadeOut = currentIsSmoothFadeOut)
         stopVibration()
+    }
+
+    /**
+     * Duck (mute) the alarm ringtone for the duration of a spoken-challenge turn. The crescendo
+     * animator is cancelled first so it cannot ramp the volume back up while ducked. Idempotent:
+     * a second duck while already ducked keeps the first saved volume. Vibration is left running.
+     */
+    private fun handleDuckRingtone() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        if (isRingDucked) return
+        volumeAnimator?.cancel()
+        ringVolumeBeforeDuck = ringtone?.volume ?: 1.0f
+        ringtone?.volume = 0.0f
+        isRingDucked = true
+        Log.d("AlarmService", "Ringtone ducked (was $ringVolumeBeforeDuck)")
+    }
+
+    /** Restore the ringtone volume saved by [handleDuckRingtone]. No-op if not currently ducked. */
+    private fun handleUnduckRingtone() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        if (!isRingDucked) return
+        ringtone?.volume = ringVolumeBeforeDuck
+        isRingDucked = false
+        Log.d("AlarmService", "Ringtone unducked (restored $ringVolumeBeforeDuck)")
     }
 
     private fun handleDismiss() {
@@ -865,6 +903,8 @@ class AlarmService : Service() {
         const val ACTION_SNOOZE = "com.elroi.lemurloop.SNOOZE"
         const val ACTION_DISMISS = "com.elroi.lemurloop.DISMISS"
         const val ACTION_MUTE_RINGTONE = "com.elroi.lemurloop.MUTE_RINGTONE"
+        const val ACTION_DUCK_RINGTONE = "com.elroi.lemurloop.DUCK_RINGTONE"
+        const val ACTION_UNDUCK_RINGTONE = "com.elroi.lemurloop.UNDUCK_RINGTONE"
         const val ACTION_PAUSE_TTS = "com.elroi.lemurloop.PAUSE_TTS"
         const val ACTION_RESUME_TTS = "com.elroi.lemurloop.RESUME_TTS"
         const val ACTION_STOP_TTS = "com.elroi.lemurloop.STOP_TTS"

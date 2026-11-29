@@ -133,11 +133,13 @@ class TextToSpeechManager @Inject constructor(
         Log.d("TTS_DEBUG", "isInitialized is true! Calling tts?.speak()")
 
         applyPersonaVoiceConfig(personaId)
-        
+        // Briefing plays on the media stream (its historical route, boosted in handleDismiss).
+        setTtsStream(android.media.AudioAttributes.USAGE_MEDIA)
+
         // Strip emojis using regex so the TTS doesn't read them out loud
         // This covers most standard emoji blocks
         val cleanText = text.replace(Regex("""[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F700}-\x{1F77F}\x{1F780}-\x{1F7FF}\x{1F800}-\x{1F8FF}\x{1F900}-\x{1F9FF}\x{1FA00}-\x{1FA6F}\x{1FA70}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{2300}-\x{23FF}]"""), "")
-        
+
         // Pass the briefing utteranceId so the progress listener drives the briefing state machine.
         val params = android.os.Bundle()
         params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, BRIEFING_UTTERANCE_ID)
@@ -156,6 +158,9 @@ class TextToSpeechManager @Inject constructor(
         initializeIfNeeded()
         isInitialized.first { it }
         applyPersonaVoiceConfig(personaId)
+        // Voice-challenge prompt plays on the ALARM stream so it is audible over a firing alarm
+        // (media volume is often 0). The ring is ducked separately while this speaks.
+        setTtsStream(android.media.AudioAttributes.USAGE_ALARM)
 
         val cleanText = text.replace(Regex("""[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F700}-\x{1F77F}\x{1F780}-\x{1F7FF}\x{1F800}-\x{1F8FF}\x{1F900}-\x{1F9FF}\x{1FA00}-\x{1FA6F}\x{1FA70}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{2300}-\x{23FF}]"""), "")
 
@@ -220,6 +225,20 @@ class TextToSpeechManager @Inject constructor(
          */
         fun notifiesBriefingComplete(utteranceId: String?): Boolean =
             utteranceId == BRIEFING_UTTERANCE_ID
+    }
+
+    /**
+     * Route subsequent TTS utterances to the given [android.media.AudioAttributes] usage. The voice
+     * challenge uses USAGE_ALARM so its prompt is audible over a firing alarm (device media volume is
+     * often 0); the briefing uses USAGE_MEDIA (its historical stream, which handleDismiss boosts).
+     */
+    private fun setTtsStream(usage: Int) {
+        tts?.setAudioAttributes(
+            android.media.AudioAttributes.Builder()
+                .setUsage(usage)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        )
     }
 
     private suspend fun applyPersonaVoiceConfig(explicitPersonaId: String?) {
