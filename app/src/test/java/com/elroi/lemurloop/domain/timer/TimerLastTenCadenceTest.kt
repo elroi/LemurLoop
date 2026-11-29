@@ -39,4 +39,35 @@ class TimerLastTenCadenceTest {
     fun nextOnsetLead_firstObservationIsTakenAsIs() {
         assertEquals(120L, TimerLastTenCadence.nextOnsetLeadMillis(null, 120L))
     }
+
+    @Test
+    fun onsetCompensation_pullsLateOnsetWordsEarlier_byCoarseTier() {
+        // The soft "s" in "seven"/"six" delays the heard syllable -> latest tier.
+        assertEquals(TimerLastTenCadence.ONSET_TIER_LATE_MILLIS, TimerLastTenCadence.onsetCompensationMillis("en", 7))
+        assertEquals(TimerLastTenCadence.ONSET_TIER_LATE_MILLIS, TimerLastTenCadence.onsetCompensationMillis("en", 6))
+        // "four"/"ten" start with a consonant but land sooner -> mid tier.
+        assertEquals(TimerLastTenCadence.ONSET_TIER_MID_MILLIS, TimerLastTenCadence.onsetCompensationMillis("en", 4))
+        assertEquals(TimerLastTenCadence.ONSET_TIER_MID_MILLIS, TimerLastTenCadence.onsetCompensationMillis("en", 10))
+        // "eight"/"nine"/"one" are audible immediately -> no nudge.
+        assertEquals(0L, TimerLastTenCadence.onsetCompensationMillis("en", 8))
+        assertEquals(0L, TimerLastTenCadence.onsetCompensationMillis("en", 9))
+        assertEquals(0L, TimerLastTenCadence.onsetCompensationMillis("en", 1))
+    }
+
+    @Test
+    fun onsetCompensation_isLocaleSpecific_andTreatsHeAndIwAlike() {
+        // Hebrew has a different late-onset digit set than English.
+        assertEquals(TimerLastTenCadence.ONSET_TIER_LATE_MILLIS, TimerLastTenCadence.onsetCompensationMillis("he", 8))
+        assertEquals(TimerLastTenCadence.ONSET_TIER_LATE_MILLIS, TimerLastTenCadence.onsetCompensationMillis("iw", 8))
+        assertEquals(0L, TimerLastTenCadence.onsetCompensationMillis("he", 1))
+        // Digit 8 is immediate in English ("eight", a vowel) but late in Hebrew ("shmone", "sh").
+        assertEquals(0L, TimerLastTenCadence.onsetCompensationMillis("en", 8))
+    }
+
+    @Test
+    fun onsetCompensation_unknownLanguage_isZero_soCadenceIsNeverWorse() {
+        (10 downTo 1).forEach {
+            assertEquals(0L, TimerLastTenCadence.onsetCompensationMillis("fr", it))
+        }
+    }
 }

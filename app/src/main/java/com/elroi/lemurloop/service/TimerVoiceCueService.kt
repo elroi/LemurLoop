@@ -210,6 +210,7 @@ class TimerVoiceCueService : Service() {
             val localized = localizedSpeech() ?: return
             // Wake the audio output path before "10" so the first digit isn't late.
             warmUpAudioPath()
+            val language = localized.context.resources.configuration.locales[0]?.language.orEmpty()
             var onsetLead: Long? = null
             var pending: SpokenDigit? = null
             val digits = TimerVoiceCueFireGate.lastTenDigitsToSpeak(
@@ -222,11 +223,13 @@ class TimerVoiceCueService : Service() {
                 }
                 // Anchored to the end time, never to when the previous digit finished:
                 // waiting on speech completion drifted, then rushed and dropped digits.
+                // Late-onset words (e.g. "seven") are pulled a little earlier too, so the heard
+                // syllable — not just the engine start — lands on the beat. See TimerLastTenCadence.
                 val speakAt = TimerLastTenCadence.speakAtEpochMillis(
                     digit,
                     endsAtEpochMillis,
                     onsetLead ?: TimerLastTenCadence.INITIAL_ONSET_LEAD_MILLIS
-                )
+                ) - TimerLastTenCadence.onsetCompensationMillis(language, digit)
                 val waitMillis = speakAt - System.currentTimeMillis()
                 if (waitMillis > 0L) delay(waitMillis)
                 val stillValid = TimerVoiceCueFireGate.lastTenDigitsToSpeak(
