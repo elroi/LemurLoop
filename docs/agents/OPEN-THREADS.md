@@ -6,9 +6,14 @@ Work in progress across agent sessions: handoffs, pending decisions, and fixes w
 
 The last remaining old remote branch. It has two unmerged commits not in `main`: `f9a0c92` (three-tier AI intelligence UI with a Local AI toggle) and `7d71682` (API key UX with a stacked verify button and status chip). It was never opened as a PR. The decision is pending on whether it overlaps with the current Intelligence Health and API Credentials settings. **Don't delete it** until that's decided.
 
-## Timer last-10 countdown rhythm — device check pending (2026-11-27)
+## Timer last-10 countdown rhythm — merged, refined, Hebrew/screen-off check pending (2026-11-29)
 
-`claude/countdown-rhythm-fix-9lyls2` stops the spoken 10…1 countdown from rushing and then stopping: the cue now fires 1.5 s early to warm up TTS, and each digit is pinned to the wall clock instead of waiting for the previous one to finish. Unit tests cover the plan and the cadence math, but the even rhythm still has to be checked by ear on a phone, with the screen on and off, in English and Hebrew.
+The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `main`**: the cue fires 1.5 s early to warm up Text-to-Speech (TTS), and each digit is pinned to the wall clock instead of chaining on the previous one. Device QA on 2026-11-29 (Samsung SM-S928B, English) confirmed the beat is much better **and** surfaced two follow-ups, both fixed in branch `fix/timer-countdown-cadence` (unit-tested, English verified by ear + mic):
+
+1. **Word-onset unevenness** — scheduling is even to ±13 ms (measured via on-device `onStart`), but "seven"/"six" open with a soft `s` that delays the heard syllable ~150 ms, so 8→7 sounded late. Added coarse per-locale onset compensation (`TimerLastTenCadence.onsetCompensationMillis`); inter-digit spread dropped from ±120 ms to ±30 ms. See known_bugs.md "Spoken countdown beat".
+2. **Display off-by-one** — speech said `ceil(remaining)` ("10") while the display showed `floor` ("9"); `formatCountdown` now rounds up to match.
+
+**Still pending before mass production:** by-ear check with the **screen off**, in **Hebrew**, and re-characterising the onset tiers if the shipping default TTS voice differs from the measured Samsung/Google one.
 
 ## Device verification pending (2026-09-17)
 
