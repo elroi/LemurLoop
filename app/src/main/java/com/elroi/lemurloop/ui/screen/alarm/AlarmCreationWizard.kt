@@ -57,6 +57,8 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.clickable
 @Immutable
 data class Persona(val id: String, val title: String, val emoji: String)
 
@@ -121,6 +123,7 @@ fun AlarmCreationWizard(
     var smileToDismiss by remember { mutableStateOf<Boolean>(defaultSettings.smileToDismiss) }
     var smileFallbackMethod by remember { mutableStateOf<String>(defaultSettings.smileFallbackMethod) }
     var isSmartWakeupEnabled by remember { mutableStateOf<Boolean>(defaultSettings.isSmartWakeupEnabled) }
+    var isVoiceChallengeEnabled by remember { mutableStateOf<Boolean>(false) }
     var wakeupCheckDelayMinutes by remember { mutableIntStateOf(defaultSettings.wakeupCheckDelayMinutes) }
     var wakeupCheckTimeoutSeconds by remember { mutableIntStateOf(defaultSettings.wakeupCheckTimeoutSeconds) }
     
@@ -211,6 +214,7 @@ fun AlarmCreationWizard(
                 isEvasiveSnooze = isEvasiveSnooze,
                 evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving,
                 isSmartWakeupEnabled = isSmartWakeupEnabled,
+                isVoiceChallengeEnabled = isVoiceChallengeEnabled,
                 wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
                 wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
                 userName = buddyUserName,
@@ -365,7 +369,8 @@ fun AlarmCreationWizard(
                             smileFallbackMethod, { smileFallbackMethod = it },
                             isSmartWakeupEnabled, { isSmartWakeupEnabled = it },
                             wakeupCheckDelayMinutes, { wakeupCheckDelayMinutes = it },
-                            wakeupCheckTimeoutSeconds, { wakeupCheckTimeoutSeconds = it }
+                            wakeupCheckTimeoutSeconds, { wakeupCheckTimeoutSeconds = it },
+                            isVoiceChallengeEnabled, { isVoiceChallengeEnabled = it }
                         )
                         3 -> WakeUpBuddyStep(
                             buddyName, buddyPhone, buddyMessage, { buddyMessage = it },
@@ -1364,7 +1369,9 @@ fun WakeUpChallengeStep(
     wakeupCheckDelayMinutes: Int,
     onWakeupCheckDelayChange: (Int) -> Unit,
     wakeupCheckTimeoutSeconds: Int,
-    onWakeupCheckTimeoutChange: (Int) -> Unit
+    onWakeupCheckTimeoutChange: (Int) -> Unit,
+    isVoiceChallengeEnabled: Boolean,
+    onVoiceChallengeChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val cameraPermission = Manifest.permission.CAMERA
@@ -1383,6 +1390,23 @@ fun WakeUpChallengeStep(
         } else {
             onSmileToDismissChange(false)
         }
+    }
+
+    // Voice challenge opt-in requests RECORD_AUDIO here, in the unlocked creation flow — never at
+    // alarm time. The toggle reflects the user's intent regardless of the permission result; if the
+    // permission is missing the wake-up check falls back to the typed number pad until it is granted.
+    var hasRecordAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasRecordAudioPermission = isGranted
+        // Keep the user's intent even on denial; the wake-up check falls back to the typed pad.
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -1527,7 +1551,50 @@ fun WakeUpChallengeStep(
             
             Spacer(modifier = Modifier.height(24.dp))
             HorizontalDivider(modifier = Modifier.padding(bottom = 24.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            
+
+            // Answer out loud — spoken answer to the math challenge (alarm + Smart Wakeup check).
+            // Top-level dismissal option; English only, mic required; voice runs only when math is on.
+            FeatureToggle(
+                title = stringResource(R.string.wizard_3_voice_challenge),
+                desc = stringResource(R.string.wizard_3_voice_challenge_desc),
+                checked = isVoiceChallengeEnabled,
+                onCheckedChange = { checked ->
+                    onVoiceChallengeChange(checked)
+                    if (checked && !hasRecordAudioPermission) {
+                        recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                },
+                icon = "🎤"
+            )
+            if (isVoiceChallengeEnabled) {
+                Text(
+                    stringResource(R.string.voice_challenge_bedside_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+                )
+            }
+            if (isVoiceChallengeEnabled && !hasRecordAudioPermission) {
+                Text(
+                    stringResource(R.string.wizard_voice_permission_required),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .padding(start = 4.dp, top = 4.dp)
+                        .clickable {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null)
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider(modifier = Modifier.padding(bottom = 24.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
             // Safety Net Section
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
@@ -1589,6 +1656,7 @@ fun WakeUpChallengeStep(
                         steps = 10
                     )
                 }
+
             }
         }
     }

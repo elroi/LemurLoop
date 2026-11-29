@@ -68,4 +68,12 @@ class AlarmServiceExtrasTest {
     fun `EXTRA_SMILE_FALLBACK_METHOD constant exists and has expected value`() {
         assertEquals("ALARM_SMILE_FALLBACK_METHOD", AlarmIntentExtras.EXTRA_SMILE_FALLBACK_METHOD)
     }
+
+    @Test
+    fun `EXTRA_VOICE_CHALLENGE_ENABLED constant has the exact key every propagation hop uses`() {
+        // Voice challenge opt-in: scheduler puts it, AlarmReceiver forwards it, AlarmService reads
+        // and re-puts it in scheduleWakeupCheck, WakeupCheckReceiver forwards it, the activity reads
+        // it. A mismatched key fails silently (BUG-2 class), so pin the string here.
+        assertEquals("ALARM_VOICE_CHALLENGE_ENABLED", AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED)
+    }
 }

@@ -58,6 +58,16 @@ class AlarmActivity : ComponentActivity() {
     @javax.inject.Inject
     lateinit var diagnosticLogger: com.elroi.lemurloop.domain.manager.DiagnosticLogger
 
+    @javax.inject.Inject
+    lateinit var voiceChallengeInteractor: com.elroi.lemurloop.domain.dismissal.VoiceChallengeInteractor
+
+    @javax.inject.Inject
+    lateinit var ttsManager: com.elroi.lemurloop.domain.manager.TtsEngine
+
+    // Spoken-answer support for the math dismissal (created only when voice can actually run).
+    private var voiceRecognizer: com.elroi.lemurloop.domain.dismissal.VoiceAnswerRecognizer? = null
+    private var canSpeakChallenge: Boolean = false
+
     // Tracks whether CAMERA permission was granted after requesting it
     private var cameraPermissionGranted = false
     private val requestCameraPermission = registerForActivityResult(
@@ -97,6 +107,9 @@ class AlarmActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         diagnosticLogger.debug("AlarmActivity", "lifecycle: onDestroy")
+        voiceRecognizer?.destroy()
+        voiceRecognizer = null
+        if (canSpeakChallenge) ttsManager.stop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -152,7 +165,25 @@ class AlarmActivity : ComponentActivity() {
         } catch (e: Exception) {
             -1f // -1 means use system default
         }
-        
+
+        // Spoken answers apply only to the math challenge (user decision), in English, with the mic
+        // granted. If any of those is false the math dialog stays typed-only, exactly as before.
+        val voiceChallengeEnabled =
+            intent.getBooleanExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, false)
+        val voiceIsEnglish =
+            resources.configuration.locales[0].language == java.util.Locale.ENGLISH.language
+        val voiceMicGranted = ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        val canSpeak = voiceChallengeEnabled && voiceIsEnglish && voiceMicGranted && mathDifficulty > 0
+        canSpeakChallenge = canSpeak
+        voiceRecognizer?.destroy()
+        voiceRecognizer = if (canSpeak) {
+            com.elroi.lemurloop.domain.dismissal.VoiceAnswerRecognizer(this)
+        } else {
+            null
+        }
+
         setContent {
             CompositionLocalProvider(
                 LocalConfiguration provides resources.configuration
@@ -463,11 +494,21 @@ class AlarmActivity : ComponentActivity() {
                             problemCount = mathProblemCount,
                             gradualIncrease = mathGradualDifficulty,
                             generator = mathProblemGenerator,
+                            voiceEnabled = canSpeak,
+                            interactor = voiceChallengeInteractor,
+                            speak = { text -> ttsManager.speakAndAwait(text) },
+                            listen = {
+                                // Caller owns the per-listen timeout; a hang drops to the number pad.
+                                kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                                    voiceRecognizer?.listenOnce()
+                                }
+                            },
                             onSuccess = {
                                 showMathDialog = false
                                 successMessage = finalSuccessMessages.random()
                             },
-                            onFailure = { /* keep dialog open */ }
+                            onFailure = { /* keep dialog open */ },
+                            onVoiceActive = { active -> setRingDucked(active, isPreview) }
                         )
                     }
 
@@ -493,6 +534,21 @@ class AlarmActivity : ComponentActivity() {
             }
         }
         }
+    }
+
+    /**
+     * Duck/restore the AlarmService ringtone during the spoken challenge. No-op in preview (there is
+     * no AlarmService). Mirrors [triggerDismissLogic]'s startService pattern.
+     */
+    private fun setRingDucked(active: Boolean, isPreview: Boolean) {
+        if (isPreview) return
+        startService(Intent(this, com.elroi.lemurloop.service.AlarmService::class.java).apply {
+            action = if (active) {
+                com.elroi.lemurloop.service.AlarmService.ACTION_DUCK_RINGTONE
+            } else {
+                com.elroi.lemurloop.service.AlarmService.ACTION_UNDUCK_RINGTONE
+            }
+        })
     }
 
     private fun triggerDismissLogic(isPreview: Boolean, isBriefingEnabled: Boolean, showBriefingScreen: () -> Unit) {
@@ -545,9 +601,23 @@ fun MathChallengeDialog(
     gradualIncrease: Boolean,
     generator: com.elroi.lemurloop.domain.dismissal.MathProblemGenerator,
     onSuccess: () -> Unit,
-    onFailure: () -> Unit
+    onFailure: () -> Unit,
+    voiceEnabled: Boolean = false,
+    interactor: com.elroi.lemurloop.domain.dismissal.VoiceChallengeInteractor? = null,
+    speak: (suspend (String) -> Unit)? = null,
+    listen: (suspend () -> com.elroi.lemurloop.domain.dismissal.VoiceRecognitionResult?)? = null,
+    onVoiceActive: (Boolean) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var solvedCount by remember { mutableIntStateOf(0) }
+    var voicePhase by remember { mutableStateOf(VoicePhase.SPEAKING) }
+
+    // Duck the alarm ringtone while speaking/listening so the prompt is audible and the ring is not
+    // fed to the recognizer; restore otherwise, and always restore when the dialog leaves composition.
+    if (voiceEnabled) {
+        LaunchedEffect(voicePhase) { onVoiceActive(voicePhase.needsRingDucked()) }
+        DisposableEffect(Unit) { onDispose { onVoiceActive(false) } }
+    }
     
     val currentDifficulty = remember(solvedCount, difficulty, problemCount, gradualIncrease) {
         if (!gradualIncrease || problemCount <= 1 || difficulty <= 1) {
@@ -566,6 +636,45 @@ fun MathChallengeDialog(
     
     val offsetX = remember { androidx.compose.animation.core.Animatable(0f) }
 
+    // One success path for both a typed answer and a correct spoken answer, so the two can never
+    // advance the problem count differently.
+    val registerCorrect = {
+        if (solvedCount < problemCount) {
+            isError = false
+            solvedCount++
+            answer = ""
+            if (solvedCount >= problemCount) {
+                scope.launch {
+                    kotlinx.coroutines.delay(100)
+                    onSuccess()
+                }
+            }
+        }
+    }
+
+    // Spoken loop per problem: speak -> listen -> parse -> compare, up to the attempt budget, then
+    // the typed pad below stays as the fallback (it is always visible). Restarts for each new
+    // problem because the effect is keyed on [problem]. Guarded so it does not re-speak after the
+    // final problem is solved.
+    if (voiceEnabled && interactor != null && speak != null && listen != null && solvedCount < problemCount) {
+        LaunchedEffect(problem) {
+            voicePhase = VoicePhase.SPEAKING
+            val spokenQuestion = problem.question.toSpokenWords()
+            val initialPrompt = context.getString(R.string.voice_challenge_greeting_anon, spokenQuestion)
+            runSpokenMathLoop(
+                context = context,
+                spokenQuestion = spokenQuestion,
+                expectedAnswer = problem.answer,
+                initialPrompt = initialPrompt,
+                interactor = interactor,
+                speak = speak,
+                listen = listen,
+                setPhase = { voicePhase = it },
+                onCorrect = { registerCorrect() },
+            )
+        }
+    }
+
     AlertDialog(
         onDismissRequest = { /* Prevent dismiss */ },
         title = { 
@@ -581,8 +690,21 @@ fun MathChallengeDialog(
                 modifier = Modifier.fillMaxWidth().offset(x = offsetX.value.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (voiceEnabled && voicePhase != VoicePhase.TYPED) {
+                    Text(
+                        text = when (voicePhase) {
+                            VoicePhase.SPEAKING -> stringResource(R.string.voice_challenge_speaking)
+                            VoicePhase.LISTENING -> stringResource(R.string.voice_challenge_listening)
+                            else -> stringResource(R.string.voice_challenge_say_answer_hint)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
                 Text(
-                    text = problem.question, 
+                    text = problem.question,
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -616,15 +738,7 @@ fun MathChallengeDialog(
             Button(
                 onClick = {
                     if (answer.toIntOrNull() == problem.answer) {
-                        isError = false
-                        solvedCount++
-                        answer = ""
-                        if (solvedCount >= problemCount) {
-                            scope.launch {
-                                kotlinx.coroutines.delay(100)
-                                onSuccess()
-                            }
-                        }
+                        registerCorrect()
                     } else {
                         isError = true
                         onFailure()

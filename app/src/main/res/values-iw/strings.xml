@@ -788,6 +788,21 @@
     <string name="content_desc_add_timer">הוספת טיימר</string>
     <string name="content_desc_timer_settings">הגדרות טיימר</string>
     <string name="search_timer_settings_title">טיימר</string>
+    <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
+         English-gated); the on-screen labels are localized. -->
+    <string name="voice_challenge_title">ענה בקול</string>
+    <string name="voice_challenge_greeting_named">בוקר טוב, %1$s. בוא נוודא שאתה ער. כמה זה %2$s?</string>
+    <string name="voice_challenge_greeting_anon">בוקר טוב. בוא נוודא שאתה ער. כמה זה %1$s?</string>
+    <string name="voice_challenge_reprompt">לא מדויק. כמה זה %1$s?</string>
+    <string name="voice_challenge_correct_spoken">יופי, אתה ער!</string>
+    <string name="voice_challenge_speaking">מדבר…</string>
+    <string name="voice_challenge_listening">מקשיב… אמור את התשובה</string>
+    <string name="voice_challenge_say_answer_hint">ענה על השאלה בקול</string>
+    <string name="voice_challenge_type_heading">הקלד את התשובה</string>
+    <string name="wizard_3_voice_challenge">ענה בקול</string>
+    <string name="wizard_3_voice_challenge_desc">אמרו את התשובה לאתגר החשבון במקום להקליד. באנגלית בלבד; תמיד אפשר לחזור להקלדה.</string>
+    <string name="voice_challenge_bedside_note">לתשומת לבכם — תצטרכו לדבר בקול כשההתראה או בדיקת ההתעוררות פועלות.</string>
+    <string name="wizard_voice_permission_required">נדרשת הרשאת מיקרופון כדי לענות בקול — יש להקיש כדי לפתוח הגדרות.</string>
     <string name="search_timer_settings_desc">צליל, עוצמה, רטט, מסך ורמזים קוליים לטיימרים</string>
     <string name="search_timer_voice_cues_title">רמזים קוליים לטיימר</string>
     <string name="search_timer_voice_cues_desc">הפעלה או כיבוי של עדכוני התקדמות קוליים</string>

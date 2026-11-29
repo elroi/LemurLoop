@@ -92,6 +92,7 @@ class AlarmService : Service() {
     private var currentIsSoundEnabled: Boolean = true
     private var currentIsSnoozeEnabled: Boolean = true
     private var currentIsSmartWakeupEnabled: Boolean = false
+    private var currentIsVoiceChallengeEnabled: Boolean = false
     private var currentWakeupCheckDelayMinutes: Int = 3
     private var currentWakeupCheckTimeoutSeconds: Int = 60
     private var currentBriefingTimeoutSeconds: Int = 30
@@ -101,6 +102,12 @@ class AlarmService : Service() {
     // TTS audio state tracking
     private var originalMediaVolume: Int = 0
     private var volumeWasBoosted: Boolean = false
+
+    // Ring ducking during the spoken math challenge: the voice challenge mutes the ringtone while it
+    // speaks the question and listens, so the user can hear the prompt and the mic is not fed the
+    // alarm sound (which otherwise causes ERROR_NO_MATCH). Restored when speaking/listening ends.
+    private var isRingDucked: Boolean = false
+    private var ringVolumeBeforeDuck: Float = 1.0f
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -120,6 +127,14 @@ class AlarmService : Service() {
             }
             ACTION_MUTE_RINGTONE -> {
                 handleMute()
+                return START_NOT_STICKY
+            }
+            ACTION_DUCK_RINGTONE -> {
+                handleDuckRingtone()
+                return START_NOT_STICKY
+            }
+            ACTION_UNDUCK_RINGTONE -> {
+                handleUnduckRingtone()
                 return START_NOT_STICKY
             }
             ACTION_STOP_TTS -> {
@@ -179,6 +194,8 @@ class AlarmService : Service() {
             intent.getBooleanExtra(AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, true)
         val isSmartWakeupEnabled =
             intent.getBooleanExtra(AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, false)
+        val isVoiceChallengeEnabled =
+            intent.getBooleanExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, false)
         val wakeupCheckDelay =
             intent.getIntExtra(AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, 3)
         val wakeupCheckTimeout =
@@ -215,6 +232,7 @@ class AlarmService : Service() {
         currentIsSoundEnabled = isSoundEnabled
         currentIsSnoozeEnabled = isSnoozeEnabled
         currentIsSmartWakeupEnabled = isSmartWakeupEnabled
+        currentIsVoiceChallengeEnabled = isVoiceChallengeEnabled
         currentWakeupCheckDelayMinutes = wakeupCheckDelay
         currentWakeupCheckTimeoutSeconds = wakeupCheckTimeout
         currentBriefingTimeoutSeconds = briefingTimeout
@@ -227,6 +245,7 @@ class AlarmService : Service() {
             putExtra(AlarmIntentExtras.EXTRA_MATH_DIFFICULTY, mathDifficulty)
             putExtra(AlarmIntentExtras.EXTRA_MATH_PROBLEM_COUNT, mathProblemCount)
             putExtra(AlarmIntentExtras.EXTRA_MATH_GRADUAL_DIFFICULTY, mathGradualDifficulty)
+            putExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, isVoiceChallengeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_SNOOZE_DURATION, snoozeDuration)
             putExtra(AlarmIntentExtras.EXTRA_SNOOZE_COUNT, snoozeCount)
             putExtra(AlarmIntentExtras.EXTRA_SMILE_TO_DISMISS, smileToDismiss)
@@ -407,6 +426,30 @@ class AlarmService : Service() {
         stopVibration()
     }
 
+    /**
+     * Duck (mute) the alarm ringtone for the duration of a spoken-challenge turn. The crescendo
+     * animator is cancelled first so it cannot ramp the volume back up while ducked. Idempotent:
+     * a second duck while already ducked keeps the first saved volume. Vibration is left running.
+     */
+    private fun handleDuckRingtone() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        if (isRingDucked) return
+        volumeAnimator?.cancel()
+        ringVolumeBeforeDuck = ringtone?.volume ?: 1.0f
+        ringtone?.volume = 0.0f
+        isRingDucked = true
+        Log.d("AlarmService", "Ringtone ducked (was $ringVolumeBeforeDuck)")
+    }
+
+    /** Restore the ringtone volume saved by [handleDuckRingtone]. No-op if not currently ducked. */
+    private fun handleUnduckRingtone() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        if (!isRingDucked) return
+        ringtone?.volume = ringVolumeBeforeDuck
+        isRingDucked = false
+        Log.d("AlarmService", "Ringtone unducked (restored $ringVolumeBeforeDuck)")
+    }
+
     private fun handleDismiss() {
         Log.d("TTS_DEBUG", "handleDismiss called")
 
@@ -541,6 +584,7 @@ class AlarmService : Service() {
             putExtra(AlarmIntentExtras.EXTRA_IS_SOUND_ENABLED, currentIsSoundEnabled)
             putExtra(AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, currentIsSnoozeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, true)
+            putExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, currentIsVoiceChallengeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, currentWakeupCheckDelayMinutes)
             putExtra(
                 AlarmIntentExtras.EXTRA_WAKEUP_CHECK_TIMEOUT,
@@ -636,6 +680,7 @@ class AlarmService : Service() {
                 isSoundEnabled = currentIsSoundEnabled,
                 isSnoozeEnabled = currentIsSnoozeEnabled,
                 isSmartWakeupEnabled = currentIsSmartWakeupEnabled,
+                isVoiceChallengeEnabled = currentIsVoiceChallengeEnabled,
                 wakeupCheckDelayMinutes = currentWakeupCheckDelayMinutes,
                 wakeupCheckTimeoutSeconds = currentWakeupCheckTimeoutSeconds,
                 briefingEnabled = currentBriefingEnabled,
@@ -858,6 +903,8 @@ class AlarmService : Service() {
         const val ACTION_SNOOZE = "com.elroi.lemurloop.SNOOZE"
         const val ACTION_DISMISS = "com.elroi.lemurloop.DISMISS"
         const val ACTION_MUTE_RINGTONE = "com.elroi.lemurloop.MUTE_RINGTONE"
+        const val ACTION_DUCK_RINGTONE = "com.elroi.lemurloop.DUCK_RINGTONE"
+        const val ACTION_UNDUCK_RINGTONE = "com.elroi.lemurloop.UNDUCK_RINGTONE"
         const val ACTION_PAUSE_TTS = "com.elroi.lemurloop.PAUSE_TTS"
         const val ACTION_RESUME_TTS = "com.elroi.lemurloop.RESUME_TTS"
         const val ACTION_STOP_TTS = "com.elroi.lemurloop.STOP_TTS"

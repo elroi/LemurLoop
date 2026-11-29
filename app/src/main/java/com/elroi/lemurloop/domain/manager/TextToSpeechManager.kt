@@ -19,6 +19,22 @@ interface TtsEngine {
     val onSpeechCompleted: SharedFlow<Unit>
     fun initializeIfNeeded()
     suspend fun speak(text: String, personaId: String? = null)
+
+    /**
+     * Speak [text] and suspend until the engine actually finishes speaking it
+     * (UtteranceProgressListener.onDone for this specific utterance, or onError), plus a short
+     * acoustic-settling gap. Unlike [speak] — which returns as soon as speaking is *queued* — this
+     * lets a caller start listening only after the app has stopped talking, so the microphone does
+     * not pick up the app's own voice (voice challenge, see docs/voice-challenge-plan.md).
+     * Returns promptly (without awaiting) if the utterance could not be queued, so a caller never
+     * hangs on a broken engine.
+     */
+    suspend fun speakAndAwait(
+        text: String,
+        personaId: String? = null,
+        settlingGapMs: Long = 350L,
+    )
+
     fun stop()
     fun shutdown()
 }
@@ -37,6 +53,10 @@ class TextToSpeechManager @Inject constructor(
     
     private val _onSpeechCompleted = MutableSharedFlow<Unit>()
     override val onSpeechCompleted: SharedFlow<Unit> = _onSpeechCompleted.asSharedFlow()
+
+    /** Per-utterance completion signals for [speakAndAwait], keyed by utterance id. */
+    private val pendingUtterances =
+        java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<Unit>>()
 
     init {
         initializeIfNeeded()
@@ -72,17 +92,27 @@ class TextToSpeechManager @Inject constructor(
 
                     override fun onDone(utteranceId: String?) {
                         Log.d("TTS_DEBUG", "TTS finished speaking")
-                        // Fire the completion event
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
-                            _onSpeechCompleted.emit(Unit)
+                        utteranceId?.let { pendingUtterances.remove(it)?.complete(Unit) }
+                        // Only the briefing utterance drives the briefing state machine. A voice-challenge
+                        // utterance completes its own deferred above; emitting here would make AlarmService
+                        // treat the spoken math question as a finished briefing and dismiss the alarm.
+                        if (notifiesBriefingComplete(utteranceId)) {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+                                _onSpeechCompleted.emit(Unit)
+                            }
                         }
                     }
 
                     override fun onError(utteranceId: String?) {
                         Log.e("TTS_DEBUG", "TTS encountered an error")
-                        // Also fire completion on error to not block the UI forever
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
-                            _onSpeechCompleted.emit(Unit)
+                        // Complete the awaiting caller so speakAndAwait never hangs on an error.
+                        utteranceId?.let { pendingUtterances.remove(it)?.complete(Unit) }
+                        // Same guard as onDone: don't let a voice-challenge utterance's error trip the
+                        // briefing-complete path. The briefing still fires completion on its own error.
+                        if (notifiesBriefingComplete(utteranceId)) {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+                                _onSpeechCompleted.emit(Unit)
+                            }
                         }
                     }
                 })
@@ -103,23 +133,58 @@ class TextToSpeechManager @Inject constructor(
         Log.d("TTS_DEBUG", "isInitialized is true! Calling tts?.speak()")
 
         applyPersonaVoiceConfig(personaId)
-        
+        // Briefing plays on the media stream (its historical route, boosted in handleDismiss).
+        setTtsStream(android.media.AudioAttributes.USAGE_MEDIA)
+
         // Strip emojis using regex so the TTS doesn't read them out loud
         // This covers most standard emoji blocks
         val cleanText = text.replace(Regex("""[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F700}-\x{1F77F}\x{1F780}-\x{1F7FF}\x{1F800}-\x{1F8FF}\x{1F900}-\x{1F9FF}\x{1FA00}-\x{1FA6F}\x{1FA70}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{2300}-\x{23FF}]"""), "")
-        
-        // Pass a unique utteranceId so that the progress listener tracks it
+
+        // Pass the briefing utteranceId so the progress listener drives the briefing state machine.
         val params = android.os.Bundle()
-        params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "briefing_utterance")
-        
+        params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, BRIEFING_UTTERANCE_ID)
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, "briefing_utterance")
+            tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, BRIEFING_UTTERANCE_ID)
         } else {
             val hashmap = java.util.HashMap<String, String>()
-            hashmap[TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID] = "briefing_utterance"
+            hashmap[TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID] = BRIEFING_UTTERANCE_ID
             @Suppress("DEPRECATION")
             tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, hashmap)
         }
+    }
+
+    override suspend fun speakAndAwait(text: String, personaId: String?, settlingGapMs: Long) {
+        initializeIfNeeded()
+        isInitialized.first { it }
+        applyPersonaVoiceConfig(personaId)
+        // Voice-challenge prompt plays on the ALARM stream so it is audible over a firing alarm
+        // (media volume is often 0). The ring is ducked separately while this speaks.
+        setTtsStream(android.media.AudioAttributes.USAGE_ALARM)
+
+        val cleanText = text.replace(Regex("""[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F700}-\x{1F77F}\x{1F780}-\x{1F7FF}\x{1F800}-\x{1F8FF}\x{1F900}-\x{1F9FF}\x{1FA00}-\x{1FA6F}\x{1FA70}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{2300}-\x{23FF}]"""), "")
+
+        val utteranceId = "$VOICE_CHALLENGE_UTTERANCE_PREFIX${java.util.UUID.randomUUID()}"
+        val completion = kotlinx.coroutines.CompletableDeferred<Unit>()
+        pendingUtterances[utteranceId] = completion
+
+        val params = android.os.Bundle().apply {
+            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
+        }
+        val queued = tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        if (queued == null || queued == TextToSpeech.ERROR) {
+            Log.w("TTS_DEBUG", "speakAndAwait: speak() was not queued (result=$queued); not awaiting")
+            pendingUtterances.remove(utteranceId)
+            return
+        }
+
+        // onDone/onError complete the deferred; the timeout is a safety net for an engine that
+        // reports neither, so the challenge loop can never stall here.
+        kotlinx.coroutines.withTimeoutOrNull(SPEAK_TIMEOUT_MS) { completion.await() }
+        pendingUtterances.remove(utteranceId)
+
+        // Short acoustic-settling gap so the tail of the app's speech is not captured by the mic.
+        if (settlingGapMs > 0) kotlinx.coroutines.delay(settlingGapMs)
     }
 
     override fun stop() {
@@ -133,6 +198,47 @@ class TextToSpeechManager @Inject constructor(
         tts?.shutdown()
         tts = null
         isInitialized.value = false
+        // Release any speakAndAwait callers so they don't hang after the engine is gone.
+        pendingUtterances.values.forEach { it.complete(Unit) }
+        pendingUtterances.clear()
+    }
+
+    companion object {
+        /** Safety net for an engine that reports neither onDone nor onError. */
+        private const val SPEAK_TIMEOUT_MS = 15_000L
+
+        /**
+         * Utterance id for the spoken wake-up briefing. Only this utterance's completion drives
+         * the briefing state machine ([onSpeechCompleted] -> AlarmService -> dismiss). Voice-challenge
+         * utterances use [VOICE_CHALLENGE_UTTERANCE_PREFIX] and must NOT trip that path, or speaking
+         * the math question would dismiss the alarm.
+         */
+        const val BRIEFING_UTTERANCE_ID = "briefing_utterance"
+
+        /** Prefix for [speakAndAwait] utterances (voice challenge); each gets a unique UUID suffix. */
+        const val VOICE_CHALLENGE_UTTERANCE_PREFIX = "voice_challenge_"
+
+        /**
+         * Whether an utterance's completion should notify the briefing state machine. True only for
+         * the briefing utterance; false for voice-challenge utterances (which complete their own
+         * per-utterance deferred) and anything unrecognized.
+         */
+        fun notifiesBriefingComplete(utteranceId: String?): Boolean =
+            utteranceId == BRIEFING_UTTERANCE_ID
+    }
+
+    /**
+     * Route subsequent TTS utterances to the given [android.media.AudioAttributes] usage. The voice
+     * challenge uses USAGE_ALARM so its prompt is audible over a firing alarm (device media volume is
+     * often 0); the briefing uses USAGE_MEDIA (its historical stream, which handleDismiss boosts).
+     */
+    private fun setTtsStream(usage: Int) {
+        tts?.setAudioAttributes(
+            android.media.AudioAttributes.Builder()
+                .setUsage(usage)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        )
     }
 
     private suspend fun applyPersonaVoiceConfig(explicitPersonaId: String?) {

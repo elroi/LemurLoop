@@ -58,6 +58,7 @@ class AndroidAlarmScheduler(
             putExtra(AlarmIntentExtras.EXTRA_IS_SOUND_ENABLED, alarm.isSoundEnabled)
             putExtra(AlarmIntentExtras.EXTRA_IS_SNOOZE_ENABLED, alarm.isSnoozeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_IS_SMART_WAKEUP_ENABLED, alarm.isSmartWakeupEnabled)
+            putExtra(AlarmIntentExtras.EXTRA_VOICE_CHALLENGE_ENABLED, alarm.isVoiceChallengeEnabled)
             putExtra(AlarmIntentExtras.EXTRA_WAKEUP_CHECK_DELAY, alarm.wakeupCheckDelayMinutes)
             putExtra(AlarmIntentExtras.EXTRA_WAKEUP_CHECK_TIMEOUT, alarm.wakeupCheckTimeoutSeconds)
             putExtra(AlarmIntentExtras.EXTRA_BRIEFING_TIMEOUT, alarm.briefingTimeoutSeconds)

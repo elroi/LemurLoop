@@ -55,6 +55,8 @@ data class AlarmEntity(
     val isSnoozeEnabled: Boolean = true,
     @ColumnInfo(defaultValue = "0")
     val isSmartWakeupEnabled: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val isVoiceChallengeEnabled: Boolean = false,
     @ColumnInfo(defaultValue = "3")
     val wakeupCheckDelayMinutes: Int = 3,
     @ColumnInfo(defaultValue = "60")
@@ -111,6 +113,7 @@ data class AlarmEntity(
             isSoundEnabled = isSoundEnabled,
             isSnoozeEnabled = isSnoozeEnabled,
             isSmartWakeupEnabled = isSmartWakeupEnabled,
+            isVoiceChallengeEnabled = isVoiceChallengeEnabled,
             wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
             wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
             briefingTimeoutSeconds = briefingTimeoutSeconds,
@@ -160,6 +163,7 @@ data class AlarmEntity(
                 isSnoozeEnabled = alarm.isSnoozeEnabled,
                 isVibrateOnly = false, // Default or irrelevant now
                 isSmartWakeupEnabled = alarm.isSmartWakeupEnabled,
+                isVoiceChallengeEnabled = alarm.isVoiceChallengeEnabled,
                 wakeupCheckDelayMinutes = alarm.wakeupCheckDelayMinutes,
                 wakeupCheckTimeoutSeconds = alarm.wakeupCheckTimeoutSeconds,
                 briefingTimeoutSeconds = alarm.briefingTimeoutSeconds,
