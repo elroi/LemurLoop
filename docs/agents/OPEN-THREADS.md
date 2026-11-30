@@ -20,3 +20,11 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 ## Device verification pending (2026-09-17)
 
 BUG-2, BUG-4 and BUG-5 in [known_bugs.md](../../known_bugs.md) are fixed in code but haven't been checked on a real device.
+
+## Timer keep-screen-on setting ignored (2026-11-30)
+
+`TimerSettings.keepScreenOn` persists and the settings toggle works, but Timer list/focus screens ignore it (`keepTimerScreenOn` is phase-only). Stopwatch V1 already gates correctly. Details and fix sketch: [known_bugs.md](../../known_bugs.md) “Timer keep-screen-on setting ignored”. Not started; separate from Stopwatch device smoke.
+
+## Stopwatch V1 device smoke pending (2026-11-30)
+
+PR #33 merged stopwatch with green JVM CI only. On-device checklist lives under ARCHITECTURE.md **Stopwatch → Device smoke**. Run in a dedicated QA chat (starter prompt), not as an afterthought of the implement session.
