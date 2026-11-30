@@ -49,6 +49,15 @@ Single elapsed stopwatch on the Stopwatch home tab (not a list). Spec: [docs/sup
 4. Deny `POST_NOTIFICATIONS` → in-app still works (degraded shade).
 5. Hebrew locale → digits LTR; keep-screen-on toggle off while Running → screen can sleep.
 
+**Device smoke lessons** (SM-S928B, 2026-11-30):
+
+- JVM green does not prove Soft restore. After `am force-stop`, probe Room `stopwatch_session` **and** `BootReceiver` logcat before trusting Idle UI.
+- Soft failure signature: DB still `Running`, reopen shows Idle/`Start`, log `Restoring scheduled work for …BOOT_COMPLETED` then clear. Fix path is `StopwatchBootClearCoordinator` (not “Room lost the row”).
+- `StopwatchActionReceiver` is `exported=false` — shell `am broadcast` of pause/resume does nothing; drive controls from UI (or notification actions).
+- Wall-clock change: use `adb shell cmd alarm set-time <epochMs>` (disable `auto_time` first). Shell cannot send protected `TIME_SET`.
+- Wireless ADB often drops across reboot; reconnect before judging reboot → Idle.
+- Denied `POST_NOTIFICATIONS`: in-app must still run; FGS shade may still appear — “degraded” mainly means no plain **Paused** ongoing.
+
 ## Briefing (spoken wake-up summary)
 
 `domain/generator/BriefingGenerator` gathers weather + calendar and asks `GeminiManager` for the script, falling back to on-device `LocalLLMManager` (MediaPipe; model fetched by `ModelDownloader`) and to `BriefingScriptBuilder` templates. Playback goes through `TextToSpeechManager`, using `GoogleCloudTtsEngine` persona voices when enabled and a valid key exists, otherwise the Android on-device TTS.
