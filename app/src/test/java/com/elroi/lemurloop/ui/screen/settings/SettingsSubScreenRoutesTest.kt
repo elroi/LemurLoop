@@ -50,5 +50,6 @@ class SettingsSubScreenRoutesTest {
 
     private fun assertTrueHasTimer(routes: List<String>) {
         org.junit.Assert.assertTrue(routes.contains("timer_settings"))
+        org.junit.Assert.assertTrue(routes.contains("stopwatch_settings"))
     }
 }

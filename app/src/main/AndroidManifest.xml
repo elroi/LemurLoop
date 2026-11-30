@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Stopwatch Running FGS: specialUse (never dataSync). See StopwatchSessionService. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -111,6 +113,11 @@
             android:enabled="true"
             android:exported="false" />
 
+        <receiver
+            android:name=".receiver.StopwatchActionReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <!-- Service -->
         <service
             android:name=".service.AlarmService"
@@ -135,6 +142,17 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Stopwatch V1: FGS only while Running. Type specialUse (not dataSync). -->
+        <service
+            android:name=".service.StopwatchSessionService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Ongoing stopwatch chronometer while the session is running" />
+        </service>
 
         <provider
             android:name="androidx.startup.InitializationProvider"

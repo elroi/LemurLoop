@@ -171,6 +171,13 @@ object SettingsSearchRegistry {
             target = SettingSearchTarget.SubScreen("timer_settings")
         ),
         SettingSearchItem(
+            id = "stopwatch_settings",
+            title = "Stopwatch",
+            description = "Keep screen on while the stopwatch runs",
+            section = "Help & System",
+            target = SettingSearchTarget.SubScreen("stopwatch_settings")
+        ),
+        SettingSearchItem(
             id = "timer_voice_cues",
             title = "Timer voice cues",
             description = "Turn spoken timer progress on or off",

@@ -187,16 +187,35 @@ val MIGRATION_27_28 = object : Migration(27, 28) {
     }
 }
 
+val MIGRATION_28_29 = object : Migration(28, 29) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `stopwatch_session` (
+                `id` INTEGER NOT NULL,
+                `phase` TEXT NOT NULL,
+                `accumulatedMillis` INTEGER NOT NULL,
+                `runStartedElapsedRealtime` INTEGER,
+                `lapsText` TEXT NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Database(entities = [
     AlarmEntity::class,
     com.elroi.lemurloop.data.local.entity.SleepRecordEntity::class,
     com.elroi.lemurloop.data.local.entity.DiagnosticLogEntity::class,
-    TimerEntity::class
-], version = 28, exportSchema = false)
+    TimerEntity::class,
+    com.elroi.lemurloop.data.local.entity.StopwatchSessionEntity::class
+], version = 29, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao
     abstract fun sleepRecordDao(): com.elroi.lemurloop.data.local.dao.SleepRecordDao
     abstract fun diagnosticLogDao(): com.elroi.lemurloop.data.local.dao.DiagnosticLogDao
     abstract fun timerDao(): TimerDao
+    abstract fun stopwatchSessionDao(): com.elroi.lemurloop.data.local.dao.StopwatchSessionDao
 }

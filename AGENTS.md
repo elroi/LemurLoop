@@ -42,8 +42,8 @@ Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all o
 - **Adding a per-alarm option** — the files every option touches (mismatched extra keys fail silently, BUG-2).
 - **Creation-UI save builders** — the `copy(...)`/`Alarm(...)` sites that silently keep stored values when a field is dropped.
 - **Voice challenge** ("answer out loud") — shared `VoiceChallengeUi.kt` loop, ring ducking, and the `voice_challenge_*` vs `briefing_utterance` self-dismiss gotcha.
-- **Database** — Room `AppDatabase` (version 28); bump + add migration + register all three; the colliding-migration-number lesson.
-- **Timers**, **Briefing**, **Lemur chat**, **Buddy accountability**, and **Feature status** (sleep tracking is not implemented; BUG-2/4/5 await device verification).
+- **Database** — Room `AppDatabase` (version 29); bump + add migration + register all three; the colliding-migration-number lesson.
+- **Timers**, **Stopwatch**, **Briefing**, **Lemur chat**, **Buddy accountability**, and **Feature status** (sleep tracking is not implemented; BUG-2/4/5 await device verification).
 
 ## UI conventions
 

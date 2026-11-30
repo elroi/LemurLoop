@@ -728,6 +728,24 @@
     <string name="timer_ring_title">טיימר</string>
     <string name="timer_ring_body">לחצו לכיבוי</string>
     <string name="timer_ring_dismiss">כבה</string>
+    <string name="stopwatch_notification_channel_name">סטופר</string>
+    <string name="stopwatch_notification_title">סטופר</string>
+    <string name="stopwatch_notification_running">רץ</string>
+    <string name="stopwatch_notification_paused">מושהה · %1$s</string>
+    <string name="stopwatch_action_pause">השהה</string>
+    <string name="stopwatch_action_resume">המשך</string>
+    <string name="stopwatch_action_lap">הקפה</string>
+    <string name="stopwatch_action_reset">איפוס</string>
+    <string name="stopwatch_play">התחלה</string>
+    <string name="stopwatch_pause">השהה</string>
+    <string name="stopwatch_resume">המשך</string>
+    <string name="stopwatch_lap">הקפה</string>
+    <string name="stopwatch_reset">איפוס</string>
+    <string name="stopwatch_lap_number">הקפה %1$d</string>
+    <string name="stopwatch_settings">הגדרות סטופר</string>
+    <string name="stopwatch_settings_keep_screen_on">השאר מסך דולק</string>
+    <string name="stopwatch_settings_keep_screen_on_desc">בזמן שכרטיסיית הסטופר פתוחה והסטופר רץ</string>
+    <string name="stopwatch_settings_search_desc">השארת מסך דולק בזמן שהסטופר רץ</string>
     <string name="timer_voice_cue_channel_name">רמזים קוליים לטיימר</string>
     <string name="timer_voice_cue_notification_title">רמז קולי לטיימר</string>
     <string name="timer_voice_cue_notification_body">משמיע עדכון על הטיימר</string>
@@ -787,7 +805,9 @@
     <string name="timer_voice_cue_off">כבוי</string>
     <string name="content_desc_add_timer">הוספת טיימר</string>
     <string name="content_desc_timer_settings">הגדרות טיימר</string>
+    <string name="content_desc_stopwatch_settings">הגדרות סטופר</string>
     <string name="search_timer_settings_title">טיימר</string>
+    <string name="search_stopwatch_settings_title">סטופר</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
          English-gated); the on-screen labels are localized. -->
     <string name="voice_challenge_title">ענה בקול</string>

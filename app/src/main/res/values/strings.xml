@@ -730,6 +730,24 @@
     <string name="timer_ring_title">Timer</string>
     <string name="timer_ring_body">Tap to dismiss</string>
     <string name="timer_ring_dismiss">Dismiss</string>
+    <string name="stopwatch_notification_channel_name">Stopwatch</string>
+    <string name="stopwatch_notification_title">Stopwatch</string>
+    <string name="stopwatch_notification_running">Running</string>
+    <string name="stopwatch_notification_paused">Paused · %1$s</string>
+    <string name="stopwatch_action_pause">Pause</string>
+    <string name="stopwatch_action_resume">Resume</string>
+    <string name="stopwatch_action_lap">Lap</string>
+    <string name="stopwatch_action_reset">Reset</string>
+    <string name="stopwatch_play">Start</string>
+    <string name="stopwatch_pause">Pause</string>
+    <string name="stopwatch_resume">Resume</string>
+    <string name="stopwatch_lap">Lap</string>
+    <string name="stopwatch_reset">Reset</string>
+    <string name="stopwatch_lap_number">Lap %1$d</string>
+    <string name="stopwatch_settings">Stopwatch settings</string>
+    <string name="stopwatch_settings_keep_screen_on">Keep screen on</string>
+    <string name="stopwatch_settings_keep_screen_on_desc">While the Stopwatch tab is open and running</string>
+    <string name="stopwatch_settings_search_desc">Keep screen on while the stopwatch runs</string>
     <string name="timer_voice_cue_channel_name">Timer voice cues</string>
     <string name="timer_voice_cue_notification_title">Timer voice cue</string>
     <string name="timer_voice_cue_notification_body">Speaking a timer update</string>
@@ -789,7 +807,9 @@
     <string name="timer_voice_cue_off">Off</string>
     <string name="content_desc_add_timer">Add timer</string>
     <string name="content_desc_timer_settings">Timer settings</string>
+    <string name="content_desc_stopwatch_settings">Stopwatch settings</string>
     <string name="search_timer_settings_title">Timer</string>
+    <string name="search_stopwatch_settings_title">Stopwatch</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
          English-gated); the on-screen labels are localized. -->
     <string name="voice_challenge_title">Answer out loud</string>

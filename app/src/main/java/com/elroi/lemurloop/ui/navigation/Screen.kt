@@ -9,6 +9,7 @@ sealed class Screen(val route: String) {
     }
     object TimerSettings : Screen("timer_settings")
     object Stopwatch : Screen("stopwatch")
+    object StopwatchSettings : Screen("stopwatch_settings")
     object SleepTab : Screen("sleep")
     object AlarmDetail : Screen("alarm_detail?alarmId={alarmId}") {
         fun createRoute(alarmId: String) = "alarm_detail?alarmId=$alarmId"

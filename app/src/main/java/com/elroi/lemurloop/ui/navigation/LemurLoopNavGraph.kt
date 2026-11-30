@@ -121,7 +121,16 @@ fun LemurLoopNavGraph(
             HomeTabRoute(
                 route = Screen.Stopwatch.route,
                 onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                alarmList = {},
+                stopwatch = {
+                    com.elroi.lemurloop.ui.screen.stopwatch.StopwatchScreen(
+                        onOpenSettings = { navController.navigate(Screen.StopwatchSettings.route) },
+                    )
+                },
+            )
+        }
+        composable(Screen.StopwatchSettings.route) {
+            com.elroi.lemurloop.ui.screen.stopwatch.StopwatchSettingsScreen(
+                onBack = { navController.navigateUp() },
             )
         }
         composable(Screen.SleepTab.route) {
@@ -191,6 +200,7 @@ fun LemurLoopNavGraph(
                 onNavigateToAbout = { navController.navigate(Screen.About.route) },
                 onNavigateToLogs = { navController.navigate(Screen.DiagnosticLogs.route) },
                 onNavigateToTimerSettings = { navController.navigate(Screen.TimerSettings.route) },
+                onNavigateToStopwatchSettings = { navController.navigate(Screen.StopwatchSettings.route) },
             )
         }
 
@@ -217,13 +227,15 @@ private fun HomeTabRoute(
     route: String,
     onNavigateToSettings: () -> Unit,
     timer: @Composable () -> Unit = {},
-    // Last lambda param so a trailing lambda on the Alarms route cannot bind to `timer`.
+    stopwatch: @Composable () -> Unit = {},
+    // Last lambda param so a trailing lambda on the Alarms route cannot bind to earlier slots.
     alarmList: @Composable () -> Unit = {},
 ) {
     val tab = selectedHomeTab(route) ?: return
     when (homeTabBody(tab.destination)) {
         HomeTabBody.AlarmList -> alarmList()
         HomeTabBody.Timer -> timer()
+        HomeTabBody.Stopwatch -> stopwatch()
         HomeTabBody.Unavailable -> FeatureUnavailableScreen(
             titleRes = tab.labelRes,
             onNavigateToSettings = onNavigateToSettings,
