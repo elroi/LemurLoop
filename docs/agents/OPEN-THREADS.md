@@ -17,13 +17,15 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 
 **Still pending before mass production:** by-ear check with the **screen off**, in **Hebrew**, and re-characterising the onset tiers if the shipping default TTS voice differs from the measured Samsung/Google one. (Also noted this session: the QA phone was flaky on USB/wireless `adb` — unrelated to the app.)
 
-## Device verification pending (2026-09-17)
+## Device verification pending (2026-09-17 / updated 2026-11-30)
 
-BUG-2, BUG-4 and BUG-5 in [known_bugs.md](../../known_bugs.md) are fixed in code but haven't been checked on a real device.
+- **BUG-2** — verified on device 2026-11-30 (SM-S928B); see [known_bugs.md](../../known_bugs.md).
+- **BUG-4** — still open for the *natural* TTS-completion path. 2026-11-30 session confirmed the `handleStopTts()` → `scheduleWakeupCheck()` → `WakeupCheckActivity` path (1-minute delay). Natural completion was not isolated (test alarm had sound off; flow hit Stop/TTS-stop). Re-check with sound + TTS on and no Stop tap.
+- **BUG-5** — still awaiting the Toast-on-exception path. 2026-11-30: accountability timer ran; with `SEND_SMS` denied the manager early-returns (log only, no crash / no `CalledFromWrongThreadException`). With permission granted, `sendTextMessage("000")` did not throw (logged "SMS sent"), so the `Handler`+Toast catch was not exercised.
 
 ## Timer keep-screen-on setting ignored (2026-11-30)
 
-`TimerSettings.keepScreenOn` persists and the settings toggle works, but Timer list/focus screens ignore it (`keepTimerScreenOn` is phase-only). Stopwatch V1 already gates correctly. Details and fix sketch: [known_bugs.md](../../known_bugs.md) “Timer keep-screen-on setting ignored”. Not started; separate from Stopwatch device smoke.
+Fixed in `fix/timer-keep-screen-on`: `keepTimerScreenOn(timers, keepScreenOnSetting)` ANDs the setting (mirrors Stopwatch); `TimerViewModel` observes `TimerSettingsRepository`; list/focus use `state.keepScreenOn`. Unit test green. Details: [known_bugs.md](../../known_bugs.md).
 
 ## Lemur figurative digits — Phase 1 pending (2026-11-30)
 

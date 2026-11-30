@@ -31,7 +31,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.elroi.lemurloop.R
-import com.elroi.lemurloop.domain.timer.keepTimerScreenOn
 import com.elroi.lemurloop.ui.navigation.Screen
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
 
@@ -50,7 +49,7 @@ fun TimerFocusScreen(
         if (state.ready && timer == null) onBack()
     }
     BackHandler(onBack = onBack)
-    val keepOn = keepTimerScreenOn(state.timers)
+    val keepOn = state.keepScreenOn
     Scaffold(
         topBar = {
             TopAppBar(

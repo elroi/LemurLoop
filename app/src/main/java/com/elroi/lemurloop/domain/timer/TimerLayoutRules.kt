@@ -8,8 +8,9 @@ fun deletesWhenSwipingTowardEnd(isRtl: Boolean, deltaX: Float): Boolean {
     return if (isRtl) deltaX < 0f else deltaX > 0f
 }
 
-fun keepTimerScreenOn(timers: List<CountdownTimer>): Boolean {
-    return timers.any { it.phase == TimerPhase.Running }
+/** Keep screen on only when the setting is on and a timer is Running (do not ignore the setting). */
+fun keepTimerScreenOn(timers: List<CountdownTimer>, keepScreenOnSetting: Boolean): Boolean {
+    return keepScreenOnSetting && timers.any { it.phase == TimerPhase.Running }
 }
 
 fun formatCountdown(millis: Long): String {

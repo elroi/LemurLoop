@@ -9,7 +9,7 @@ The following bugs have been implemented but are still awaiting manual verificat
 ### BUG-2: AlarmActivity Intent Extra Key Typo
 *   **Issue**: The intent extra key for "Evasive Snoozes Before Moving" was misspelled in `AlarmActivity.kt`, causing the setting to be ignored.
 *   **Fix**: Updated to use the consistent `AlarmService.EXTRA_EVASIVE_SNOOZES_BEFORE_MOVING` constant.
-*   **Status**: Fixed in code (`AlarmActivity.kt` reads `AlarmIntentExtras.EXTRA_IS_EVASIVE_SNOOZE` / `EXTRA_EVASIVE_SNOOZES_BEFORE_MOVING`). Awaiting manual verification of Evasive Snooze behavior.
+*   **Status**: Verified on device 2026-11-30 (Samsung SM-S928B). With `EXTRA_IS_EVASIVE_SNOOZE=true` and `snoozeCount > evasiveSnoozesBeforeMoving` (threshold 1 → count 2), the Snooze button drifts and uses funny labels (e.g. "Too slow!"); at count == threshold the button stays fixed beside Dismiss. Extras wiring is live.
 *   **Manual test checklist**:
     1. Create an alarm with **Evasive Snooze** enabled and **Snoozes before moving** set to `1`.
     2. Trigger the alarm, dismiss the challenge to get to the ringing screen, then tap **Snooze** once (snooze count is now 1, at the threshold).
@@ -46,9 +46,9 @@ The following bugs have been implemented but are still awaiting manual verificat
 ## Open bugs (not fixed)
 
 ### Timer keep-screen-on setting ignored (2026-11-30)
-*   **Issue**: Timer settings expose **Keep screen on** (`TimerSettings.keepScreenOn`, DataStore + `TimerSettingsScreen`), but `TimerScreen` / `TimerFocusScreen` call `KeepTimerScreenOn(keepTimerScreenOn(state.timers))`. `keepTimerScreenOn` only checks whether any timer is `Running` — it never reads the setting — so toggling Off has no effect on list/focus screens.
+*   **Issue**: Timer settings expose **Keep screen on** (`TimerSettings.keepScreenOn`, DataStore + `TimerSettingsScreen`), but `TimerScreen` / `TimerFocusScreen` called `KeepTimerScreenOn(keepTimerScreenOn(state.timers))`. `keepTimerScreenOn` only checked whether any timer is `Running` — it never read the setting — so toggling Off had no effect on list/focus screens.
 *   **Contrast**: Stopwatch V1 gates correctly via `keepStopwatchScreenOn(phase, keepScreenOnSetting)` (do not copy the Timer bug when touching keep-screen-on elsewhere).
-*   **Status**: Open. Fix should AND the setting into the Timer UI path (and ideally make `keepTimerScreenOn` take the setting) with a unit test that Off + Running → false.
+*   **Status**: Fixed on branch `fix/timer-keep-screen-on` (not merged yet). `keepTimerScreenOn(timers, keepScreenOnSetting)` ANDs the setting; `TimerListUiState.keepScreenOn` / ViewModel observe `TimerSettingsRepository`. Unit test: Off + Running → false.
 *   **Tracked**: [docs/agents/OPEN-THREADS.md](docs/agents/OPEN-THREADS.md) (2026-11-30).
 
 ## Known Limitations

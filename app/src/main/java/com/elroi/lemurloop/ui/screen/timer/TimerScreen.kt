@@ -46,7 +46,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.timer.CountdownTimer
-import com.elroi.lemurloop.domain.timer.keepTimerScreenOn
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,7 +80,7 @@ fun TimerScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
-            KeepTimerScreenOn(keepTimerScreenOn(state.timers))
+            KeepTimerScreenOn(state.keepScreenOn)
             if (state.limitReached) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
