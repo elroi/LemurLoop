@@ -24,3 +24,7 @@ BUG-2, BUG-4 and BUG-5 in [known_bugs.md](../../known_bugs.md) are fixed in code
 ## Timer keep-screen-on setting ignored (2026-11-30)
 
 `TimerSettings.keepScreenOn` persists and the settings toggle works, but Timer list/focus screens ignore it (`keepTimerScreenOn` is phase-only). Stopwatch V1 already gates correctly. Details and fix sketch: [known_bugs.md](../../known_bugs.md) “Timer keep-screen-on setting ignored”. Not started; separate from Stopwatch device smoke.
+
+## Lemur figurative digits — Phase 1 pending (2026-11-30)
+
+Fan-out + Stage 3 locks done; **Phase 1 (pose thumbnails + glance gate) not started** — prefer a **new chat**. Plan: `.cursor/plans/lemur_figurative_digits_f33e0136.plan.md`. Research index + gotchas: [docs/product/research/lemur-figurative-digits/README.md](../product/research/lemur-figurative-digits/README.md). Do not wire Compose/`AlarmActivity` until D1 gate passes. Remove this entry when Phase 1 is done or abandoned.
