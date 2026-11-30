@@ -43,7 +43,7 @@ Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all o
 - **Creation-UI save builders** — the `copy(...)`/`Alarm(...)` sites that silently keep stored values when a field is dropped.
 - **Voice challenge** ("answer out loud") — shared `VoiceChallengeUi.kt` loop, ring ducking, and the `voice_challenge_*` vs `briefing_utterance` self-dismiss gotcha.
 - **Database** — Room `AppDatabase` (version 29); bump + add migration + register all three; the colliding-migration-number lesson.
-- **Timers**, **Stopwatch**, **Briefing**, **Lemur chat**, **Buddy accountability**, and **Feature status** (sleep tracking is not implemented; BUG-2/4/5 await device verification).
+- **Timers**, **Stopwatch**, **Briefing**, **Lemur chat**, **Buddy accountability**, and **Feature status** (sleep tracking is not implemented; BUG-2/4/5 await device verification). Stopwatch Soft restore must survive same-boot `BOOT_COMPLETED` redelivery after force-stop — see [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md) Stopwatch (G3 + Device smoke lessons).
 
 ## UI conventions
 
