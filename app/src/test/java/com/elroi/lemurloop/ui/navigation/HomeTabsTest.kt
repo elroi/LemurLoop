@@ -30,6 +30,7 @@ class HomeTabsTest {
         Screen.TimerNew.route,
         "timer_focus/7",
         Screen.TimerSettings.route,
+        Screen.StopwatchSettings.route,
     )
 
     @Test
@@ -41,7 +42,7 @@ class HomeTabsTest {
         assertEquals(Screen.SleepTab.route, homeTabs[3].route)
         assertEquals(HomeDestination.AlarmList, homeTabs[0].destination)
         assertEquals(HomeDestination.Timer, homeTabs[1].destination)
-        assertEquals(HomeDestination.Unavailable, homeTabs[2].destination)
+        assertEquals(HomeDestination.Stopwatch, homeTabs[2].destination)
         assertEquals(HomeDestination.Unavailable, homeTabs[3].destination)
         assertEquals(R.string.home_tab_alarms, homeTabs[0].labelRes)
         assertEquals(R.string.home_tab_timer, homeTabs[1].labelRes)
@@ -84,9 +85,11 @@ class HomeTabsTest {
 
     @Test
     fun homeTabBody_alarmListDestination_selectsAlarmListSlot() {
-        // Trailing lambda on HomeTabRoute must not bind AlarmListScreen to the timer slot.
+        // Trailing lambda on HomeTabRoute must not bind AlarmListScreen to earlier slots.
+        // stopwatch is declared before alarmList so a trailing lambda still binds to alarmList.
         assertEquals(HomeTabBody.AlarmList, homeTabBody(HomeDestination.AlarmList))
         assertEquals(HomeTabBody.Timer, homeTabBody(HomeDestination.Timer))
+        assertEquals(HomeTabBody.Stopwatch, homeTabBody(HomeDestination.Stopwatch))
         assertEquals(HomeTabBody.Unavailable, homeTabBody(HomeDestination.Unavailable))
     }
 }

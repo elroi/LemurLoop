@@ -8,6 +8,7 @@ import com.elroi.lemurloop.data.local.dao.DiagnosticLogDao
 import com.elroi.lemurloop.data.repository.AlarmRepositoryImpl
 import com.elroi.lemurloop.data.repository.AppDataRepositoryImpl
 import com.elroi.lemurloop.data.repository.DiagnosticLogRepositoryImpl
+import com.elroi.lemurloop.data.repository.stopwatchSettingsDataStore
 import com.elroi.lemurloop.data.repository.timerSettingsDataStore
 import com.elroi.lemurloop.domain.repository.AlarmRepository
 import com.elroi.lemurloop.domain.repository.AppDataRepository
@@ -52,7 +53,8 @@ object AppModule {
                 com.elroi.lemurloop.data.local.MIGRATION_24_25,
                 com.elroi.lemurloop.data.local.MIGRATION_25_26,
                 com.elroi.lemurloop.data.local.MIGRATION_26_27,
-                com.elroi.lemurloop.data.local.MIGRATION_27_28
+                com.elroi.lemurloop.data.local.MIGRATION_27_28,
+                com.elroi.lemurloop.data.local.MIGRATION_28_29
             )
             .build()
     }
@@ -232,12 +234,72 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideStopwatchSessionDao(
+        db: AppDatabase
+    ): com.elroi.lemurloop.data.local.dao.StopwatchSessionDao {
+        return db.stopwatchSessionDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideStopwatchRepository(
+        dao: com.elroi.lemurloop.data.local.dao.StopwatchSessionDao
+    ): com.elroi.lemurloop.domain.repository.StopwatchRepository {
+        return com.elroi.lemurloop.data.repository.StopwatchRepositoryImpl(dao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideStopwatchSettingsRepository(
+        app: Application
+    ): com.elroi.lemurloop.domain.repository.StopwatchSettingsRepository {
+        return com.elroi.lemurloop.data.repository.StopwatchSettingsRepositoryImpl(
+            app.stopwatchSettingsDataStore
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideStopwatchSessionShade(
+        app: Application
+    ): com.elroi.lemurloop.domain.stopwatch.StopwatchSessionShade {
+        return com.elroi.lemurloop.data.stopwatch.AndroidStopwatchSessionShade(app)
+    }
+
+    @Provides
+    @Singleton
+    fun provideStopwatchController(
+        repository: com.elroi.lemurloop.domain.repository.StopwatchRepository,
+        shade: com.elroi.lemurloop.domain.stopwatch.StopwatchSessionShade
+    ): com.elroi.lemurloop.domain.stopwatch.StopwatchController {
+        return com.elroi.lemurloop.domain.stopwatch.StopwatchController(
+            repository = repository,
+            shade = shade,
+            nowElapsedRealtime = android.os.SystemClock::elapsedRealtime
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideStopwatchDataWiper(
+        controller: com.elroi.lemurloop.domain.stopwatch.StopwatchController,
+        settingsRepository: com.elroi.lemurloop.domain.repository.StopwatchSettingsRepository
+    ): com.elroi.lemurloop.data.repository.StopwatchDataWiper {
+        return com.elroi.lemurloop.data.repository.StopwatchDataWiper(
+            controller = controller,
+            settingsRepository = settingsRepository
+        )
+    }
+
+    @Provides
+    @Singleton
     fun provideAppDataRepository(
         appDatabase: AppDatabase,
         settingsManager: com.elroi.lemurloop.domain.manager.SettingsManager,
-        timerDataWiper: com.elroi.lemurloop.data.repository.TimerDataWiper
+        timerDataWiper: com.elroi.lemurloop.data.repository.TimerDataWiper,
+        stopwatchDataWiper: com.elroi.lemurloop.data.repository.StopwatchDataWiper
     ): AppDataRepository {
-        return AppDataRepositoryImpl(appDatabase, settingsManager, timerDataWiper)
+        return AppDataRepositoryImpl(appDatabase, settingsManager, timerDataWiper, stopwatchDataWiper)
     }
 
     @Provides

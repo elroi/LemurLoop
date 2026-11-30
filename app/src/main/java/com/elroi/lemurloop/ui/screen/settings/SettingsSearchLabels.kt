@@ -6,7 +6,8 @@ enum class SettingsSubScreen {
     About,
     Onboarding,
     Logs,
-    TimerSettings
+    TimerSettings,
+    StopwatchSettings
 }
 
 fun settingsSubScreen(route: String): SettingsSubScreen? {
@@ -15,6 +16,7 @@ fun settingsSubScreen(route: String): SettingsSubScreen? {
         "onboarding" -> SettingsSubScreen.Onboarding
         "logs" -> SettingsSubScreen.Logs
         "timer_settings" -> SettingsSubScreen.TimerSettings
+        "stopwatch_settings" -> SettingsSubScreen.StopwatchSettings
         else -> null
     }
 }
@@ -43,6 +45,7 @@ object SettingsSearchLabels {
         "diagnostic_logs" -> R.string.search_diagnostic_logs_title
         "danger_zone" -> R.string.search_danger_zone_title
         "timer_settings" -> R.string.search_timer_settings_title
+        "stopwatch_settings" -> R.string.search_stopwatch_settings_title
         "timer_voice_cues" -> R.string.search_timer_voice_cues_title
         "timer_voice_cue_start" -> R.string.search_timer_voice_cue_start_title
         "timer_voice_cue_mid_remaining" -> R.string.search_timer_voice_cue_mid_remaining_title
@@ -74,6 +77,7 @@ object SettingsSearchLabels {
         "diagnostic_logs" -> R.string.search_diagnostic_logs_desc
         "danger_zone" -> R.string.search_danger_zone_desc
         "timer_settings" -> R.string.search_timer_settings_desc
+        "stopwatch_settings" -> R.string.stopwatch_settings_search_desc
         "timer_voice_cues" -> R.string.search_timer_voice_cues_desc
         "timer_voice_cue_start" -> R.string.search_timer_voice_cue_start_desc
         "timer_voice_cue_mid_remaining" -> R.string.search_timer_voice_cue_mid_remaining_desc

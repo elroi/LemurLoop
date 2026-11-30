@@ -99,6 +99,7 @@ fun SettingsScreen(
     onNavigateToAbout: () -> Unit = {},
     onNavigateToLogs: () -> Unit = {},
     onNavigateToTimerSettings: () -> Unit = {},
+    onNavigateToStopwatchSettings: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val location by viewModel.location.collectAsState()
@@ -309,6 +310,7 @@ fun SettingsScreen(
                                 SettingsSubScreen.Onboarding -> onNavigateToOnboarding()
                                 SettingsSubScreen.Logs -> onNavigateToLogs()
                                 SettingsSubScreen.TimerSettings -> onNavigateToTimerSettings()
+                                SettingsSubScreen.StopwatchSettings -> onNavigateToStopwatchSettings()
                                 null -> Unit
                             }
                         }
@@ -1469,6 +1471,21 @@ fun SettingsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(stringResource(R.string.timer_settings), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(stringResource(R.string.search_timer_settings_desc), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .clickable { onNavigateToStopwatchSettings() }
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.AvTimer, contentDescription = null, modifier = Modifier.size(24.dp))
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.stopwatch_settings), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.stopwatch_settings_search_desc), style = MaterialTheme.typography.bodySmall)
                             }
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                         }

@@ -24,11 +24,29 @@ Touches all of: `domain/model/Alarm`, `data/local/entity/AlarmEntity` + a new Ro
 
 ## Database
 
-Room `AppDatabase` (currently version 28, `exportSchema = false`). Migrations are `MIGRATION_x_y` vals in `data/local/AppDatabase.kt`, registered in `di/AppModule.kt` `addMigrations(...)`. Bump the version, add the migration, and register it — all three. Trust this version number only after checking the `@Database` annotation; the line has gone stale before. Two branches each adding a migration can collide on the same number (timer cues and voice challenge both used 27, crashing on-device with an identity-hash mismatch); on merge, renumber one to the next free version rather than redefining the taken one.
+Room `AppDatabase` (currently version 29, `exportSchema = false`). Migrations are `MIGRATION_x_y` vals in `data/local/AppDatabase.kt`, registered in `di/AppModule.kt` `addMigrations(...)`. Bump the version, add the migration, and register it — all three. Trust this version number only after checking the `@Database` annotation; the line has gone stale before. Two branches each adding a migration can collide on the same number (timer cues and voice challenge both used 27, crashing on-device with an identity-hash mismatch); on merge, renumber one to the next free version rather than redefining the taken one.
 
 ## Timers
 
 Not alarm rows; no `AlarmService`. Spec: [docs/superpowers/specs/2026-11-12-timer-design.md](../superpowers/specs/2026-11-12-timer-design.md). Device QA: [docs/agents/MANUAL-DEVICE-QA.md](MANUAL-DEVICE-QA.md).
+
+## Stopwatch
+
+Single elapsed stopwatch on the Stopwatch home tab (not a list). Spec: [docs/superpowers/specs/2026-11-30-stopwatch-design.md](../superpowers/specs/2026-11-30-stopwatch-design.md).
+
+- Domain: `domain/stopwatch` (`StopwatchTransitions`, `StopwatchController` Mutex singleton). Do **not** extend `CountdownTimer`.
+- Persistence: Room `stopwatch_session` singleton row (pk `1`); laps in one `TEXT` column via `StopwatchLapCodec` (no new serialization library). DataStore `stopwatch_settings` (`keepScreenOn` default true).
+- Shade (G1): FGS **only while Running** (`StopwatchSessionService`, type **`specialUse`**, never `dataSync`, notification id **223** / channel `stopwatch_session`); plain ongoing notification while **Paused**; cancel on Idle. Soft restore on next app/tab open (G2 Soft) — no background self-revive.
+- Boot (G3): `BOOT_COMPLETED` → `StopwatchController.forceClear()`; `TIME_SET` → refresh Running notification `when` only (never clear). Monotonic invalid `runStarted > now` → Idle on read/reconcile.
+- UI: `HomeDestination.Stopwatch`; `HomeTabRoute` `stopwatch` slot **before** `alarmList`; frame tick only while tab visible and Running; keep-screen-on gated by settings (do not copy Timer’s unused-setting bug). Deep link mirrors Timer (`StopwatchIntents` + MainActivity nonce + MainScreen).
+
+### Device smoke (V1)
+
+1. Start → shade shows Running FGS; Pause → FGS stops, plain ongoing remains; Resume → FGS returns.
+2. Kill app while Running → reopen restores elapsed + shade (Soft).
+3. Reboot → Idle; change device time while Running → session stays, chronometer `when` refreshes.
+4. Deny `POST_NOTIFICATIONS` → in-app still works (degraded shade).
+5. Hebrew locale → digits LTR; keep-screen-on toggle off while Running → screen can sleep.
 
 ## Briefing (spoken wake-up summary)
 

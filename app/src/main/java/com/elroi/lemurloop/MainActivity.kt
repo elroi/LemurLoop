@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.os.LocaleListCompat
 import com.elroi.lemurloop.domain.manager.SettingsManager
+import com.elroi.lemurloop.domain.stopwatch.StopwatchIntents
 import com.elroi.lemurloop.domain.timer.TimerAlarmIntents
 import com.elroi.lemurloop.ui.theme.LemurLoopTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var settingsManager: SettingsManager
 
     private val openTimerNonce = mutableIntStateOf(0)
+    private val openStopwatchNonce = mutableIntStateOf(0)
 
     /**
      * When set in attachBaseContext, getResources() returns resources with this configuration
@@ -178,6 +180,7 @@ class MainActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
         noteTimerTabRequest(intent)
+        noteStopwatchTabRequest(intent)
 
         debugLog(
             this,
@@ -214,7 +217,10 @@ class MainActivity : AppCompatActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        com.elroi.lemurloop.ui.MainScreen(openTimerNonce = openTimerNonce.intValue)
+                        com.elroi.lemurloop.ui.MainScreen(
+                            openTimerNonce = openTimerNonce.intValue,
+                            openStopwatchNonce = openStopwatchNonce.intValue
+                        )
                     }
                 }
             }
@@ -225,6 +231,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         noteTimerTabRequest(intent)
+        noteStopwatchTabRequest(intent)
     }
 
     private fun noteTimerTabRequest(intent: Intent?) {
@@ -234,6 +241,16 @@ class MainActivity : AppCompatActivity() {
             )
         ) {
             openTimerNonce.intValue += 1
+        }
+    }
+
+    private fun noteStopwatchTabRequest(intent: Intent?) {
+        if (intent != null && StopwatchIntents.wantsStopwatchTab(
+                intent.action,
+                intent.getBooleanExtra(StopwatchIntents.EXTRA_OPEN_STOPWATCH_TAB, false)
+            )
+        ) {
+            openStopwatchNonce.intValue += 1
         }
     }
 

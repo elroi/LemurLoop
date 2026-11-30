@@ -23,12 +23,17 @@ class BootReceiver : BroadcastReceiver() {
         fun alarmRepository(): AlarmRepository
         fun alarmScheduler(): AlarmScheduler
         fun timerBootReconciler(): com.elroi.lemurloop.domain.timer.TimerBootReconciler
+        fun stopwatchController(): com.elroi.lemurloop.domain.stopwatch.StopwatchController
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val restoreAlarms = intent.action == Intent.ACTION_BOOT_COMPLETED
         val reconcileTimers = com.elroi.lemurloop.domain.timer.TimerClockEvents.reconciles(intent.action)
-        if (!restoreAlarms && !reconcileTimers) return
+        val clearStopwatch = intent.action == Intent.ACTION_BOOT_COMPLETED
+        // Same action string as TimerClockEvents.TIME_SET (not Intent.ACTION_TIME_CHANGED).
+        val refreshStopwatchWhen =
+            intent.action == com.elroi.lemurloop.domain.timer.TimerClockEvents.TIME_SET
+        if (!restoreAlarms && !reconcileTimers && !clearStopwatch && !refreshStopwatchWhen) return
 
         Log.d("BootReceiver", "Restoring scheduled work for ${intent.action}")
 
@@ -40,18 +45,41 @@ class BootReceiver : BroadcastReceiver() {
                     BootReceiverEntryPoint::class.java
                 )
                 if (restoreAlarms) {
-                    val alarms = entryPoint.alarmRepository().getAllAlarms().first()
-                    var count = 0
-                    for (alarm in alarms) {
-                        if (alarm.isEnabled) {
-                            entryPoint.alarmScheduler().schedule(alarm)
-                            count++
+                    try {
+                        val alarms = entryPoint.alarmRepository().getAllAlarms().first()
+                        var count = 0
+                        for (alarm in alarms) {
+                            if (alarm.isEnabled) {
+                                entryPoint.alarmScheduler().schedule(alarm)
+                                count++
+                            }
                         }
+                        Log.d("BootReceiver", "Rescheduled $count alarm(s) after reboot")
+                    } catch (e: Exception) {
+                        Log.e("BootReceiver", "Failed to restore alarms", e)
                     }
-                    Log.d("BootReceiver", "Rescheduled $count alarm(s) after reboot")
                 }
                 if (reconcileTimers) {
-                    entryPoint.timerBootReconciler().reconcile(System.currentTimeMillis())
+                    try {
+                        entryPoint.timerBootReconciler().reconcile(System.currentTimeMillis())
+                    } catch (e: Exception) {
+                        Log.e("BootReceiver", "Failed to reconcile timers", e)
+                    }
+                }
+                // Stopwatch: clear only on BOOT_COMPLETED (never on TIME_SET).
+                if (clearStopwatch) {
+                    try {
+                        entryPoint.stopwatchController().forceClear()
+                    } catch (e: Exception) {
+                        Log.e("BootReceiver", "Failed to clear stopwatch after reboot", e)
+                    }
+                } else if (refreshStopwatchWhen) {
+                    // TIME_SET while Running: refresh notification wall-clock `when` only.
+                    try {
+                        entryPoint.stopwatchController().refreshRunningNotificationWhen()
+                    } catch (e: Exception) {
+                        Log.e("BootReceiver", "Failed to refresh stopwatch notification when", e)
+                    }
                 }
             } catch (e: Exception) {
                 Log.e("BootReceiver", "Failed to restore scheduled work", e)
