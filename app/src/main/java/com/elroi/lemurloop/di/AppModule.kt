@@ -281,6 +281,30 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideStopwatchBootClearStore(
+        app: Application
+    ): com.elroi.lemurloop.domain.stopwatch.StopwatchBootClearStore {
+        return com.elroi.lemurloop.data.repository.StopwatchBootClearStoreImpl(
+            app.stopwatchSettingsDataStore
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideStopwatchBootClearCoordinator(
+        controller: com.elroi.lemurloop.domain.stopwatch.StopwatchController,
+        store: com.elroi.lemurloop.domain.stopwatch.StopwatchBootClearStore
+    ): com.elroi.lemurloop.domain.stopwatch.StopwatchBootClearCoordinator {
+        return com.elroi.lemurloop.domain.stopwatch.StopwatchBootClearCoordinator(
+            actions = com.elroi.lemurloop.domain.stopwatch.StopwatchBootClearActions {
+                controller.forceClear()
+            },
+            store = store
+        )
+    }
+
+    @Provides
+    @Singleton
     fun provideStopwatchDataWiper(
         controller: com.elroi.lemurloop.domain.stopwatch.StopwatchController,
         settingsRepository: com.elroi.lemurloop.domain.repository.StopwatchSettingsRepository

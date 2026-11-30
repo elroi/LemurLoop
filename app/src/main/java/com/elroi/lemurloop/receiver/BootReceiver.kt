@@ -3,9 +3,12 @@ package com.elroi.lemurloop.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import com.elroi.lemurloop.domain.repository.AlarmRepository
 import com.elroi.lemurloop.domain.scheduler.AlarmScheduler
+import com.elroi.lemurloop.domain.stopwatch.StopwatchBootClearCoordinator
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -24,6 +27,7 @@ class BootReceiver : BroadcastReceiver() {
         fun alarmScheduler(): AlarmScheduler
         fun timerBootReconciler(): com.elroi.lemurloop.domain.timer.TimerBootReconciler
         fun stopwatchController(): com.elroi.lemurloop.domain.stopwatch.StopwatchController
+        fun stopwatchBootClearCoordinator(): StopwatchBootClearCoordinator
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -66,10 +70,28 @@ class BootReceiver : BroadcastReceiver() {
                         Log.e("BootReceiver", "Failed to reconcile timers", e)
                     }
                 }
-                // Stopwatch: clear only on BOOT_COMPLETED (never on TIME_SET).
+                // Stopwatch: clear at most once per BOOT_COUNT (never on TIME_SET).
+                // Same-boot BOOT_COMPLETED redelivery must not wipe Soft restore (G2).
                 if (clearStopwatch) {
                     try {
-                        entryPoint.stopwatchController().forceClear()
+                        val bootCount = Settings.Global.getInt(
+                            context.contentResolver,
+                            Settings.Global.BOOT_COUNT,
+                            0
+                        )
+                        val cleared = entryPoint.stopwatchBootClearCoordinator()
+                            .handleBootCompleted(
+                                currentBootCount = bootCount,
+                                elapsedRealtimeMillis = SystemClock.elapsedRealtime()
+                            )
+                        if (cleared) {
+                            Log.d("BootReceiver", "Cleared stopwatch after boot count=$bootCount")
+                        } else {
+                            Log.d(
+                                "BootReceiver",
+                                "Skipped stopwatch clear; already handled boot count=$bootCount"
+                            )
+                        }
                     } catch (e: Exception) {
                         Log.e("BootReceiver", "Failed to clear stopwatch after reboot", e)
                     }
