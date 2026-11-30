@@ -43,6 +43,14 @@ The following bugs have been implemented but are still awaiting manual verificat
 *   **Fix**: Extracted the forwarded-extras mapping into a pure `AlarmSnoozeExtras.build(...)` function (`app/src/main/java/com/elroi/lemurloop/service/AlarmSnoozeExtras.kt`), covering every extra `AlarmReceiver` forwards on initial fire, including `EXTRA_BRIEFING_TIMEOUT`. `handleSnooze()` now applies this map to the `Intent` instead of listing `putExtra` calls by hand, so a future extra added to one side can't silently drop off the other without the test noticing. Regression test: `AlarmSnoozeExtrasTest` (`app/src/test/java/com/elroi/lemurloop/service/AlarmSnoozeExtrasTest.kt`) asserts the forwarded key set matches `AlarmReceiver`'s canonical set and that a non-default briefing timeout survives.
 *   **Status**: Fixed in code, JVM unit test covers it (no manual verification needed — this is a pure-function regression test, not a UI behavior).
 
+## Open bugs (not fixed)
+
+### Timer keep-screen-on setting ignored (2026-11-30)
+*   **Issue**: Timer settings expose **Keep screen on** (`TimerSettings.keepScreenOn`, DataStore + `TimerSettingsScreen`), but `TimerScreen` / `TimerFocusScreen` call `KeepTimerScreenOn(keepTimerScreenOn(state.timers))`. `keepTimerScreenOn` only checks whether any timer is `Running` — it never reads the setting — so toggling Off has no effect on list/focus screens.
+*   **Contrast**: Stopwatch V1 gates correctly via `keepStopwatchScreenOn(phase, keepScreenOnSetting)` (do not copy the Timer bug when touching keep-screen-on elsewhere).
+*   **Status**: Open. Fix should AND the setting into the Timer UI path (and ideally make `keepTimerScreenOn` take the setting) with a unit test that Off + Running → false.
+*   **Tracked**: [docs/agents/OPEN-THREADS.md](docs/agents/OPEN-THREADS.md) (2026-11-30).
+
 ## Known Limitations
 
 ### Spoken countdown beat — residual word-onset unevenness (mitigated)
