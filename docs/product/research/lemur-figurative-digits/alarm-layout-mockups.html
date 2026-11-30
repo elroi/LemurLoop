@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur digits — alarm layout mockups</title>
+  <style>
+    :root {
+      --cream: #fff8e1;
+      --teal: #0a8e7a;
+      --black: #000000;
+      --bg: #1a1a1a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--cream);
+      padding: 24px;
+    }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 8px; }
+    .lead { color: #bdb7a4; margin: 0 0 24px; max-width: 52rem; line-height: 1.45; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      align-items: flex-start;
+    }
+    .card { max-width: 280px; }
+    .card h2 { font-size: 1rem; margin: 0 0 12px; color: var(--teal); }
+    .phone {
+      width: 260px;
+      height: 520px;
+      border-radius: 28px;
+      border: 2px solid #333;
+      background: var(--black);
+      padding: 48px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .label { font-size: 0.75rem; letter-spacing: 0.04em; color: #888; }
+    .time-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+    }
+    .glyph {
+      background: var(--cream);
+      border-radius: 6px 6px 10px 10px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .glyph::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      top: 12%;
+      bottom: 28%;
+      border: 2px solid var(--black);
+      border-radius: 40%;
+      opacity: 0.35;
+    }
+    .glyph.big { width: 44px; height: 72px; }
+    .glyph.sm { width: 22px; height: 36px; border-radius: 4px 4px 6px 6px; }
+    .glyph.eq { width: 28px; height: 46px; }
+    .colon {
+      color: var(--cream);
+      font-weight: 700;
+      line-height: 1;
+      padding-bottom: 8px;
+    }
+    .colon.big { font-size: 2rem; }
+    .colon.eq { font-size: 1.35rem; padding-bottom: 4px; }
+    .colon.sm { font-size: 1rem; padding-bottom: 2px; }
+    .period {
+      display: flex;
+      gap: 3px;
+      margin-left: 6px;
+      padding-bottom: 4px;
+    }
+    .period .glyph { width: 16px; height: 26px; }
+    .alarm-name { color: var(--cream); font-size: 1.25rem; margin-top: 8px; }
+    .notes {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #bdb7a4;
+      line-height: 1.4;
+    }
+    .controls {
+      margin: 28px 0 12px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      background: var(--teal);
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.secondary { background: #333; }
+    .dim .phone { filter: brightness(0.35); }
+    .cream-ground .phone {
+      background: #fff8e1;
+      border-color: #ccc;
+    }
+    .cream-ground .glyph { background: #000; }
+    .cream-ground .glyph::after { border-color: #fff8e1; }
+    .cream-ground .colon,
+    .cream-ground .alarm-name { color: #000; }
+    .cream-ground .label { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Alarm ringing — layout comparison</h1>
+  <p class="lead">
+    Placeholder blocks stand in for figurative lemur digits (not final art).
+    Goal: choose seconds hierarchy before the glance gate.
+    AM/PM are also figurative (locked). Toggle dim / cream ground to stress contrast.
+  </p>
+
+  <div class="controls">
+    <button type="button" id="toggle-dim">Toggle dim (~Gentle Wake proxy)</button>
+    <button type="button" class="secondary" id="toggle-ground">Toggle cream ground</button>
+  </div>
+
+  <div class="row" id="stage">
+    <div class="card">
+      <h2>A — Big HH:mm, small :ss</h2>
+      <div class="phone" aria-label="Layout A mockup">
+        <div class="label">LAYOUT A</div>
+        <div class="time-row" aria-hidden="true">
+          <span class="glyph big"></span>
+          <span class="glyph big"></span>
+          <span class="colon big">:</span>
+          <span class="glyph big"></span>
+          <span class="glyph big"></span>
+        </div>
+        <div class="time-row" aria-hidden="true">
+          <span class="colon sm">:</span>
+          <span class="glyph sm"></span>
+          <span class="glyph sm"></span>
+          <div class="period">
+            <span class="glyph"></span>
+            <span class="glyph"></span>
+          </div>
+        </div>
+        <div class="alarm-name">Alarm</div>
+      </div>
+      <p class="notes">
+        Larger hour/minute counters. Seconds and lemur AM/PM secondary.
+        Better glance for “what time is it?”
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>B — Equal HH:mm:ss</h2>
+      <div class="phone" aria-label="Layout B mockup">
+        <div class="label">LAYOUT B</div>
+        <div class="time-row" aria-hidden="true">
+          <span class="glyph eq"></span>
+          <span class="glyph eq"></span>
+          <span class="colon eq">:</span>
+          <span class="glyph eq"></span>
+          <span class="glyph eq"></span>
+          <span class="colon eq">:</span>
+          <span class="glyph eq"></span>
+          <span class="glyph eq"></span>
+          <div class="period">
+            <span class="glyph"></span>
+            <span class="glyph"></span>
+          </div>
+        </div>
+        <div class="alarm-name">Alarm</div>
+      </div>
+      <p class="notes">
+        Matches today’s equal-weight clock. Six figurative slots + AM/PM — tighter;
+        each glyph smaller. Harder half-awake read.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    document.getElementById("toggle-dim").onclick = () => stage.classList.toggle("dim");
+    document.getElementById("toggle-ground").onclick = () => stage.classList.toggle("cream-ground");
+  </script>
+</body>
+</html>
