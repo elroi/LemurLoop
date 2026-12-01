@@ -816,14 +816,14 @@
     <string name="content_desc_add_stopwatch">Add stopwatch</string>
     <string name="content_desc_stopwatch_settings">Stopwatch settings</string>
     <string name="settings_figurative_lemur_digits">Lemur figurative digits</string>
-    <string name="settings_figurative_lemur_digits_desc">Use lemur-shaped digits on alarm and timer (experimental; off by default)</string>
+    <string name="settings_figurative_lemur_digits_desc">Use lemur-shaped digits on alarm and timer displays (not the timer keypad; experimental; off by default)</string>
     <string name="settings_figurative_digit_size">Figurative digit size</string>
     <string name="settings_figurative_digit_size_desc">Compact, default, or large when figurative digits are on</string>
     <string name="settings_figurative_digit_size_compact">Compact</string>
     <string name="settings_figurative_digit_size_default">Default</string>
     <string name="settings_figurative_digit_size_large">Large</string>
     <string name="search_figurative_lemur_digits_title">Lemur figurative digits</string>
-    <string name="search_figurative_lemur_digits_desc">Show lemur-shaped digits on alarm and timer</string>
+    <string name="search_figurative_lemur_digits_desc">Show lemur-shaped digits on alarm and timer displays</string>
     <string name="search_figurative_digit_size_title">Figurative digit size</string>
     <string name="search_figurative_digit_size_desc">Compact, default, or large lemur digits when figurative mode is on</string>
     <string name="search_timer_settings_title">Timer</string>

@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.elroi.lemurloop.R
-import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
 import com.elroi.lemurloop.domain.timer.TimerDuration
 import com.elroi.lemurloop.ui.navigation.Screen
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
@@ -92,10 +91,10 @@ fun TimerKeypadScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TimerDigits(
+            // Creation keypad stays plain Text even when figurative digits are ON.
+            Text(
                 text = formatParts(hours, minutes, seconds),
                 style = MaterialTheme.typography.displayMedium,
-                role = FigurativeDigitRole.TimerKeypadHero,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -141,10 +140,9 @@ private fun DigitPad(onDigit: (Int) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { digit ->
                     TextButton(onClick = { onDigit(digit) }, modifier = Modifier.weight(1f)) {
-                        TimerDigits(
+                        Text(
                             text = digit.toString(),
                             style = MaterialTheme.typography.headlineSmall,
-                            role = FigurativeDigitRole.TimerKeypadDigit,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
