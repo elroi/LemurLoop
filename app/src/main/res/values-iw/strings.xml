@@ -742,10 +742,16 @@
     <string name="stopwatch_lap">הקפה</string>
     <string name="stopwatch_reset">איפוס</string>
     <string name="stopwatch_lap_number">הקפה %1$d</string>
+    <string name="stopwatch_unnamed">ללא שם</string>
+    <string name="stopwatch_rename">שינוי שם</string>
+    <string name="stopwatch_delete">מחיקה</string>
+    <string name="stopwatch_label_hint">תווית</string>
+    <string name="stopwatch_laps_count">%1$d הקפות</string>
+    <string name="stopwatch_laps_summary">%1$d הקפות · אחרונה %2$s</string>
     <string name="stopwatch_settings">הגדרות סטופר</string>
     <string name="stopwatch_settings_keep_screen_on">השאר מסך דולק</string>
-    <string name="stopwatch_settings_keep_screen_on_desc">בזמן שכרטיסיית הסטופר פתוחה והסטופר רץ</string>
-    <string name="stopwatch_settings_search_desc">השארת מסך דולק בזמן שהסטופר רץ</string>
+    <string name="stopwatch_settings_keep_screen_on_desc">בזמן שכרטיסיית הסטופר פתוחה וסטופר רץ</string>
+    <string name="stopwatch_settings_search_desc">השארת מסך דולק בזמן שסטופר רץ</string>
     <string name="timer_voice_cue_channel_name">רמזים קוליים לטיימר</string>
     <string name="timer_voice_cue_notification_title">רמז קולי לטיימר</string>
     <string name="timer_voice_cue_notification_body">משמיע עדכון על הטיימר</string>
@@ -805,6 +811,7 @@
     <string name="timer_voice_cue_off">כבוי</string>
     <string name="content_desc_add_timer">הוספת טיימר</string>
     <string name="content_desc_timer_settings">הגדרות טיימר</string>
+    <string name="content_desc_add_stopwatch">הוסף סטופר</string>
     <string name="content_desc_stopwatch_settings">הגדרות סטופר</string>
     <string name="settings_figurative_lemur_digits">ספרות למור פיגורטיביות</string>
     <string name="settings_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בספירה לאחור של הטיימר (ניסיוני; כבוי כברירת מחדל)</string>

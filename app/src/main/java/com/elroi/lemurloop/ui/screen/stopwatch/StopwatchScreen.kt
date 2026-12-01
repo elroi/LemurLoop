@@ -3,17 +3,19 @@ package com.elroi.lemurloop.ui.screen.stopwatch
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,12 +31,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,9 +45,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.stopwatch.StopwatchLap
 import com.elroi.lemurloop.domain.stopwatch.StopwatchPhase
+import com.elroi.lemurloop.domain.stopwatch.StopwatchSession
 import com.elroi.lemurloop.domain.stopwatch.StopwatchTransitions
 import com.elroi.lemurloop.domain.stopwatch.formatStopwatchElapsed
 import com.elroi.lemurloop.ui.screen.timer.KeepTimerScreenOn
+import com.elroi.lemurloop.ui.theme.LemurLoopTheme
+import com.elroi.lemurloop.ui.viewmodel.StopwatchUiState
 import com.elroi.lemurloop.ui.viewmodel.StopwatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -53,14 +59,40 @@ import kotlinx.coroutines.isActive
 @Composable
 fun StopwatchScreen(
     onOpenSettings: () -> Unit,
+    onOpenDetail: (Long) -> Unit,
     viewModel: StopwatchViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    StopwatchListContent(
+        state = state,
+        onOpenSettings = onOpenSettings,
+        onOpenDetail = onOpenDetail,
+        onAdd = viewModel::create,
+        onPlay = viewModel::play,
+        onPause = viewModel::pause,
+        onLap = viewModel::lap,
+        onReset = viewModel::reset
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StopwatchListContent(
+    state: StopwatchUiState,
+    onOpenSettings: () -> Unit,
+    onOpenDetail: (Long) -> Unit,
+    onAdd: () -> Unit,
+    onPlay: (Long) -> Unit,
+    onPause: (Long) -> Unit,
+    onLap: (Long) -> Unit,
+    onReset: (Long) -> Unit
+) {
+    val anyRunning = state.sessions.any { it.phase == StopwatchPhase.Running }
     var nowElapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
-    // Frame / ≤16–20 ms tick only while this tab is composed and Running.
-    LaunchedEffect(state.session.phase) {
-        if (state.session.phase != StopwatchPhase.Running) {
+    // Shared frame tick while any card is Running and this tab is composed.
+    LaunchedEffect(anyRunning) {
+        if (!anyRunning) {
             nowElapsed = SystemClock.elapsedRealtime()
             return@LaunchedEffect
         }
@@ -71,14 +103,18 @@ fun StopwatchScreen(
         }
     }
 
-    val elapsed = StopwatchTransitions.elapsedAt(state.session, nowElapsed)
-    val digits = formatStopwatchElapsed(elapsed)
-
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.home_tab_stopwatch)) },
                 actions = {
+                    IconButton(onClick = onAdd) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = stringResource(R.string.content_desc_add_stopwatch)
+                        )
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             Icons.Default.Settings,
@@ -90,45 +126,108 @@ fun StopwatchScreen(
         }
     ) { padding ->
         KeepTimerScreenOn(state.keepScreenOn)
-        Column(
+        if (!state.ready) {
+            return@Scaffold
+        }
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
-            StopwatchDigits(text = digits)
-            Spacer(modifier = Modifier.height(32.dp))
-            StopwatchControls(
-                phase = state.session.phase,
-                canLap = state.canLap,
-                onPlay = viewModel::play,
-                onPause = viewModel::pause,
-                onLap = viewModel::lap,
-                onReset = viewModel::reset
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            LapList(laps = state.session.laps)
+            items(state.sessions, key = { it.id }) { session ->
+                StopwatchCard(
+                    session = session,
+                    nowElapsed = nowElapsed,
+                    canLap = state.canLap(session),
+                    onOpen = { onOpenDetail(session.id) },
+                    onPlay = { onPlay(session.id) },
+                    onPause = { onPause(session.id) },
+                    onLap = { onLap(session.id) },
+                    onReset = { onReset(session.id) }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun StopwatchDigits(text: String) {
+private fun StopwatchCard(
+    session: StopwatchSession,
+    nowElapsed: Long,
+    canLap: Boolean,
+    onOpen: () -> Unit,
+    onPlay: () -> Unit,
+    onPause: () -> Unit,
+    onLap: () -> Unit,
+    onReset: () -> Unit
+) {
+    val elapsed = StopwatchTransitions.elapsedAt(session, nowElapsed)
+    val lastLap = session.laps.lastOrNull()
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = session.label?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.stopwatch_unnamed),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                StopwatchDigits(
+                    text = formatStopwatchElapsed(elapsed),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+            if (session.laps.isNotEmpty()) {
+                Text(
+                    text = if (lastLap != null) {
+                        stringResource(
+                            R.string.stopwatch_laps_summary,
+                            session.laps.size,
+                            formatStopwatchElapsed(lastLap.splitMillis)
+                        )
+                    } else {
+                        stringResource(R.string.stopwatch_laps_count, session.laps.size)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StopwatchControls(
+                phase = session.phase,
+                canLap = canLap,
+                onPlay = onPlay,
+                onPause = onPause,
+                onLap = onLap,
+                onReset = onReset
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StopwatchDigits(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.displayLarge.copy(
+        fontFeatureSettings = "tnum",
+        fontWeight = FontWeight.Medium
+    )
+) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(
             text = text,
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.Medium
-            )
+            style = style.copy(fontFeatureSettings = "tnum")
         )
     }
 }
 
 @Composable
-private fun StopwatchControls(
+internal fun StopwatchControls(
     phase: StopwatchPhase,
     canLap: Boolean,
     onPlay: () -> Unit,
@@ -159,13 +258,13 @@ private fun StopwatchControls(
 }
 
 @Composable
-private fun LapList(laps: List<StopwatchLap>) {
+internal fun LapList(laps: List<StopwatchLap>) {
     if (laps.isEmpty()) return
-    LazyColumn(
+    Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(laps, key = { it.number }) { lap ->
+        laps.asReversed().forEach { lap ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -189,5 +288,43 @@ private fun LapList(laps: List<StopwatchLap>) {
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StopwatchListPreview() {
+    LemurLoopTheme {
+        StopwatchListContent(
+            state = StopwatchUiState(
+                sessions = listOf(
+                    StopwatchSession.idle(id = 1L, label = "Cooking"),
+                    StopwatchSession(
+                        id = 2L,
+                        label = null,
+                        phase = StopwatchPhase.Running,
+                        accumulatedMillis = 12_345L,
+                        runStartedElapsedRealtime = SystemClock.elapsedRealtime() - 1_000L,
+                        laps = listOf(StopwatchLap(1, 5_000L, 5_000L))
+                    ),
+                    StopwatchSession(
+                        id = 3L,
+                        label = "Work",
+                        phase = StopwatchPhase.Paused,
+                        accumulatedMillis = 90_000L,
+                        runStartedElapsedRealtime = null,
+                        laps = emptyList()
+                    )
+                ),
+                ready = true
+            ),
+            onOpenSettings = {},
+            onOpenDetail = {},
+            onAdd = {},
+            onPlay = {},
+            onPause = {},
+            onLap = {},
+            onReset = {}
+        )
     }
 }

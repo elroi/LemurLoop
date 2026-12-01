@@ -12,23 +12,19 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Phase-1 bridge: existing single-card UI drives the first row (`id ASC`) until list UI lands.
- */
 data class StopwatchUiState(
-    val session: StopwatchSession = StopwatchSession.idle(),
+    val sessions: List<StopwatchSession> = emptyList(),
     val keepScreenOnSetting: Boolean = true,
     val ready: Boolean = false
 ) {
     val keepScreenOn: Boolean
-        get() = keepStopwatchScreenOn(session.phase, keepScreenOnSetting)
+        get() = keepStopwatchScreenOn(sessions, keepScreenOnSetting)
 
-    val canLap: Boolean
-        get() = session.phase == StopwatchPhase.Running &&
+    fun canLap(session: StopwatchSession): Boolean =
+        session.phase == StopwatchPhase.Running &&
             session.laps.size < StopwatchLimits.MAX_LAPS
 }
 
@@ -38,18 +34,14 @@ class StopwatchViewModel @Inject constructor(
     settingsRepository: StopwatchSettingsRepository
 ) : ViewModel() {
 
-    private val primarySession = controller.observeAll().map { sessions ->
-        sessions.firstOrNull() ?: StopwatchSession.idle()
-    }
-
     val uiState = combine(
-        primarySession,
+        controller.observeAll(),
         settingsRepository.observe()
-    ) { session, settings ->
+    ) { sessions, settings ->
         StopwatchUiState(
-            session = session,
+            sessions = sessions,
             keepScreenOnSetting = settings.keepScreenOn,
-            ready = session.id > 0L
+            ready = sessions.isNotEmpty()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StopwatchUiState())
 
@@ -59,15 +51,15 @@ class StopwatchViewModel @Inject constructor(
         }
     }
 
-    fun play() = runWithPrimary { id -> controller.play(id) }
-    fun pause() = runWithPrimary { id -> controller.pause(id) }
-    fun lap() = runWithPrimary { id -> controller.lap(id) }
-    fun reset() = runWithPrimary { id -> controller.reset(id) }
+    fun play(id: Long) = run { controller.play(id) }
+    fun pause(id: Long) = run { controller.pause(id) }
+    fun lap(id: Long) = run { controller.lap(id) }
+    fun reset(id: Long) = run { controller.reset(id) }
+    fun create() = run { controller.create() }
+    fun delete(id: Long) = run { controller.delete(id) }
+    fun setLabel(id: Long, label: String?) = run { controller.setLabel(id, label) }
 
-    private fun runWithPrimary(block: suspend (Long) -> Unit) {
-        viewModelScope.launch {
-            val id = uiState.value.session.id
-            if (id > 0L) block(id)
-        }
+    private fun run(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 }
