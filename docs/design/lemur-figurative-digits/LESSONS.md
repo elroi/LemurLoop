@@ -28,10 +28,11 @@ Trace from **`selected/*.jpg`**, not from `v1` SVG or unpicked `v2`–`v5` draft
 4. **Visual proof ≠ a11y tree.** Figurative `:ss` may look like system Text in a screenshot caption while uiautomator has **no** seconds `TextView` (Icons + parent `contentDescription` only). Trust pixels + node class.
 5. **Settings default stays OFF** until founder acceptance; cold-start `produceState(false)` flash on wake remains a Phase 2 carry-over. **2026-12-01:** founder **held** default OFF after Scope A device re-check (do not flip until a later explicit accept).
 
-## Size scale (plan amended 2026-12-01; not shipped yet)
+## Size scale (shipped 2026-12-01; gates 1A–6A)
 
-1. **Figurative ≠ Text metrics.** Timer inheriting Material `fontSize` keeps faces muddy; alarm looked good only after an explicit larger scale (118/54). Future ON surfaces need role baselines + a user size step, not “whatever the TextStyle was.”
+1. **Figurative ≠ Text metrics.** Timer inheriting Material `fontSize` keeps faces muddy; alarm looked good only after an explicit larger scale (118/54). ON surfaces use `FigurativeDigitSizes` role baselines × Compact/Default/Large, not “whatever the TextStyle was.”
 2. **Clamp is typed.** Never `min(sp, dp)`. Convert scaled `sp` with `toDigitHeightDp()` (includes `fontScale`), then clamp in **dp** against **container** constraints (`BoxWithConstraints`), not raw screen width.
-3. **Call-site map beats role poetry.** One `TimerMicro` covering keypad digits and three `HH:mm:ss` preset chips overflows. Enumerate every `TimerDigits` call site; **presets may stay plain Text** while heroes go figurative (founder Gate 2A).
-4. **Named size steps → segmented control** in Settings (Compact/Default/Large), not a continuous slider and not a soft “Slider or segmented” hedge. Live DataStore write like the figurative flag; combine `(enabled, step)` in one read to avoid a second cold-start size flash.
+3. **Call-site map beats role poetry.** Keypad presets stay plain `Text` (Gate 2A); digit keys / heroes / list / focus use explicit required `role`s. Do not invent a shared micro role that overflows preset chips.
+4. **Named size steps → segmented control** in Settings (Compact/Default/Large). Live DataStore write like the figurative flag; combine `(enabled, step)` in one read (`figurativeDigitsConfigFlow` / `rememberFigurativeDigitsConfig`) to avoid a second cold-start size flash.
 5. **Fan-out on judgement plans pays.** Stage 1/2 corpus: [`docs/product/research/figurative-digit-sizes/`](../../product/research/figurative-digit-sizes/). Soft optionality and unit-mismatched clamps are exactly what independent reviews catch.
+6. **Stopwatch is not automatic.** Reuse the size step only after a dedicated `.cc` / centisecond policy + role + clamp. Long figurative strings at 60 Hz are a follow-up risk (see OPEN-THREADS).

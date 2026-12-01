@@ -1,6 +1,7 @@
 package com.elroi.lemurloop.ui.lemurdigits
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -13,29 +14,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.elroi.lemurloop.domain.lemurdigits.AlarmFigurativeClockFormatter
 import com.elroi.lemurloop.domain.lemurdigits.AlarmFigurativePeriod
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizes
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
  * Alarm Layout A: big figurative HH:mm, small figurative :ss, period mark / system text.
- * Caller gates with [rememberFigurativeLemurDigitsEnabled]; this always draws figurative tokens.
+ * Caller gates with figurative enabled; this always draws figurative tokens.
  *
- * Fork 1 size pass: HH:mm taller than the legacy 64.sp Text clock so cemented face detail
- * has more pixels before deciding on a silhouette redraw.
+ * Default baselines: HH:mm **118.sp** / :ss **54.sp**, scaled by [sizeStep], then clamped
+ * to container width. When HH:mm clamps, :ss uses the same effective scale so the ratio holds.
  */
-private val AlarmFigurativeHourMinuteHeight = 118.sp
-private val AlarmFigurativeSecondsHeight = 54.sp
-
 @Composable
 fun AlarmFigurativeClock(
     time: LocalTime,
     is24Hour: Boolean,
+    sizeStep: FigurativeDigitSizeStep,
     modifier: Modifier = Modifier
 ) {
     val configuration = LocalConfiguration.current
@@ -59,52 +63,85 @@ fun AlarmFigurativeClock(
         time.format(DateTimeFormatter.ofPattern("hh:mm:ss a", Locale.US))
     }
 
+    val hourMinuteScaledSp = FigurativeDigitSizes.scaledSp(
+        FigurativeDigitRole.AlarmHourMinute,
+        sizeStep
+    )
+    val secondsScaledSp = FigurativeDigitSizes.scaledSp(
+        FigurativeDigitRole.AlarmSeconds,
+        sizeStep
+    )
+    val hourMinuteScaledDp = hourMinuteScaledSp.sp.toDigitHeightDp()
+    val secondsScaledDp = secondsScaledSp.sp.toDigitHeightDp()
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            LemurTimeRow(
+        BoxWithConstraints(modifier = modifier) {
+            val maxWidthDp = constraintWidthDp(maxWidth)
+            val hourMinuteHeightDp = FigurativeDigitSizes.clampedHeightDp(
+                scaledHeightDp = hourMinuteScaledDp.value,
                 glyphs = tokens.hourMinuteGlyphs,
-                height = AlarmFigurativeHourMinuteHeight.toDigitHeightDp(),
-                tint = tint,
-                contentDescription = spoken
+                maxWidthDp = maxWidthDp
             )
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.Center
-            ) {
+            val effectiveScale = if (hourMinuteScaledDp.value > 0f) {
+                hourMinuteHeightDp / hourMinuteScaledDp.value
+            } else {
+                1f
+            }
+            val secondsHeightDp = secondsScaledDp.value * effectiveScale
+            val secondsSpForText = secondsScaledSp * effectiveScale
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 LemurTimeRow(
-                    glyphs = tokens.secondsGlyphs,
-                    height = AlarmFigurativeSecondsHeight.toDigitHeightDp(),
-                    tint = tint
+                    glyphs = tokens.hourMinuteGlyphs,
+                    height = hourMinuteHeightDp.dp,
+                    tint = tint,
+                    contentDescription = spoken
                 )
-                when (val period = tokens.period) {
-                    is AlarmFigurativePeriod.Figurative -> {
-                        LemurTimeRow(
-                            glyphs = listOf(period.kind),
-                            height = AlarmFigurativeSecondsHeight.toDigitHeightDp(),
-                            tint = tint,
-                            modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
-                        )
-                    }
-                    is AlarmFigurativePeriod.SystemText -> {
-                        if (period.text.isNotBlank()) {
-                            Text(
-                                text = period.text,
-                                fontSize = AlarmFigurativeSecondsHeight,
-                                fontWeight = FontWeight.Bold,
-                                color = tint,
-                                modifier = Modifier.padding(bottom = 4.dp)
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    LemurTimeRow(
+                        glyphs = tokens.secondsGlyphs,
+                        height = secondsHeightDp.dp,
+                        tint = tint
+                    )
+                    when (val period = tokens.period) {
+                        is AlarmFigurativePeriod.Figurative -> {
+                            LemurTimeRow(
+                                glyphs = listOf(period.kind),
+                                height = secondsHeightDp.dp,
+                                tint = tint,
+                                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
                             )
                         }
+                        is AlarmFigurativePeriod.SystemText -> {
+                            if (period.text.isNotBlank()) {
+                                Text(
+                                    text = period.text,
+                                    fontSize = secondsSpForText.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tint,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier.padding(bottom = 4.dp)
+                                )
+                            }
+                        }
+                        AlarmFigurativePeriod.None -> Unit
                     }
-                    AlarmFigurativePeriod.None -> Unit
                 }
             }
         }
     }
 }
+
+internal fun constraintWidthDp(maxWidth: Dp): Float =
+    if (maxWidth == Dp.Infinity || maxWidth == Dp.Unspecified || maxWidth.value <= 0f) {
+        0f
+    } else {
+        maxWidth.value
+    }
 
 /**
  * Classic single-row Text clock (flag OFF or non-figurative path).

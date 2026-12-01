@@ -2,6 +2,7 @@ package com.elroi.lemurloop.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
 import com.elroi.lemurloop.domain.manager.SettingsManager
 import com.elroi.lemurloop.domain.manager.AlarmDefaults
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -195,9 +196,24 @@ class SettingsViewModel @Inject constructor(
         settingsManager.isFigurativeLemurDigitsEnabledFlow
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    /** Live size step; applied only when figurative digits are ON. Not part of Save draft. */
+    val figurativeLemurDigitSizeStep: StateFlow<FigurativeDigitSizeStep> =
+        settingsManager.figurativeLemurDigitSizeStepFlow
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                FigurativeDigitSizeStep.Default
+            )
+
     fun updateIsFigurativeLemurDigitsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsManager.saveIsFigurativeLemurDigitsEnabled(enabled)
+        }
+    }
+
+    fun updateFigurativeLemurDigitSizeStep(step: FigurativeDigitSizeStep) {
+        viewModelScope.launch {
+            settingsManager.saveFigurativeLemurDigitSizeStep(step)
         }
     }
 
@@ -851,6 +867,7 @@ class SettingsViewModel @Inject constructor(
                         "scroll_snooze",
                         "scroll_math",
                         "scroll_face_game" -> openSection("WAKEUP")
+                        "scroll_figurative_digit_size" -> openSection("HELP")
                     }
                     _events.emit(SettingsUiEvent.PerformInlineAction(target.actionId))
                 }

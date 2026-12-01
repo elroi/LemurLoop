@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
 import com.elroi.lemurloop.domain.timer.TimerDuration
 import com.elroi.lemurloop.ui.navigation.Screen
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
@@ -91,7 +92,12 @@ fun TimerKeypadScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TimerDigits(formatParts(hours, minutes, seconds), MaterialTheme.typography.displayMedium)
+            TimerDigits(
+                text = formatParts(hours, minutes, seconds),
+                style = MaterialTheme.typography.displayMedium,
+                role = FigurativeDigitRole.TimerKeypadHero,
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = field == KeypadField.Hours, onClick = { field = KeypadField.Hours }, label = { Text(stringResource(R.string.timer_hours)) })
                 FilterChip(selected = field == KeypadField.Minutes, onClick = { field = KeypadField.Minutes }, label = { Text(stringResource(R.string.timer_minutes)) })
@@ -105,10 +111,14 @@ fun TimerKeypadScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             DigitPad(onDigit = ::applyDigit)
+            // Gate 2A: keypad presets stay plain Text (not figurative).
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimerDuration.presets.forEach { preset ->
                     TextButton(onClick = { start(preset) }) {
-                        TimerDigits(formatPreset(preset), MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = formatPreset(preset),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             }
@@ -131,7 +141,12 @@ private fun DigitPad(onDigit: (Int) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { digit ->
                     TextButton(onClick = { onDigit(digit) }, modifier = Modifier.weight(1f)) {
-                        TimerDigits(digit.toString(), MaterialTheme.typography.headlineSmall)
+                        TimerDigits(
+                            text = digit.toString(),
+                            style = MaterialTheme.typography.headlineSmall,
+                            role = FigurativeDigitRole.TimerKeypadDigit,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }

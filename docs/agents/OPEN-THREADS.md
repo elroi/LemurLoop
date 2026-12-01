@@ -23,10 +23,13 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 - **BUG-4** — **natural path verified** 2026-11-30 (SM-S928B): sound + TTS on, no Stop tap; `onSpeechCompleted` → auto `ACTION_STOP_TTS` → `handleStopTts` + `onDestroy` both logged `WakeupCheck: Scheduling wakeup check`; `WakeupCheckActivity` after 1-minute delay. Manual Stop path verified earlier same day.
 - **BUG-5** — **closed (JVM)** 2026-12-01: option (2) landed — injectable `SmsSender` + `MainThreadPoster`; `AccountabilityManagerTest` throws into catch and asserts Toast is only shown from the posted main-thread action (not on the caller). Device catch still hard to force (`SEND_SMS` early-return / `"000"` does not throw); not required once the unit lock exists.
 
-## Lemur figurative digits — size-scale plan ready; default ON still gated (2026-12-01)
+## Lemur figurative digits — size scale implemented; default ON + device taste still gated (2026-12-01)
 
-Phase 1–3 merged (PRs #41–#43). Alarm Layout A behind Settings flag (**default OFF**); device-locked sizes `HH:mm` **118.sp** / `:ss` **54.sp**; EN figurative AM/PM, HE system period Text.
+Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**): shared `FigurativeDigitSizes` + segmented Compact/Default/Large; alarm Default baselines `HH:mm` **118.sp** / `:ss` **54.sp`; unit-safe container clamp; plain-Text keypad presets; combined `(enabled, step)` config read. Fan-out corpus: [docs/product/research/figurative-digit-sizes/](../product/research/figurative-digit-sizes/).
 
-**2026-12-01 hold:** founder **held** default OFF after Scope A re-check — do **not** flip `isFigurativeLemurDigitsEnabled` default ON until a later explicit accept.
+**Still open:**
 
-**Size-scale next:** amended plan + founder gates **1A–6A** (segmented Compact/Default/Large; plain-Text keypad presets; inline list width budget; clamp-only narrow alarm; fontScale then clamp; English-only search match). Fan-out corpus: [docs/product/research/figurative-digit-sizes/](../product/research/figurative-digit-sizes/) (Stage 2 meta recommends merge-then-implement). Plan file (local): `~/.cursor/plans/figurative_digit_sizes-cursor.plan.md`. Still open: implement size PR; optional human D1; stopwatch figurative after `.cc` policy; fork 2 if small surfaces stay muddy.
+- Founder **hold** on Settings default ON — do **not** flip `isFigurativeLemurDigitsEnabled` until a later explicit accept.
+- Device checklist in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (taste on list/micro; Large≈Default on ~360 dp; HE 12h Preview).
+- Optional human D1 glance-gate; fork 2 silhouette redraw if small surfaces stay muddy.
+- **Stopwatch figurative follow-up:** needs `.cc` / centisecond display policy + role + clamp. Step is reused when wired, not automatic. Note: long figurative strings updating at **60 Hz** can be expensive — measure before grafting.

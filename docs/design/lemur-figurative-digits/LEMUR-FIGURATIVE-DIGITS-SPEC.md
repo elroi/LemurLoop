@@ -5,7 +5,33 @@
 **Lessons:** [`LESSONS.md`](LESSONS.md)  
 Settings figurative toggle remains **default OFF** until founder acceptance after device review. **Hold 2026-12-01:** founder chose hold after Scope A re-check — leave default OFF until a later explicit accept.
 
-**Alarm Layout A sizes (device-locked 2026-12-01, SM-S928B):** figurative `HH:mm` **118.sp**, figurative `:ss` / period **54.sp** (`AlarmFigurativeClock.kt`). Do not shrink back to the legacy 64.sp Text height without a new founder pass.
+**Alarm Layout A sizes (device-locked 2026-12-01, SM-S928B):** figurative `HH:mm` **118.sp**, figurative `:ss` / period **54.sp** at size-step **Default** (`FigurativeDigitSizes` / `AlarmFigurativeClock.kt`). Do not shrink Default back to the legacy 64.sp Text height without a new founder pass.
+
+## Size scale (shipped with Compact / Default / Large)
+
+| Lock | Value |
+|------|--------|
+| Control | Settings segmented **Compact \| Default \| Large** under the figurative toggle (enabled only when figurative ON) |
+| Multipliers | Compact **0.85**, Default **1.0**, Large **1.15** on role baselines |
+| Alarm Default | **118.sp** / **54.sp**; Compact/Large scale both with the same effective scale when `HH:mm` is width-clamped |
+| Timer roles | Focus / KeypadHero **72.sp**, List **40.sp**, KeypadDigit **28.sp** (required `role` on `TimerDigits`) |
+| Keypad presets | Always plain `Text` when figurative ON (Gate 2A) |
+| Clamp | `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **container** `BoxWithConstraints` width |
+| Config read | Combined `(enabled, sizeStep)` from one Preferences snapshot |
+| Stopwatch | Not a consumer until a follow-up `.cc` policy |
+
+### Device checklist (size scale)
+
+Run with figurative **ON**, then confirm **OFF** restores Material text sizes:
+
+- [ ] Compact / Default / Large — alarm ringing Preview (Layout A); Large may ≈ Default on ~360 dp (clamp-only)
+- [ ] Same three steps — timer focus, timer list (label + menu still readable), keypad hero + digit keys
+- [ ] Keypad presets remain **plain Text** (not figurative)
+- [ ] `fontScale` > 1 — digits scale then clamp; Default/Large may merge on narrow widths
+- [ ] HE 12h Preview — system period `Text` at scaled seconds size, `maxLines = 1`
+- [ ] Figurative Settings default remains **OFF** on a fresh install / clear data
+
+If list/micro taste fails, document — do **not** silently redraw art (fork 2 stays parked).
 
 ## Cemented alphabet (2026-12-01)
 

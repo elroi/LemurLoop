@@ -2,6 +2,7 @@ package com.elroi.lemurloop.ui.screen.timer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -41,10 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
 import com.elroi.lemurloop.domain.timer.CountdownTimer
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
 
@@ -180,17 +185,34 @@ private fun TimerRow(
     ) {
         Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = timer.label.ifBlank { stringResource(R.string.timer_title) },
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TimerDigits(
-                        text = countdownText(timer, nowEpochMillis),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    TimerRowMenu(onRename = onRename, onDuplicate = onDuplicate)
+                // Reserve ≥96.dp for label + ~48.dp for menu; clamp figurative digits to the rest.
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val menuWidth = 48.dp
+                    val labelMin = 96.dp
+                    val digitBudget = (maxWidth - menuWidth - labelMin).coerceAtLeast(64.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = timer.label.ifBlank { stringResource(R.string.timer_title) },
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .widthIn(min = labelMin)
+                        )
+                        TimerDigits(
+                            text = countdownText(timer, nowEpochMillis),
+                            style = MaterialTheme.typography.titleLarge,
+                            role = FigurativeDigitRole.TimerList,
+                            modifier = Modifier.widthIn(max = digitBudget)
+                        )
+                        Box(
+                            modifier = Modifier.width(menuWidth),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            TimerRowMenu(onRename = onRename, onDuplicate = onDuplicate)
+                        }
+                    }
                 }
                 TimerActions(timer, onPause, onPlay, onAddMinute, onRefresh, onDismiss)
             }

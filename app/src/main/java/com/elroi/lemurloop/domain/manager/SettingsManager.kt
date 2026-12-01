@@ -16,6 +16,8 @@ import javax.inject.Singleton
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitsConfig
 
 data class PersonaTemperament(
     val styleRules: String,
@@ -275,11 +277,14 @@ class SettingsManager @Inject constructor(
         /** App language override: "system", "en", or "he". */
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         /**
-         * Figurative lemur digits on TimerDigits (and later alarm Layout A).
+         * Figurative lemur digits on alarm Layout A and TimerDigits.
          * Default OFF until founder accepts the cemented alphabet.
          */
         val IS_FIGURATIVE_LEMUR_DIGITS_ENABLED =
             booleanPreferencesKey("is_figurative_lemur_digits_enabled")
+        /** Compact / default / large size step; only applied when figurative is ON. */
+        val FIGURATIVE_LEMUR_DIGIT_SIZE_STEP =
+            stringPreferencesKey("figurative_lemur_digit_size_step")
     }
 
     val locationFlow: Flow<String> = context.dataStore.data.map { preferences ->
@@ -309,6 +314,22 @@ class SettingsManager @Inject constructor(
     val isFigurativeLemurDigitsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: false
     }
+
+    val figurativeLemurDigitSizeStepFlow: Flow<FigurativeDigitSizeStep> =
+        context.dataStore.data.map { preferences ->
+            FigurativeDigitSizeStep.fromStored(preferences[FIGURATIVE_LEMUR_DIGIT_SIZE_STEP])
+        }
+
+    /** Single snapshot of enabled + size step — prefer over parallel collectors. */
+    val figurativeDigitsConfigFlow: Flow<FigurativeDigitsConfig> =
+        context.dataStore.data.map { preferences ->
+            FigurativeDigitsConfig(
+                enabled = preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: false,
+                sizeStep = FigurativeDigitSizeStep.fromStored(
+                    preferences[FIGURATIVE_LEMUR_DIGIT_SIZE_STEP]
+                )
+            )
+        }
 
     val preferredAiTierFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[PREFERRED_AI_TIER] ?: "STANDARD"
@@ -382,6 +403,12 @@ class SettingsManager @Inject constructor(
     suspend fun saveIsFigurativeLemurDigitsEnabled(isEnabled: Boolean) {
         context.dataStore.edit { settings ->
             settings[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] = isEnabled
+        }
+    }
+
+    suspend fun saveFigurativeLemurDigitSizeStep(step: FigurativeDigitSizeStep) {
+        context.dataStore.edit { settings ->
+            settings[FIGURATIVE_LEMUR_DIGIT_SIZE_STEP] = step.storedValue
         }
     }
 

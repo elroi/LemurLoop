@@ -58,3 +58,6 @@ ksp_fail.log
 .signing.properties
 google-services.json
 *.orig
+
+# Local git worktrees
+.worktrees/

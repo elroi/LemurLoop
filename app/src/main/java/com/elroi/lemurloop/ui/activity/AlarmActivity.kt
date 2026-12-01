@@ -38,7 +38,7 @@ import com.elroi.lemurloop.service.AlarmIntentExtras
 import com.elroi.lemurloop.service.AlarmService
 import com.elroi.lemurloop.ui.lemurdigits.AlarmFigurativeClock
 import com.elroi.lemurloop.ui.lemurdigits.AlarmSystemTextClock
-import com.elroi.lemurloop.ui.lemurdigits.rememberFigurativeLemurDigitsEnabled
+import com.elroi.lemurloop.ui.lemurdigits.rememberFigurativeDigitsConfig
 import com.elroi.lemurloop.ui.theme.LemurLoopTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.isActive
@@ -871,11 +871,13 @@ fun AlarmFiringScreen(
             // Clock is isolated from evasive snooze frame state (posX/posY) above.
             val clockContext = androidx.compose.ui.platform.LocalContext.current
             val is24Hour = android.text.format.DateFormat.is24HourFormat(clockContext)
-            val figurativeEnabled = rememberFigurativeLemurDigitsEnabled()
-            if (figurativeEnabled) {
+            val figurativeConfig = rememberFigurativeDigitsConfig()
+            if (figurativeConfig.enabled) {
                 AlarmFigurativeClock(
                     time = currentTime,
-                    is24Hour = is24Hour
+                    is24Hour = is24Hour,
+                    sizeStep = figurativeConfig.sizeStep,
+                    modifier = Modifier.fillMaxWidth()
                 )
             } else {
                 AlarmSystemTextClock(
