@@ -4,8 +4,12 @@ import com.elroi.lemurloop.domain.stopwatch.StopwatchSession
 import kotlinx.coroutines.flow.Flow
 
 interface StopwatchRepository {
-    fun observe(): Flow<StopwatchSession>
-    suspend fun get(): StopwatchSession
+    fun observeAll(): Flow<List<StopwatchSession>>
+    suspend fun getAll(): List<StopwatchSession>
+    suspend fun get(id: Long): StopwatchSession?
+    suspend fun insert(session: StopwatchSession): Long
     suspend fun upsert(session: StopwatchSession)
-    suspend fun clear()
+    suspend fun ensureSeeded()
+    suspend fun deleteAndReseedIfLast(id: Long)
+    suspend fun replaceAllWithIdleSeed()
 }

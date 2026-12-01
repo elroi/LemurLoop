@@ -3,8 +3,10 @@ package com.elroi.lemurloop.domain.stopwatch
 import com.elroi.lemurloop.domain.repository.StopwatchRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,79 +15,141 @@ class StopwatchControllerTest {
     @Test
     fun playPauseLapReset_persistsAndSyncsShade() = runBlocking {
         val rig = Rig(now = 1_000L)
-        assertEquals(StopwatchCommandResult.Applied, rig.controller.play())
-        assertEquals(StopwatchPhase.Running, rig.repo.session.phase)
-        assertEquals(listOf("sync:Running"), rig.shade.events)
+        val id = rig.seededId()
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.play(id))
+        assertEquals(StopwatchPhase.Running, rig.repo.require(id).phase)
+        assertEquals(listOf("sync:1"), rig.shade.events)
 
         rig.now = 1_500L
-        assertEquals(StopwatchCommandResult.Applied, rig.controller.lap())
-        assertEquals(1, rig.repo.session.laps.size)
-        assertEquals(500L, rig.repo.session.laps.first().splitMillis)
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.lap(id))
+        assertEquals(1, rig.repo.require(id).laps.size)
+        assertEquals(500L, rig.repo.require(id).laps.first().splitMillis)
 
         rig.now = 2_000L
-        assertEquals(StopwatchCommandResult.Applied, rig.controller.pause())
-        assertEquals(StopwatchPhase.Paused, rig.repo.session.phase)
-        assertEquals(1_000L, rig.repo.session.accumulatedMillis)
-        assertTrue(rig.shade.events.takeLast(1).single() == "sync:Paused")
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.pause(id))
+        assertEquals(StopwatchPhase.Paused, rig.repo.require(id).phase)
+        assertEquals(1_000L, rig.repo.require(id).accumulatedMillis)
+        assertTrue(rig.shade.events.takeLast(1).single() == "sync:1")
 
-        assertEquals(StopwatchCommandResult.Applied, rig.controller.reset())
-        assertEquals(StopwatchSession.idle(), rig.repo.session)
-        assertEquals("sync:Idle", rig.shade.events.last())
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.reset(id))
+        assertEquals(StopwatchPhase.Idle, rig.repo.require(id).phase)
+        assertEquals(id, rig.repo.require(id).id)
+        assertEquals("sync:1", rig.shade.events.last())
     }
 
     @Test
     fun play_whileRunning_isRefused() = runBlocking {
         val rig = Rig(now = 1L)
-        rig.controller.play()
-        assertEquals(StopwatchCommandResult.Refused, rig.controller.play())
+        val id = rig.seededId()
+        rig.controller.play(id)
+        assertEquals(StopwatchCommandResult.Refused, rig.controller.play(id))
     }
 
     @Test
-    fun softRestore_invalidRunStart_clearsToIdleAndSyncs() = runBlocking {
+    fun play_missingId_isRefused() = runBlocking {
+        val rig = Rig(now = 1L)
+        rig.seededId()
+        assertEquals(StopwatchCommandResult.Refused, rig.controller.play(99L))
+    }
+
+    @Test
+    fun twoSessions_canRunInParallel() = runBlocking {
+        val rig = Rig(now = 1_000L)
+        val a = rig.seededId()
+        val b = rig.controller.create()
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.play(a))
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.play(b))
+        assertEquals(StopwatchPhase.Running, rig.repo.require(a).phase)
+        assertEquals(StopwatchPhase.Running, rig.repo.require(b).phase)
+        assertEquals(2, rig.repo.sessions.count { it.phase == StopwatchPhase.Running })
+    }
+
+    @Test
+    fun deleteLast_reseedsOneIdleUnnamed() = runBlocking {
+        val rig = Rig(now = 1L)
+        val id = rig.seededId()
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.delete(id))
+        assertEquals(1, rig.repo.sessions.size)
+        val seed = rig.repo.sessions.single()
+        assertEquals(StopwatchPhase.Idle, seed.phase)
+        assertNull(seed.label)
+        assertTrue(seed.id > 0L)
+    }
+
+    @Test
+    fun clearForWipe_leavesOneIdleSeedAndSyncs() = runBlocking {
+        val rig = Rig(now = 1L)
+        val id = rig.seededId()
+        rig.controller.play(id)
+        rig.controller.create()
+        rig.shade.events.clear()
+        rig.controller.clearForWipe()
+        assertEquals(1, rig.repo.sessions.size)
+        assertEquals(StopwatchPhase.Idle, rig.repo.sessions.single().phase)
+        assertNull(rig.repo.sessions.single().label)
+        assertEquals(listOf("stopAndCancel", "sync:1"), rig.shade.events)
+    }
+
+    @Test
+    fun softRestore_invalidRunStart_clearsThatRowAndSyncs() = runBlocking {
         val rig = Rig(now = 100L)
-        rig.repo.session = StopwatchSession(
-            phase = StopwatchPhase.Running,
-            accumulatedMillis = 50L,
-            runStartedElapsedRealtime = 999L,
-            laps = listOf(StopwatchLap(1, 50L, 50L))
+        val id = rig.seededId()
+        rig.repo.upsert(
+            StopwatchSession(
+                id = id,
+                label = "Keep",
+                phase = StopwatchPhase.Running,
+                accumulatedMillis = 50L,
+                runStartedElapsedRealtime = 999L,
+                laps = listOf(StopwatchLap(1, 50L, 50L))
+            )
         )
         rig.controller.softRestore()
-        assertEquals(StopwatchSession.idle(), rig.repo.session)
-        assertEquals(listOf("sync:Idle"), rig.shade.events)
+        val cleared = rig.repo.require(id)
+        assertEquals(StopwatchPhase.Idle, cleared.phase)
+        assertEquals("Keep", cleared.label)
+        assertEquals(listOf("sync:1"), rig.shade.events)
     }
 
     @Test
     fun softRestore_running_repostsShade() = runBlocking {
         val rig = Rig(now = 5_000L)
-        rig.repo.session = StopwatchSession(
-            phase = StopwatchPhase.Running,
-            accumulatedMillis = 10L,
-            runStartedElapsedRealtime = 4_000L,
-            laps = emptyList()
+        val id = rig.seededId()
+        rig.repo.upsert(
+            StopwatchSession(
+                id = id,
+                phase = StopwatchPhase.Running,
+                accumulatedMillis = 10L,
+                runStartedElapsedRealtime = 4_000L,
+                laps = emptyList()
+            )
         )
         rig.controller.softRestore()
-        assertEquals(StopwatchPhase.Running, rig.repo.session.phase)
-        assertEquals(listOf("sync:Running"), rig.shade.events)
+        assertEquals(StopwatchPhase.Running, rig.repo.require(id).phase)
+        assertEquals(listOf("sync:1"), rig.shade.events)
     }
 
     @Test
-    fun clearForWipe_stopsShadeAndClearsRow() = runBlocking {
+    fun forceClear_bootPath_replacesWithIdleSeed() = runBlocking {
         val rig = Rig(now = 1L)
-        rig.controller.play()
-        rig.shade.events.clear()
-        rig.controller.clearForWipe()
-        assertEquals(StopwatchSession.idle(), rig.repo.session)
-        assertEquals(listOf("stopAndCancel"), rig.shade.events)
-    }
-
-    @Test
-    fun forceClear_bootPath_persistsIdleAndCancelsShade() = runBlocking {
-        val rig = Rig(now = 1L)
-        rig.controller.play()
+        val id = rig.seededId()
+        rig.controller.play(id)
+        rig.controller.create()
         rig.shade.events.clear()
         rig.controller.forceClear()
-        assertEquals(StopwatchSession.idle(), rig.repo.session)
-        assertEquals(listOf("sync:Idle"), rig.shade.events)
+        assertEquals(1, rig.repo.sessions.size)
+        assertEquals(StopwatchPhase.Idle, rig.repo.sessions.single().phase)
+        assertEquals(listOf("sync:1"), rig.shade.events)
+    }
+
+    @Test
+    fun setLabel_blankBecomesNull() = runBlocking {
+        val rig = Rig(now = 1L)
+        val id = rig.seededId()
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.setLabel(id, "  "))
+        assertNull(rig.repo.require(id).label)
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.setLabel(id, "Cook"))
+        assertEquals("Cook", rig.repo.require(id).label)
     }
 
     private class Rig(var now: Long) {
@@ -96,29 +160,68 @@ class StopwatchControllerTest {
             shade = shade,
             nowElapsedRealtime = { now }
         )
+
+        suspend fun seededId(): Long {
+            controller.softRestore()
+            shade.events.clear()
+            return repo.sessions.single().id
+        }
     }
 
     private class FakeRepo : StopwatchRepository {
-        var session: StopwatchSession = StopwatchSession.idle()
-        private val flow = MutableStateFlow(session)
+        var sessions: List<StopwatchSession> = emptyList()
+        private val flow = MutableStateFlow(sessions)
+        private var nextId = 1L
 
-        override fun observe(): Flow<StopwatchSession> = flow
-        override suspend fun get(): StopwatchSession = session
+        override fun observeAll(): Flow<List<StopwatchSession>> = flow.map { it }
+
+        override suspend fun getAll(): List<StopwatchSession> = sessions
+
+        override suspend fun get(id: Long): StopwatchSession? = sessions.find { it.id == id }
+
+        override suspend fun insert(session: StopwatchSession): Long {
+            val id = nextId++
+            sessions = (sessions + session.copy(id = id)).sortedBy { it.id }
+            flow.value = sessions
+            return id
+        }
+
         override suspend fun upsert(session: StopwatchSession) {
-            this.session = session
-            flow.value = session
+            sessions = sessions.map { if (it.id == session.id) session else it }
+                .let { list ->
+                    if (list.any { it.id == session.id }) list else list + session
+                }
+                .sortedBy { it.id }
+            flow.value = sessions
         }
 
-        override suspend fun clear() {
-            session = StopwatchSession.idle()
-            flow.value = session
+        override suspend fun ensureSeeded() {
+            if (sessions.isEmpty()) {
+                insert(StopwatchSession.idle())
+            }
         }
+
+        override suspend fun deleteAndReseedIfLast(id: Long) {
+            sessions = sessions.filterNot { it.id == id }
+            flow.value = sessions
+            if (sessions.isEmpty()) {
+                insert(StopwatchSession.idle())
+            }
+        }
+
+        override suspend fun replaceAllWithIdleSeed() {
+            sessions = emptyList()
+            flow.value = sessions
+            insert(StopwatchSession.idle())
+        }
+
+        fun require(id: Long): StopwatchSession = sessions.first { it.id == id }
     }
 
     private class FakeShade : StopwatchSessionShade {
         val events = mutableListOf<String>()
-        override suspend fun sync(session: StopwatchSession) {
-            events += "sync:${session.phase.name}"
+        override suspend fun sync(sessions: List<StopwatchSession>) {
+            events += "sync:${sessions.size}"
         }
 
         override suspend fun stopAndCancel() {

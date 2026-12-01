@@ -2,35 +2,35 @@ package com.elroi.lemurloop.data.stopwatch
 
 import android.content.Context
 import android.os.SystemClock
-import com.elroi.lemurloop.domain.stopwatch.StopwatchPhase
 import com.elroi.lemurloop.domain.stopwatch.StopwatchSession
 import com.elroi.lemurloop.domain.stopwatch.StopwatchSessionShade
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadeKind
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadePolicy
 import com.elroi.lemurloop.service.StopwatchSessionService
 
 /**
- * Hybrid shade (G1): FGS while Running; plain ongoing NotificationManager post while Paused;
- * cancel + stop service while Idle. Never uses `dataSync`.
+ * List-aware hybrid shade (G1 + multi): FGS while any Running; plain ongoing while only Paused /
+ * multi status-only; cancel when all Idle. Never uses `dataSync`. Soft: no background self-revive.
  */
 class AndroidStopwatchSessionShade(
     private val context: Context
 ) : StopwatchSessionShade {
 
-    override suspend fun sync(session: StopwatchSession) {
-        when (session.phase) {
-            StopwatchPhase.Running -> {
-                // Service owns startForeground + notification id 223.
+    override suspend fun sync(sessions: List<StopwatchSession>) {
+        val decision = StopwatchShadePolicy.evaluate(sessions)
+        when (decision.kind) {
+            StopwatchShadeKind.Cancelled -> stopAndCancel()
+            StopwatchShadeKind.Foreground -> {
+                // Service owns startForeground + notification id 223 (list-aware).
                 StopwatchSessionService.start(context.applicationContext)
             }
-            StopwatchPhase.Paused -> {
+            StopwatchShadeKind.Ongoing -> {
                 StopwatchSessionService.stop(context.applicationContext)
-                StopwatchNotificationHelper.postPaused(
+                StopwatchNotificationHelper.post(
                     context.applicationContext,
-                    session,
+                    sessions,
                     SystemClock.elapsedRealtime()
                 )
-            }
-            StopwatchPhase.Idle -> {
-                stopAndCancel()
             }
         }
     }

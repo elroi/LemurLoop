@@ -18,14 +18,18 @@ class StopwatchActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
+        val id = StopwatchActionIntents.parseId(
+            dataUri = intent.dataString,
+            extraId = intent.getLongExtra(StopwatchActionIntents.EXTRA_STOPWATCH_ID, 0L)
+        ) ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 when (action) {
-                    StopwatchActionIntents.ACTION_PAUSE -> controller.pause()
-                    StopwatchActionIntents.ACTION_RESUME -> controller.play()
-                    StopwatchActionIntents.ACTION_LAP -> controller.lap()
-                    StopwatchActionIntents.ACTION_RESET -> controller.reset()
+                    StopwatchActionIntents.ACTION_PAUSE -> controller.pause(id)
+                    StopwatchActionIntents.ACTION_RESUME -> controller.play(id)
+                    StopwatchActionIntents.ACTION_LAP -> controller.lap(id)
+                    StopwatchActionIntents.ACTION_RESET -> controller.reset(id)
                 }
             } finally {
                 pending.finish()

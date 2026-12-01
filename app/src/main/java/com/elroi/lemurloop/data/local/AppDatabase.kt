@@ -204,13 +204,46 @@ val MIGRATION_28_29 = object : Migration(28, 29) {
     }
 }
 
+/**
+ * Singleton stopwatch_session → multi-row with AUTOINCREMENT id + optional label.
+ * SQLite cannot ALTER a non-AUTOINCREMENT PK into AUTOINCREMENT; recreate-copy-drop-rename only.
+ */
+val MIGRATION_29_30 = object : Migration(29, 30) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `stopwatch_session_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `label` TEXT,
+                `phase` TEXT NOT NULL,
+                `accumulatedMillis` INTEGER NOT NULL,
+                `runStartedElapsedRealtime` INTEGER,
+                `lapsText` TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            INSERT INTO `stopwatch_session_new` (
+                `id`, `label`, `phase`, `accumulatedMillis`, `runStartedElapsedRealtime`, `lapsText`
+            )
+            SELECT
+                `id`, NULL, `phase`, `accumulatedMillis`, `runStartedElapsedRealtime`, `lapsText`
+            FROM `stopwatch_session`
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE `stopwatch_session`")
+        db.execSQL("ALTER TABLE `stopwatch_session_new` RENAME TO `stopwatch_session`")
+    }
+}
+
 @Database(entities = [
     AlarmEntity::class,
     com.elroi.lemurloop.data.local.entity.SleepRecordEntity::class,
     com.elroi.lemurloop.data.local.entity.DiagnosticLogEntity::class,
     TimerEntity::class,
     com.elroi.lemurloop.data.local.entity.StopwatchSessionEntity::class
-], version = 29, exportSchema = false)
+], version = 30, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao

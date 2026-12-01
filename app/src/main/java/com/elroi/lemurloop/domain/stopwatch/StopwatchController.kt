@@ -21,59 +21,87 @@ class StopwatchController(
 ) {
     private val mutex = Mutex()
 
-    fun observe(): Flow<StopwatchSession> = repository.observe()
+    fun observeAll(): Flow<List<StopwatchSession>> = repository.observeAll()
 
-    suspend fun play(): StopwatchCommandResult = mutate { session, now ->
+    suspend fun play(id: Long): StopwatchCommandResult = mutate(id) { session, now ->
         StopwatchTransitions.play(session, now)
     }
 
-    suspend fun pause(): StopwatchCommandResult = mutate { session, now ->
+    suspend fun pause(id: Long): StopwatchCommandResult = mutate(id) { session, now ->
         StopwatchTransitions.pause(session, now)
     }
 
-    suspend fun lap(): StopwatchCommandResult = mutate { session, now ->
+    suspend fun lap(id: Long): StopwatchCommandResult = mutate(id) { session, now ->
         StopwatchTransitions.lap(session, now)
     }
 
-    suspend fun reset(): StopwatchCommandResult = mutate { session, _ ->
+    suspend fun reset(id: Long): StopwatchCommandResult = mutate(id) { session, _ ->
         StopwatchTransitions.reset(session)
     }
 
+    suspend fun create(): Long = mutex.withLock {
+        repository.ensureSeeded()
+        val id = repository.insert(StopwatchSession.idle())
+        shade.sync(repository.getAll())
+        id
+    }
+
+    suspend fun delete(id: Long): StopwatchCommandResult = mutex.withLock {
+        if (repository.get(id) == null) return@withLock StopwatchCommandResult.Refused
+        repository.deleteAndReseedIfLast(id)
+        shade.sync(repository.getAll())
+        StopwatchCommandResult.Applied
+    }
+
+    suspend fun setLabel(id: Long, label: String?): StopwatchCommandResult = mutex.withLock {
+        val current = repository.get(id) ?: return@withLock StopwatchCommandResult.Refused
+        val normalized = normalizeStopwatchLabel(label)
+        repository.upsert(current.copy(label = normalized))
+        shade.sync(repository.getAll())
+        StopwatchCommandResult.Applied
+    }
+
     suspend fun softRestore() = mutex.withLock {
+        repository.ensureSeeded()
         val now = nowElapsedRealtime()
-        val reconciled = StopwatchTransitions.reconcile(repository.get(), now)
-        repository.upsert(reconciled)
-        shade.sync(reconciled)
+        val reconciled = repository.getAll().map { session ->
+            StopwatchTransitions.reconcile(session, now)
+        }
+        reconciled.forEach { repository.upsert(it) }
+        shade.sync(repository.getAll())
     }
 
     suspend fun forceClear() = mutex.withLock {
-        val idle = StopwatchTransitions.forceClear(repository.get())
-        repository.upsert(idle)
-        shade.sync(idle)
+        repository.replaceAllWithIdleSeed()
+        shade.sync(repository.getAll())
     }
 
     suspend fun clearForWipe() = mutex.withLock {
         shade.stopAndCancel()
-        repository.clear()
+        repository.replaceAllWithIdleSeed()
+        shade.sync(repository.getAll())
     }
 
-    /** TIME_SET while Running: refresh chronometer wall-clock anchor without mutating domain time. */
+    /** TIME_SET while any Running: refresh chronometer wall-clock anchor without mutating domain time. */
     suspend fun refreshRunningNotificationWhen() = mutex.withLock {
-        val session = repository.get()
-        if (session.phase == StopwatchPhase.Running) {
-            shade.sync(session)
+        val sessions = repository.getAll()
+        if (sessions.any { it.phase == StopwatchPhase.Running }) {
+            shade.sync(sessions)
         }
     }
 
     private suspend fun mutate(
+        id: Long,
         edit: (StopwatchSession, Long) -> StopwatchEdit
     ): StopwatchCommandResult = mutex.withLock {
+        repository.ensureSeeded()
         val now = nowElapsedRealtime()
-        val current = StopwatchTransitions.reconcile(repository.get(), now)
-        when (val result = edit(current, now)) {
+        val current = repository.get(id) ?: return@withLock StopwatchCommandResult.Refused
+        val reconciled = StopwatchTransitions.reconcile(current, now)
+        when (val result = edit(reconciled, now)) {
             is StopwatchEdit.Applied -> {
                 repository.upsert(result.session)
-                shade.sync(result.session)
+                shade.sync(repository.getAll())
                 StopwatchCommandResult.Applied
             }
             StopwatchEdit.Refused -> StopwatchCommandResult.Refused

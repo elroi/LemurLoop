@@ -12,11 +12,15 @@ import androidx.core.app.NotificationManagerCompat
 import com.elroi.lemurloop.MainActivity
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.stopwatch.StopwatchActionIntents
+import com.elroi.lemurloop.domain.stopwatch.StopwatchIntentSpec
 import com.elroi.lemurloop.domain.stopwatch.StopwatchIntents
 import com.elroi.lemurloop.domain.stopwatch.StopwatchLimits
 import com.elroi.lemurloop.domain.stopwatch.StopwatchNotification
 import com.elroi.lemurloop.domain.stopwatch.StopwatchPhase
 import com.elroi.lemurloop.domain.stopwatch.StopwatchSession
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadeDecision
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadeKind
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadePolicy
 import com.elroi.lemurloop.domain.stopwatch.StopwatchTransitions
 import com.elroi.lemurloop.domain.stopwatch.formatStopwatchElapsed
 import com.elroi.lemurloop.receiver.StopwatchActionReceiver
@@ -38,9 +42,13 @@ object StopwatchNotificationHelper {
         manager.createNotificationChannel(channel)
     }
 
-    fun build(context: Context, session: StopwatchSession, nowElapsedRealtime: Long): Notification {
+    fun build(
+        context: Context,
+        sessions: List<StopwatchSession>,
+        nowElapsedRealtime: Long
+    ): Notification {
         ensureChannel(context)
-        val elapsed = StopwatchTransitions.elapsedAt(session, nowElapsedRealtime)
+        val decision = StopwatchShadePolicy.evaluate(sessions)
         val contentIntent = contentPendingIntent(context)
         val builder = NotificationCompat.Builder(context, StopwatchNotification.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_recent_history)
@@ -53,24 +61,71 @@ object StopwatchNotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
 
+        when {
+            decision.kind == StopwatchShadeKind.Cancelled -> {
+                builder
+                    .setContentText(formatStopwatchElapsed(0L))
+                    .setUsesChronometer(false)
+            }
+            decision.showActions && decision.actionTargetId != null -> {
+                val target = sessions.first { it.id == decision.actionTargetId }
+                applySingleTarget(context, builder, target, nowElapsedRealtime, decision)
+            }
+            else -> {
+                builder
+                    .setContentText(decision.statusSummary.orEmpty())
+                    .setUsesChronometer(false)
+                    .setShowWhen(false)
+            }
+        }
+        return builder.build()
+    }
+
+    fun post(context: Context, sessions: List<StopwatchSession>, nowElapsedRealtime: Long) {
+        if (!canPost(context)) return
+        val notification = build(context, sessions, nowElapsedRealtime)
+        try {
+            NotificationManagerCompat.from(context).notify(StopwatchNotification.ID, notification)
+        } catch (_: SecurityException) {
+            // G4 degraded: in-app works without shade.
+        }
+    }
+
+    fun cancel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(StopwatchNotification.ID)
+    }
+
+    fun canPost(context: Context): Boolean {
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    private fun applySingleTarget(
+        context: Context,
+        builder: NotificationCompat.Builder,
+        session: StopwatchSession,
+        nowElapsedRealtime: Long,
+        decision: StopwatchShadeDecision
+    ) {
+        val elapsed = StopwatchTransitions.elapsedAt(session, nowElapsedRealtime)
         when (session.phase) {
             StopwatchPhase.Running -> {
                 val wallWhen = System.currentTimeMillis() - elapsed
                 builder
                     .setContentText(context.getString(R.string.stopwatch_notification_running))
-                    .setUsesChronometer(true)
+                    .setUsesChronometer(decision.showChronometer)
                     .setWhen(wallWhen)
-                    .setShowWhen(true)
+                    .setShowWhen(decision.showChronometer)
                     .addAction(
                         0,
                         context.getString(R.string.stopwatch_action_pause),
-                        actionPendingIntent(context, StopwatchActionIntents.ACTION_PAUSE, 2231)
+                        actionPendingIntent(context, StopwatchActionIntents.pause(session.id))
                     )
                 if (session.laps.size < StopwatchLimits.MAX_LAPS) {
                     builder.addAction(
                         0,
                         context.getString(R.string.stopwatch_action_lap),
-                        actionPendingIntent(context, StopwatchActionIntents.ACTION_LAP, 2232)
+                        actionPendingIntent(context, StopwatchActionIntents.lap(session.id))
                     )
                 }
             }
@@ -87,12 +142,12 @@ object StopwatchNotificationHelper {
                     .addAction(
                         0,
                         context.getString(R.string.stopwatch_action_resume),
-                        actionPendingIntent(context, StopwatchActionIntents.ACTION_RESUME, 2233)
+                        actionPendingIntent(context, StopwatchActionIntents.resume(session.id))
                     )
                     .addAction(
                         0,
                         context.getString(R.string.stopwatch_action_reset),
-                        actionPendingIntent(context, StopwatchActionIntents.ACTION_RESET, 2234)
+                        actionPendingIntent(context, StopwatchActionIntents.reset(session.id))
                     )
             }
             StopwatchPhase.Idle -> {
@@ -101,26 +156,6 @@ object StopwatchNotificationHelper {
                     .setUsesChronometer(false)
             }
         }
-        return builder.build()
-    }
-
-    fun postPaused(context: Context, session: StopwatchSession, nowElapsedRealtime: Long) {
-        if (!canPost(context)) return
-        val notification = build(context, session, nowElapsedRealtime)
-        try {
-            NotificationManagerCompat.from(context).notify(StopwatchNotification.ID, notification)
-        } catch (_: SecurityException) {
-            // G4 degraded: in-app works without shade.
-        }
-    }
-
-    fun cancel(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.cancel(StopwatchNotification.ID)
-    }
-
-    fun canPost(context: Context): Boolean {
-        return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
     private fun contentPendingIntent(context: Context): PendingIntent {
@@ -139,11 +174,15 @@ object StopwatchNotificationHelper {
         )
     }
 
-    private fun actionPendingIntent(context: Context, action: String, requestCode: Int): PendingIntent {
-        val intent = Intent(context, StopwatchActionReceiver::class.java).setAction(action)
+    private fun actionPendingIntent(context: Context, spec: StopwatchIntentSpec): PendingIntent {
+        val intent = Intent(context, StopwatchActionReceiver::class.java).apply {
+            action = spec.action
+            data = android.net.Uri.parse(spec.dataUri)
+            putExtra(StopwatchActionIntents.EXTRA_STOPWATCH_ID, spec.stopwatchId ?: 0L)
+        }
         return PendingIntent.getBroadcast(
             context,
-            requestCode,
+            spec.requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

@@ -12,9 +12,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/**
+ * Phase-1 bridge: existing single-card UI drives the first row (`id ASC`) until list UI lands.
+ */
 data class StopwatchUiState(
     val session: StopwatchSession = StopwatchSession.idle(),
     val keepScreenOnSetting: Boolean = true,
@@ -34,14 +38,18 @@ class StopwatchViewModel @Inject constructor(
     settingsRepository: StopwatchSettingsRepository
 ) : ViewModel() {
 
+    private val primarySession = controller.observeAll().map { sessions ->
+        sessions.firstOrNull() ?: StopwatchSession.idle()
+    }
+
     val uiState = combine(
-        controller.observe(),
+        primarySession,
         settingsRepository.observe()
     ) { session, settings ->
         StopwatchUiState(
             session = session,
             keepScreenOnSetting = settings.keepScreenOn,
-            ready = true
+            ready = session.id > 0L
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StopwatchUiState())
 
@@ -51,12 +59,15 @@ class StopwatchViewModel @Inject constructor(
         }
     }
 
-    fun play() = run { controller.play() }
-    fun pause() = run { controller.pause() }
-    fun lap() = run { controller.lap() }
-    fun reset() = run { controller.reset() }
+    fun play() = runWithPrimary { id -> controller.play(id) }
+    fun pause() = runWithPrimary { id -> controller.pause(id) }
+    fun lap() = runWithPrimary { id -> controller.lap(id) }
+    fun reset() = runWithPrimary { id -> controller.reset(id) }
 
-    private fun run(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+    private fun runWithPrimary(block: suspend (Long) -> Unit) {
+        viewModelScope.launch {
+            val id = uiState.value.session.id
+            if (id > 0L) block(id)
+        }
     }
 }
