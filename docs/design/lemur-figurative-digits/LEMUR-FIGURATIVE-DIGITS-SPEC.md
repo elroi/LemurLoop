@@ -1,9 +1,11 @@
 # Lemur figurative digits — design spec (Phase 1)
 
-**Status:** Phase 1 art **cemented** (founder lock 2026-12-01). Phase 2 merged (PR #42). Phase 3 in progress: `feature/lemur-figurative-digits-phase3` @ `/Users/elroi/Developer/LemurLoop-lemur-digits-phase3`.  
+**Status:** Phase 1 art **cemented** (founder lock 2026-12-01). Phase 2 merged (PR #42). Phase 3 merged (PR #43): alarm Layout A behind Settings flag.  
 **Canonical art:** [`thumbnails/selected/`](thumbnails/selected/) — gallery [`thumbnails/selected/gallery.html`](thumbnails/selected/gallery.html)  
 **Lessons:** [`LESSONS.md`](LESSONS.md)  
 Settings figurative toggle remains **default OFF** until founder acceptance after device review.
+
+**Alarm Layout A sizes (device-locked 2026-12-01, SM-S928B):** figurative `HH:mm` **118.sp**, figurative `:ss` / period **54.sp** (`AlarmFigurativeClock.kt`). Do not shrink back to the legacy 64.sp Text height without a new founder pass.
 
 ## Cemented alphabet (2026-12-01)
 

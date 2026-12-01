@@ -1,6 +1,6 @@
 # Lemur figurative digits — research round
 
-**Status:** Stage 3 locked; Phase 1 art **cemented** in [`docs/design/lemur-figurative-digits/thumbnails/selected/`](../../../design/lemur-figurative-digits/thumbnails/selected/) (AM+PM marks, no M). Spec: [`LEMUR-FIGURATIVE-DIGITS-SPEC.md`](../../../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Lessons: [`LESSONS.md`](../../../design/lemur-figurative-digits/LESSONS.md). Phase 2 merged (PR #42). Phase 3 (alarm Layout A, Settings default still OFF) in progress on `feature/lemur-figurative-digits-phase3`.  
+**Status:** Stage 3 locked; Phase 1–3 merged (PRs #41–#43). Art cemented in [`docs/design/lemur-figurative-digits/thumbnails/selected/`](../../../design/lemur-figurative-digits/thumbnails/selected/) (AM+PM marks, no M). Spec: [`LEMUR-FIGURATIVE-DIGITS-SPEC.md`](../../../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (Layout A sizes **118.sp / 54.sp**). Lessons: [`LESSONS.md`](../../../design/lemur-figurative-digits/LESSONS.md). Settings default still OFF until founder accepts default ON.  
 **Plan:** `.cursor/plans/lemur_figurative_digits_f33e0136.plan.md` (Composer; amended post-fan-out).
 
 ## Corpus

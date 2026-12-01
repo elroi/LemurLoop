@@ -14,6 +14,8 @@ Layers under `app/src/main/java/com/elroi/lemurloop/` and the known Android-awar
 
 `AlarmService` / `AlarmReceiver` are not reliably startable from `adb` (non-exported; `BOOT_COMPLETED` denied from the shell). Prefer: update the Room alarm row → delete `alarm_pal_db-wal` and `alarm_pal_db-shm` (or force-stop and replace the main DB without a stale WAL) → launch the app → **toggle enable** so the ViewModel schedules. Do not assume a raw DB push alone is what the UI/scheduler sees.
 
+**Layout / figurative digits smoke (2026-12-01):** for ringing-UI checks, use Edit Alarm → **Preview** (launches `AlarmActivity`) rather than shell-starting the service. When automating Settings vs alarm detail, do not confuse top-right **Save** with **Delete** — a mis-tap can wipe the Room alarm row; if that happens, restore from a pre-QA DB pull and clear WAL/SHM before relaunch.
+
 ### Adding a per-alarm option
 
 Touches all of: `domain/model/Alarm`, `data/local/entity/AlarmEntity` + a new Room migration, the extra constant in `service/AlarmIntentExtras`, `AndroidAlarmScheduler` (put), `AlarmReceiver` (forward — easy to miss), and `AlarmService`/`AlarmActivity` (read). Mismatched extra keys fail silently (see BUG-2 in [known_bugs.md](../../known_bugs.md)); `AlarmServiceExtrasTest` pins the key constants but does not check that every hop forwards them.
