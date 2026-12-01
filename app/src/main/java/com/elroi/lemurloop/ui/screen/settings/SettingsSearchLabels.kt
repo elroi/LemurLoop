@@ -45,6 +45,7 @@ object SettingsSearchLabels {
         "diagnostic_logs" -> R.string.search_diagnostic_logs_title
         "danger_zone" -> R.string.search_danger_zone_title
         "figurative_lemur_digits" -> R.string.search_figurative_lemur_digits_title
+        "figurative_digit_size" -> R.string.search_figurative_digit_size_title
         "timer_settings" -> R.string.search_timer_settings_title
         "stopwatch_settings" -> R.string.search_stopwatch_settings_title
         "timer_voice_cues" -> R.string.search_timer_voice_cues_title
@@ -78,6 +79,7 @@ object SettingsSearchLabels {
         "diagnostic_logs" -> R.string.search_diagnostic_logs_desc
         "danger_zone" -> R.string.search_danger_zone_desc
         "figurative_lemur_digits" -> R.string.search_figurative_lemur_digits_desc
+        "figurative_digit_size" -> R.string.search_figurative_digit_size_desc
         "timer_settings" -> R.string.search_timer_settings_desc
         "stopwatch_settings" -> R.string.stopwatch_settings_search_desc
         "timer_voice_cues" -> R.string.search_timer_voice_cues_desc

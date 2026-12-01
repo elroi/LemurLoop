@@ -91,7 +91,12 @@ fun TimerKeypadScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TimerDigits(formatParts(hours, minutes, seconds), MaterialTheme.typography.displayMedium)
+            // Creation keypad stays plain Text even when figurative digits are ON.
+            Text(
+                text = formatParts(hours, minutes, seconds),
+                style = MaterialTheme.typography.displayMedium,
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = field == KeypadField.Hours, onClick = { field = KeypadField.Hours }, label = { Text(stringResource(R.string.timer_hours)) })
                 FilterChip(selected = field == KeypadField.Minutes, onClick = { field = KeypadField.Minutes }, label = { Text(stringResource(R.string.timer_minutes)) })
@@ -105,10 +110,14 @@ fun TimerKeypadScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             DigitPad(onDigit = ::applyDigit)
+            // Gate 2A: keypad presets stay plain Text (not figurative).
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimerDuration.presets.forEach { preset ->
                     TextButton(onClick = { start(preset) }) {
-                        TimerDigits(formatPreset(preset), MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = formatPreset(preset),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             }
@@ -131,7 +140,11 @@ private fun DigitPad(onDigit: (Int) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { digit ->
                     TextButton(onClick = { onDigit(digit) }, modifier = Modifier.weight(1f)) {
-                        TimerDigits(digit.toString(), MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = digit.toString(),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }

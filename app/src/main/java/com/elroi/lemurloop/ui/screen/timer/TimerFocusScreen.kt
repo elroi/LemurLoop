@@ -31,6 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
 import com.elroi.lemurloop.ui.navigation.Screen
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
 
@@ -75,7 +76,9 @@ fun TimerFocusScreen(
                 KeepTimerScreenOn(keepOn)
                 TimerDigits(
                     text = countdownText(timer, state.nowEpochMillis),
-                    style = MaterialTheme.typography.displayLarge
+                    style = MaterialTheme.typography.displayLarge,
+                    role = FigurativeDigitRole.TimerFocus,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 TimerActions(
                     timer = timer,

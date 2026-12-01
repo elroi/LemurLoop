@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitsConfig
 import com.elroi.lemurloop.domain.lemurdigits.LemurGlyphKind
 import com.elroi.lemurloop.domain.lemurdigits.LemurGlyphMetrics
 import com.elroi.lemurloop.domain.manager.SettingsManager
@@ -72,16 +73,25 @@ interface FigurativeDigitsSettingsEntryPoint {
 }
 
 /**
- * Live DataStore flag; defaults to false until the preference is written.
+ * Combined (enabled, sizeStep) from one DataStore snapshot.
+ * Prefer this over parallel collectors to avoid a wrong-size first frame.
  */
 @Composable
-fun rememberFigurativeLemurDigitsEnabled(): Boolean {
+fun rememberFigurativeDigitsConfig(): FigurativeDigitsConfig {
     val context = LocalContext.current
-    return produceState(initialValue = false) {
+    return produceState(initialValue = FigurativeDigitsConfig()) {
         val settings = EntryPointAccessors.fromApplication(
             context.applicationContext,
             FigurativeDigitsSettingsEntryPoint::class.java
         ).settingsManager()
-        settings.isFigurativeLemurDigitsEnabledFlow.collect { value = it }
+        settings.figurativeDigitsConfigFlow.collect { value = it }
     }.value
 }
+
+/**
+ * Live DataStore flag; defaults to false until the preference is written.
+ * Delegates to [rememberFigurativeDigitsConfig].
+ */
+@Composable
+fun rememberFigurativeLemurDigitsEnabled(): Boolean =
+    rememberFigurativeDigitsConfig().enabled

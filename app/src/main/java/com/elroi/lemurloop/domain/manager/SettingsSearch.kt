@@ -166,9 +166,16 @@ object SettingsSearchRegistry {
         SettingSearchItem(
             id = "figurative_lemur_digits",
             title = "Lemur figurative digits",
-            description = "Show lemur-shaped digits on the timer countdown",
+            description = "Show lemur-shaped digits on alarm and timer",
             section = "Help & System",
             target = SettingSearchTarget.Section("HELP")
+        ),
+        SettingSearchItem(
+            id = "figurative_digit_size",
+            title = "Figurative digit size",
+            description = "Compact, default, or large lemur digits when figurative mode is on",
+            section = "Help & System",
+            target = SettingSearchTarget.InlineAction("scroll_figurative_digit_size")
         ),
         SettingSearchItem(
             id = "timer_settings",

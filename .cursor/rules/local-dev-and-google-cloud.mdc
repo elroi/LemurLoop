@@ -6,6 +6,7 @@ alwaysApply: true
 # Local dev and Google Cloud
 
 - **New computer:** clone is not enough. Gitignored: `local.properties` (`GEMINI_API_KEY`, `CLOUD_TTS_API_KEY`), `app/src/google-services.json`, release signing. Gemini chat and Cloud Text-to-Speech (TTS) do not use Firebase.
+- **Worktree `local.properties`:** always **`cp`** from the primary checkout — never `ln -s` / `ln -sf`. A failed `cd` into the worktree plus `ln -sf … local.properties` in the primary tree can replace the real file with a self-symlink and wipe keys. Before copy: `test -d "$WT" && test -f "$SRC" && test ! -L "$SRC"`. After: `test ! -L` on the dest and size should be hundreds of bytes, not ~40.
 - **Firebase:** `google-services.json` must include `package_name` **`com.elroi.lemurloop`**. The old AlarmPal client (`com.elroi.alarmpal`) alone will not initialize this app. Do not hand-edit `package_name`; register the Android app in Firebase and re-download.
 - **Two keys, two Google Cloud projects.** A Gemini (AI Studio) key and a TTS key are not interchangeable. Console “API enabled” on project A does not help if the app key belongs to project B.
 - **TTS 403 `BILLING_DISABLED`:** the numeric **project number in the error** is source of truth (IAM → Settings). Compare it to the project you billed. Empty TTS metrics on the billed project means traffic never arrived there. Activate / reopen billing on the **wrong** project will not fix it. Paste a key created on the billed TTS project (e.g. LemurLoop TTS).

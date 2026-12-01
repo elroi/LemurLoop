@@ -57,8 +57,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -110,6 +112,7 @@ fun SettingsScreen(
     val expandedSections by viewModel.expandedSections.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
     val isFigurativeLemurDigitsEnabled by viewModel.isFigurativeLemurDigitsEnabled.collectAsState()
+    val figurativeLemurDigitSizeStep by viewModel.figurativeLemurDigitSizeStep.collectAsState()
     val isBriefingGenerating by viewModel.isBriefingGenerating.collectAsState()
     val generatingProgress by viewModel.generatingProgress.collectAsState()
     val previewBriefingScript by viewModel.previewBriefingScript.collectAsState()
@@ -247,6 +250,7 @@ fun SettingsScreen(
     var snoozeScrollOffset by remember { mutableStateOf(0) }
     var mathScrollOffset by remember { mutableStateOf(0) }
     var faceGameScrollOffset by remember { mutableStateOf(0) }
+    var figurativeDigitSizeScrollOffset by remember { mutableStateOf(0) }
     var scrollColumnTop by remember { mutableStateOf(0f) }
     var pendingScrollActionId by remember { mutableStateOf<String?>(null) }
     var sectionScrollOffsets by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -1482,6 +1486,63 @@ fun SettingsScreen(
                                 checked = isFigurativeLemurDigitsEnabled,
                                 onCheckedChange = { viewModel.updateIsFigurativeLemurDigitsEnabled(it) }
                             )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .alpha(if (isFigurativeLemurDigitsEnabled) 1f else 0.45f)
+                                .onGloballyPositioned { coords ->
+                                    figurativeDigitSizeScrollOffset =
+                                        (coords.positionInRoot().y - scrollColumnTop + scrollState.value).toInt()
+                                    if (pendingScrollActionId == "scroll_figurative_digit_size") {
+                                        pendingScrollActionId = null
+                                        coroutineScope.launch {
+                                            val topPaddingPx = with(density) { 24.dp.toPx() }
+                                            scrollState.animateScrollTo(
+                                                (figurativeDigitSizeScrollOffset - topPaddingPx)
+                                                    .toInt()
+                                                    .coerceIn(0, scrollState.maxValue)
+                                            )
+                                        }
+                                    }
+                                }
+                        ) {
+                            Text(
+                                stringResource(R.string.settings_figurative_digit_size),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                stringResource(R.string.settings_figurative_digit_size_desc),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val sizeSteps = listOf(
+                                FigurativeDigitSizeStep.Compact to R.string.settings_figurative_digit_size_compact,
+                                FigurativeDigitSizeStep.Default to R.string.settings_figurative_digit_size_default,
+                                FigurativeDigitSizeStep.Large to R.string.settings_figurative_digit_size_large
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                sizeSteps.forEachIndexed { index, (step, labelRes) ->
+                                    SegmentedButton(
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = index,
+                                            count = sizeSteps.size
+                                        ),
+                                        onClick = { viewModel.updateFigurativeLemurDigitSizeStep(step) },
+                                        selected = figurativeLemurDigitSizeStep == step,
+                                        enabled = isFigurativeLemurDigitsEnabled,
+                                        label = {
+                                            Text(
+                                                stringResource(labelRes),
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         HorizontalDivider(

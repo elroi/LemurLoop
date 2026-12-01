@@ -1,0 +1,64 @@
+package com.elroi.lemurloop.domain.lemurdigits
+
+/**
+ * Shared figurative digit size roles and Compact/Default/Large step.
+ *
+ * UI converts [scaledSp] → dp via `toDigitHeightDp()` (includes fontScale), then
+ * clamps with [clampedHeightDp] against layout constraints — never raw screen width.
+ */
+enum class FigurativeDigitRole {
+    AlarmHourMinute,
+    AlarmSeconds,
+    TimerFocus,
+    TimerKeypadHero,
+    TimerList,
+    TimerKeypadDigit
+}
+
+enum class FigurativeDigitSizeStep(val storedValue: String, val multiplier: Float) {
+    Compact("compact", 0.85f),
+    Default("default", 1.0f),
+    Large("large", 1.15f);
+
+    companion object {
+        fun fromStored(raw: String?): FigurativeDigitSizeStep =
+            entries.firstOrNull { it.storedValue == raw } ?: Default
+    }
+}
+
+/** Combined figurative flag + size step from one Preferences snapshot. */
+data class FigurativeDigitsConfig(
+    val enabled: Boolean = false,
+    val sizeStep: FigurativeDigitSizeStep = FigurativeDigitSizeStep.Default
+)
+
+object FigurativeDigitSizes {
+    fun baselineSp(role: FigurativeDigitRole): Float = when (role) {
+        FigurativeDigitRole.AlarmHourMinute -> 118f
+        FigurativeDigitRole.AlarmSeconds -> 54f
+        FigurativeDigitRole.TimerFocus,
+        FigurativeDigitRole.TimerKeypadHero -> 72f
+        FigurativeDigitRole.TimerList -> 40f
+        FigurativeDigitRole.TimerKeypadDigit -> 28f
+    }
+
+    fun scaledSp(role: FigurativeDigitRole, step: FigurativeDigitSizeStep): Float =
+        baselineSp(role) * step.multiplier
+
+    /**
+     * Clamp a height already converted to dp (after fontScale) so the glyph row
+     * fits in [maxWidthDp]. Empty glyphs or non-positive width leave height unchanged.
+     */
+    fun clampedHeightDp(
+        scaledHeightDp: Float,
+        glyphs: List<LemurGlyphKind>,
+        maxWidthDp: Float
+    ): Float {
+        if (glyphs.isEmpty() || maxWidthDp <= 0f) return scaledHeightDp
+        val advance = LemurGlyphMetrics.rowAdvance(glyphs)
+        if (advance <= 0f) return scaledHeightDp
+        val maxHeightFromAdvance =
+            maxWidthDp * (LemurGlyphMetrics.DIGIT_VIEWPORT_HEIGHT / advance)
+        return minOf(scaledHeightDp, maxHeightFromAdvance)
+    }
+}
