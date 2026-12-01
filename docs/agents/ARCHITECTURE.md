@@ -39,7 +39,7 @@ Single elapsed stopwatch on the Stopwatch home tab (not a list). Spec: [docs/sup
 - Shade (G1): FGS **only while Running** (`StopwatchSessionService`, type **`specialUse`**, never `dataSync`, notification id **223** / channel `stopwatch_session`); plain ongoing notification while **Paused**; cancel on Idle. Soft restore on next app/tab open (G2 Soft) — no background self-revive.
 - Boot (G3): `BOOT_COMPLETED` → `StopwatchBootClearCoordinator` clears when `BOOT_COUNT` changes (or first handle within ~2 min uptime); same-boot / long-uptime redelivery after force-stop skips clear so Soft restore survives; `TIME_SET` → refresh Running notification `when` only (never clear). Monotonic invalid `runStarted > now` → Idle on read/reconcile.
 - **Boot action string gotcha:** do **not** use `Intent.ACTION_TIME_SET` — that symbol is unresolved on this SDK. Match timers: `TimerClockEvents.TIME_SET` (`"android.intent.action.TIME_SET"`), which is what `BootReceiver`’s manifest filter already listens for.
-- UI: `HomeDestination.Stopwatch`; `HomeTabRoute` `stopwatch` slot **before** `alarmList`; frame tick only while tab visible and Running; keep-screen-on gated by settings (do not copy Timer’s unused-setting bug — see known_bugs.md). Deep link mirrors Timer (`StopwatchIntents` + MainActivity nonce + MainScreen).
+- UI: `HomeDestination.Stopwatch`; `HomeTabRoute` `stopwatch` slot **before** `alarmList`; frame tick only while tab visible and Running; keep-screen-on gated by settings (Timer now ANDs `TimerSettings.keepScreenOn` the same way — merged PR #38). Deep link mirrors Timer (`StopwatchIntents` + MainActivity nonce + MainScreen).
 
 ### Device smoke (V1)
 
@@ -73,4 +73,4 @@ Single elapsed stopwatch on the Stopwatch home tab (not a list). Spec: [docs/sup
 ## Feature status
 
 - **Sleep tracking is not implemented yet.** `SleepTrackingService` and a placeholder start/stop `SleepTrackingScreen` exist, but the README's feature list overstates it.
-- BUG-2, BUG-4, BUG-5 in [known_bugs.md](../../known_bugs.md) are fixed in code but still await manual device verification.
+- BUG-2 and BUG-4 in [known_bugs.md](../../known_bugs.md) are device-verified (2026-11-30). BUG-5’s main-looper Toast fix is in code; the Toast-on-exception catch path is still unverified on device.

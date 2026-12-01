@@ -17,15 +17,11 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 
 **Still pending before mass production:** by-ear check with the **screen off**, in **Hebrew**, and re-characterising the onset tiers if the shipping default TTS voice differs from the measured Samsung/Google one. (Also noted this session: the QA phone was flaky on USB/wireless `adb` — unrelated to the app.)
 
-## Device verification pending (2026-09-17 / updated 2026-11-30)
+## Device verification (2026-09-17 / updated 2026-11-30)
 
-- **BUG-2** — verified on device 2026-11-30 (SM-S928B); see [known_bugs.md](../../known_bugs.md).
-- **BUG-4** — still open for the *natural* TTS-completion path. 2026-11-30 session confirmed the `handleStopTts()` → `scheduleWakeupCheck()` → `WakeupCheckActivity` path (1-minute delay). Natural completion was not isolated (test alarm had sound off; flow hit Stop/TTS-stop). Re-check with sound + TTS on and no Stop tap.
-- **BUG-5** — still awaiting the Toast-on-exception path. 2026-11-30: accountability timer ran; with `SEND_SMS` denied the manager early-returns (log only, no crash / no `CalledFromWrongThreadException`). With permission granted, `sendTextMessage("000")` did not throw (logged "SMS sent"), so the `Handler`+Toast catch was not exercised.
-
-## Timer keep-screen-on setting ignored (2026-11-30)
-
-Fixed in `fix/timer-keep-screen-on`: `keepTimerScreenOn(timers, keepScreenOnSetting)` ANDs the setting (mirrors Stopwatch); `TimerViewModel` observes `TimerSettingsRepository`; list/focus use `state.keepScreenOn`. Unit test green. Details: [known_bugs.md](../../known_bugs.md).
+- **BUG-2** — verified; closed out of pending (see [known_bugs.md](../../known_bugs.md)).
+- **BUG-4** — **natural path verified** 2026-11-30 (SM-S928B): sound + TTS on, no Stop tap; `onSpeechCompleted` → auto `ACTION_STOP_TTS` → `handleStopTts` + `onDestroy` both logged `WakeupCheck: Scheduling wakeup check`; `WakeupCheckActivity` after 1-minute delay. Manual Stop path verified earlier same day.
+- **BUG-5** — still open: Toast-on-exception catch not exercised. Reconfirmed 2026-11-30: denied `SEND_SMS` → early return; granted + buddy `000` → `SMS sent` (no throw), no crash. **Options (do not start unless asked):** (1) debug-only force-throw hook in `sendSms`; (2) extract SmsSender + JVM/instrumented test that throws into the catch; (3) drive `sendBuddyConfirmationSuccess` without `SEND_SMS` (no permission check — `SecurityException` → catch) via a controlled opt-in path. Avoid SMS product redesign for a verification-only goal.
 
 ## Lemur figurative digits — Phase 1 pending (2026-11-30)
 
