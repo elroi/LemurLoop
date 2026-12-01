@@ -274,6 +274,12 @@ class SettingsManager @Inject constructor(
         val IS_CLOUD_TTS_ENABLED = booleanPreferencesKey("is_cloud_tts_enabled")
         /** App language override: "system", "en", or "he". */
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        /**
+         * Figurative lemur digits on TimerDigits (and later alarm Layout A).
+         * Default OFF until founder accepts the cemented alphabet.
+         */
+        val IS_FIGURATIVE_LEMUR_DIGITS_ENABLED =
+            booleanPreferencesKey("is_figurative_lemur_digits_enabled")
     }
 
     val locationFlow: Flow<String> = context.dataStore.data.map { preferences ->
@@ -298,6 +304,10 @@ class SettingsManager @Inject constructor(
 
     val isCloudTtsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[IS_CLOUD_TTS_ENABLED] ?: false
+    }
+
+    val isFigurativeLemurDigitsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: false
     }
 
     val preferredAiTierFlow: Flow<String> = context.dataStore.data.map { preferences ->
@@ -366,6 +376,12 @@ class SettingsManager @Inject constructor(
     suspend fun saveIsCloudTtsEnabled(isEnabled: Boolean) {
         context.dataStore.edit { settings ->
             settings[IS_CLOUD_TTS_ENABLED] = isEnabled
+        }
+    }
+
+    suspend fun saveIsFigurativeLemurDigitsEnabled(isEnabled: Boolean) {
+        context.dataStore.edit { settings ->
+            settings[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] = isEnabled
         }
     }
 

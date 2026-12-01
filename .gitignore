@@ -46,6 +46,8 @@ ksp_fail.log
 
 # Python scratch scripts
 *.py
+# Durable figurative-digit regen tool (Phase 2 ImageVector tracing)
+!docs/design/lemur-figurative-digits/tools/trace_selected_to_imagevector.py
 
 # Brainstorm visual-companion sessions (can contain a session key)
 .superpowers/
