@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.elroi.lemurloop.service.AlarmIntentExtras
 import com.elroi.lemurloop.service.AlarmService
+import com.elroi.lemurloop.ui.lemurdigits.AlarmFigurativeClock
+import com.elroi.lemurloop.ui.lemurdigits.AlarmSystemTextClock
+import com.elroi.lemurloop.ui.lemurdigits.rememberFigurativeLemurDigitsEnabled
 import com.elroi.lemurloop.ui.theme.LemurLoopTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.isActive
@@ -865,28 +868,20 @@ fun AlarmFiringScreen(
                 }
             }
 
-            Row(verticalAlignment = Alignment.Bottom) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-                if (is24Hour) {
-                    Text(
-                        text = currentTime.format(DateTimeFormatter.ofPattern("HH:mm:ss")),
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                } else {
-                    Text(
-                        text = currentTime.format(DateTimeFormatter.ofPattern("hh:mm:ss")),
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = currentTime.format(DateTimeFormatter.ofPattern(" a")),
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
+            // Clock is isolated from evasive snooze frame state (posX/posY) above.
+            val clockContext = androidx.compose.ui.platform.LocalContext.current
+            val is24Hour = android.text.format.DateFormat.is24HourFormat(clockContext)
+            val figurativeEnabled = rememberFigurativeLemurDigitsEnabled()
+            if (figurativeEnabled) {
+                AlarmFigurativeClock(
+                    time = currentTime,
+                    is24Hour = is24Hour
+                )
+            } else {
+                AlarmSystemTextClock(
+                    time = currentTime,
+                    is24Hour = is24Hour
+                )
             }
             
             Spacer(modifier = Modifier.height(16.dp))

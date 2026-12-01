@@ -1,10 +1,9 @@
 # Lemur figurative digits — design spec (Phase 1)
 
-**Status:** Phase 1 art **cemented** (founder lock 2026-12-01).  
-**Phase 2 branch / worktree:** `feature/lemur-figurative-digits-phase2` @ `/Users/elroi/Developer/LemurLoop-lemur-digits-phase2`  
+**Status:** Phase 1 art **cemented** (founder lock 2026-12-01). Phase 2 merged (PR #42). Phase 3 in progress: `feature/lemur-figurative-digits-phase3` @ `/Users/elroi/Developer/LemurLoop-lemur-digits-phase3`.  
 **Canonical art:** [`thumbnails/selected/`](thumbnails/selected/) — gallery [`thumbnails/selected/gallery.html`](thumbnails/selected/gallery.html)  
 **Lessons:** [`LESSONS.md`](LESSONS.md)  
-**Do not** wire Compose / `ImageVector` / Settings until Phase 2 starts (human D1 on this set still recommended).
+Settings figurative toggle remains **default OFF** until founder acceptance after device review.
 
 ## Cemented alphabet (2026-12-01)
 
