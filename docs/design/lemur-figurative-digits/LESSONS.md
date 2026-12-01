@@ -26,4 +26,4 @@ Trace from **`selected/*.jpg`**, not from `v1` SVG or unpicked `v2`–`v5` draft
 2. **Width ceiling before “go larger.”** Approximate `HH:mm` row width ≈ `2.7 × heightDp` (four digit advances + half-advance colon). On ~384 dp-wide phones with 32 dp side padding, ~118 sp is the edge before horizontal clip — compute before bumping.
 3. **Fork 2 still parked.** If timer-list / smaller surfaces still feel muddy, the durable fix is a **silhouette redraw** (LCD counters, less face noise) + D1 — not endless size bumps.
 4. **Visual proof ≠ a11y tree.** Figurative `:ss` may look like system Text in a screenshot caption while uiautomator has **no** seconds `TextView` (Icons + parent `contentDescription` only). Trust pixels + node class.
-5. **Settings default stays OFF** until founder acceptance; cold-start `produceState(false)` flash on wake remains a Phase 2 carry-over.
+5. **Settings default stays OFF** until founder acceptance; cold-start `produceState(false)` flash on wake remains a Phase 2 carry-over. **2026-12-01:** founder **held** default OFF after Scope A device re-check (do not flip until a later explicit accept).
