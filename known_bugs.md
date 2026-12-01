@@ -2,41 +2,34 @@
 
 This document tracks bugs identified in the `aNewDawnAlarmClock` project.
 
-## Pending Verification (Fixed in `fix/bug-fixes-2026-03`)
-
-The following bugs have been implemented but are still awaiting manual verification in the UI/Service layer:
+## Verified (device)
 
 ### BUG-2: AlarmActivity Intent Extra Key Typo
 *   **Issue**: The intent extra key for "Evasive Snoozes Before Moving" was misspelled in `AlarmActivity.kt`, causing the setting to be ignored.
 *   **Fix**: Updated to use the consistent `AlarmService.EXTRA_EVASIVE_SNOOZES_BEFORE_MOVING` constant.
 *   **Status**: Verified on device 2026-11-30 (Samsung SM-S928B). With `EXTRA_IS_EVASIVE_SNOOZE=true` and `snoozeCount > evasiveSnoozesBeforeMoving` (threshold 1 → count 2), the Snooze button drifts and uses funny labels (e.g. "Too slow!"); at count == threshold the button stays fixed beside Dismiss. Extras wiring is live.
-*   **Manual test checklist**:
-    1. Create an alarm with **Evasive Snooze** enabled and **Snoozes before moving** set to `1`.
-    2. Trigger the alarm, dismiss the challenge to get to the ringing screen, then tap **Snooze** once (snooze count is now 1, at the threshold).
-    3. Let the alarm re-fire after the snooze duration.
-    4. On this second ring, tap **Snooze** again.
-    5. **Expected**: the Snooze button visibly drifts around the screen on this second tap (evasive behavior engaged), instead of staying put. If it does not move, the setting is still being ignored.
 
 ### BUG-4: Wakeup Check Skipped after Natural TTS Completion
 *   **Issue**: The "Smart Wakeup" safety check only triggered if the user manually stopped the briefing. If the briefing finished naturally, the check was skipped.
-*   **Fix**: Added `scheduleWakeupCheck()` to the `onDestroy()` method of `AlarmService` to ensure it fires regardless of how the briefing ends.
-*   **Status**: Fixed in code (`AlarmService.onDestroy()` calls `scheduleWakeupCheck()` when smart wakeup + briefing were active and TTS wasn't cancelled). Awaiting verification of the 3-minute post-briefing safety check.
-*   **Manual test checklist**:
-    1. Enable **Smart Wakeup** and **Briefing** on an alarm, with a short wakeup-check delay (e.g. 1 minute) for a faster test.
-    2. Trigger the alarm and let the briefing play to completion naturally — do **not** tap Stop/Dismiss on the TTS.
-    3. Wait for the configured wakeup-check delay after the briefing ends.
-    4. **Expected**: the Wake-up Check screen (`WakeupCheckActivity`) appears after the delay, confirming `scheduleWakeupCheck()` fired even though the briefing ended on its own.
-    5. Repeat, but this time tap **Stop** on the TTS partway through, and confirm the check still fires (the `handleStopTts()` path).
+*   **Fix**: `AlarmService.onDestroy()` also calls `scheduleWakeupCheck()` when smart wakeup + briefing were active and `ttsJob` was not cancelled (belt-and-suspenders beside `handleStopTts()`).
+*   **Status**: Verified on device 2026-11-30 (SM-S928B). Alarm with Smart Wakeup + Briefing + TTS + **sound on**, wakeup-check delay 1 minute. Briefing finished naturally (no Stop tap). Log: `TTS finished speaking` → `onSpeechCompleted` → UI auto-sends `ACTION_STOP_TTS` (~2 s) → `handleStopTts` → `WakeupCheck: Scheduling wakeup check` (logged twice: `handleStopTts` + `onDestroy`) → `WakeupCheckActivity` after the delay. On-device TTS spoke (Cloud precompute miss/fallback OK). Manual Stop path was already confirmed earlier the same day.
+
+### Timer keep-screen-on setting ignored (2026-11-30)
+*   **Issue**: Timer list/focus kept the screen on whenever any timer was `Running`, ignoring `TimerSettings.keepScreenOn`.
+*   **Fix**: `keepTimerScreenOn(timers, keepScreenOnSetting)` ANDs the setting (mirrors Stopwatch); `TimerViewModel` observes `TimerSettingsRepository`.
+*   **Status**: Merged in [PR #38](https://github.com/elroi/LemurLoop/pull/38) (`fix/timer-keep-screen-on` → `main`).
+
+## Pending Verification (Fixed in `fix/bug-fixes-2026-03`)
 
 ### BUG-5: AccountabilityManager Toast Threading Crash
 *   **Issue**: `Toast.makeText()` was called from a background IO coroutine when an SMS failed, which causes an Android runtime crash.
 *   **Fix**: Wrapped the Toast call in a `Handler(Looper.getMainLooper()).post` block.
-*   **Status**: Fixed in code (`AccountabilityManager.kt:207-208` posts the `Toast` via `Handler(Looper.getMainLooper())`). Awaiting verification of error handling during SMS failure.
-*   **Manual test checklist**:
+*   **Status**: Fixed in code (`AccountabilityManager.sendSms` catch posts Toast on the main looper). **Toast-on-exception path still unverified on device** (2026-11-30): `SEND_SMS` denied → early return before `sendSms` (no Toast); with permission, `sendTextMessage("000")` does not throw (logs `SMS sent`). No crash / no `CalledFromWrongThreadException` in those runs. Hitting the `catch` needs a sync `SmsManager` throw without product changes — see options in [OPEN-THREADS.md](docs/agents/OPEN-THREADS.md).
+*   **Manual test checklist** (when a sync failure can be forced):
     1. Set up an alarm with a **Buddy** phone number and a short accountability delay.
-    2. Force the SMS send to fail — e.g. revoke the SMS permission, or use an invalid/unreachable phone number, so `sendMissedAlarmMessage()` hits its failure path.
+    2. Force `sendSms`'s `SmsManager` call to **throw** (permission revoke alone is insufficient — it returns before `sendSms`).
     3. Trigger the alarm and let the accountability timer elapse without dismissing.
-    4. **Expected**: a Toast reporting the SMS failure appears (via `R.string.toast_sms_failed`) and the app does **not** crash. Watch Logcat/crash logs (`cacheDir/crash_*.txt`) to confirm no `CalledFromWrongThreadException`.
+    4. **Expected**: Toast `toast_sms_failed` on the main thread; no crash / no `CalledFromWrongThreadException` in logcat or `cache/crash_*.txt`.
 
 ### BUG-8: AlarmService.handleSnooze() Dropped Extras on Snooze
 *   **Issue**: `handleSnooze()` built the re-fire `Intent` for `AlarmReceiver` by hand with a manual `putExtra` chain that silently omitted `EXTRA_BRIEFING_TIMEOUT` (and, before an earlier partial fix, also omitted the Smart Wakeup extras and `EXTRA_BRIEFING_ENABLED`). Any alarm with a non-default "briefing timeout" (how long to wait for reading when TTS is off) reset to the 30s default after every snooze.
@@ -45,11 +38,7 @@ The following bugs have been implemented but are still awaiting manual verificat
 
 ## Open bugs (not fixed)
 
-### Timer keep-screen-on setting ignored (2026-11-30)
-*   **Issue**: Timer settings expose **Keep screen on** (`TimerSettings.keepScreenOn`, DataStore + `TimerSettingsScreen`), but `TimerScreen` / `TimerFocusScreen` called `KeepTimerScreenOn(keepTimerScreenOn(state.timers))`. `keepTimerScreenOn` only checked whether any timer is `Running` — it never read the setting — so toggling Off had no effect on list/focus screens.
-*   **Contrast**: Stopwatch V1 gates correctly via `keepStopwatchScreenOn(phase, keepScreenOnSetting)` (do not copy the Timer bug when touching keep-screen-on elsewhere).
-*   **Status**: Fixed on branch `fix/timer-keep-screen-on` (not merged yet). `keepTimerScreenOn(timers, keepScreenOnSetting)` ANDs the setting; `TimerListUiState.keepScreenOn` / ViewModel observe `TimerSettingsRepository`. Unit test: Off + Running → false.
-*   **Tracked**: [docs/agents/OPEN-THREADS.md](docs/agents/OPEN-THREADS.md) (2026-11-30).
+_None currently tracked as open product bugs. Remaining item under Pending Verification: BUG-5 Toast-on-exception device path._
 
 ## Known Limitations
 
