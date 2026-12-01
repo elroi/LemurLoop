@@ -814,14 +814,14 @@
     <string name="content_desc_add_stopwatch">הוסף סטופר</string>
     <string name="content_desc_stopwatch_settings">הגדרות סטופר</string>
     <string name="settings_figurative_lemur_digits">ספרות למור פיגורטיביות</string>
-    <string name="settings_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בשעון מעורר ובטיימר (ניסיוני; כבוי כברירת מחדל)</string>
+    <string name="settings_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בשעון מעורר ובתצוגות הטיימר (לא בלוח המקשים; ניסיוני; כבוי כברירת מחדל)</string>
     <string name="settings_figurative_digit_size">גודל ספרות פיגורטיביות</string>
     <string name="settings_figurative_digit_size_desc">קומפקטי, ברירת מחדל או גדול כשהספרות הפיגורטיביות פועלות</string>
     <string name="settings_figurative_digit_size_compact">קומפקטי</string>
     <string name="settings_figurative_digit_size_default">ברירת מחדל</string>
     <string name="settings_figurative_digit_size_large">גדול</string>
     <string name="search_figurative_lemur_digits_title">ספרות למור פיגורטיביות</string>
-    <string name="search_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בשעון מעורר ובטיימר</string>
+    <string name="search_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בשעון מעורר ובתצוגות הטיימר</string>
     <string name="search_figurative_digit_size_title">גודל ספרות פיגורטיביות</string>
     <string name="search_figurative_digit_size_desc">קומפקטי, ברירת מחדל או גדול כשמצב הספרות הפיגורטיביות פועל</string>
     <string name="search_timer_settings_title">טיימר</string>
