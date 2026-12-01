@@ -124,8 +124,25 @@ fun LemurLoopNavGraph(
                 stopwatch = {
                     com.elroi.lemurloop.ui.screen.stopwatch.StopwatchScreen(
                         onOpenSettings = { navController.navigate(Screen.StopwatchSettings.route) },
+                        onOpenDetail = { id ->
+                            navController.navigate(Screen.StopwatchDetail.createRoute(id))
+                        },
                     )
                 },
+            )
+        }
+        composable(
+            route = Screen.StopwatchDetail.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("stopwatchId") {
+                    type = androidx.navigation.NavType.LongType
+                }
+            )
+        ) { entry ->
+            com.elroi.lemurloop.ui.screen.stopwatch.StopwatchDetailScreen(
+                stopwatchId = entry.arguments?.getLong("stopwatchId") ?: 0L,
+                navController = navController,
+                onBack = { navController.navigateUp() },
             )
         }
         composable(Screen.StopwatchSettings.route) {

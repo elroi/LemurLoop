@@ -6,7 +6,7 @@
 **Fan-out:** `docs/product/research/multi-stopwatch-plan/` (Stage 2 meta + Stage 1 passes).  
 **Plan:** `~/.cursor/plans/multi_stopwatch_list_65b9e141.plan.md`.
 
-The Stopwatch home tab evolves from one fixed Room row into many stopwatches with optional labels, parallel runs, a shared shade, and (in a later PR) a multi-card list plus thin detail. Timing model, Soft restore, boot clear, and notification id **223** from the V1 spec remain.
+The Stopwatch home tab is many stopwatches with optional labels, parallel runs, a shared shade, a multi-card list, and thin detail. Timing model, Soft restore, boot clear, and notification id **223** from the V1 spec remain.
 
 ## Locked product
 
@@ -61,8 +61,8 @@ StopwatchActionReceiver → id from data URI / extra → controller.*(id)
 
 ## Phased delivery
 
-1. **PR1 (this phase):** design spec, multi-row domain + Room + migration, id-scoped controller + seed/wipe/delete, shade policy + list-aware FGS/Soft + B1 copy + action URIs. Keep existing single-card UI compiling via thin adapters if needed. No list/detail Compose.
-2. **Later:** list + detail UI, strings, ARCHITECTURE updates, device smoke.
+1. **PR1 (merged):** design spec, multi-row domain + Room + migration, id-scoped controller + seed/wipe/delete, shade policy + list-aware FGS/Soft + B1 copy + action URIs.
+2. **PR2 (UI):** list + thin detail (`stopwatch/{stopwatchId}`), strings EN/iw/he, nav, ARCHITECTURE updates; then device smoke.
 
 ## Verification (phase 1)
 

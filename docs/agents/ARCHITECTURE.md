@@ -38,22 +38,23 @@ Not alarm rows; no `AlarmService`. Spec: [docs/superpowers/specs/2026-11-12-time
 
 ## Stopwatch
 
-Single elapsed stopwatch on the Stopwatch home tab (not a list). Spec: [docs/superpowers/specs/2026-11-30-stopwatch-design.md](../superpowers/specs/2026-11-30-stopwatch-design.md).
+Multi-row elapsed stopwatches on the Stopwatch home tab (list + thin detail). Specs: [docs/superpowers/specs/2026-12-01-multi-stopwatch-design.md](../superpowers/specs/2026-12-01-multi-stopwatch-design.md) (gates A1–D1); V1 singleton history in [2026-11-30-stopwatch-design.md](../superpowers/specs/2026-11-30-stopwatch-design.md).
 
-- Domain: `domain/stopwatch` (`StopwatchTransitions`, `StopwatchController` Mutex singleton). Do **not** extend `CountdownTimer`.
-- Persistence: Room `stopwatch_session` singleton row (pk `1`); laps in one `TEXT` column via `StopwatchLapCodec` (no new serialization library). DataStore `stopwatch_settings` (`keepScreenOn` default true).
-- Shade (G1): FGS **only while Running** (`StopwatchSessionService`, type **`specialUse`**, never `dataSync`, notification id **223** / channel `stopwatch_session`); plain ongoing notification while **Paused**; cancel on Idle. Soft restore on next app/tab open (G2 Soft) — no background self-revive.
-- Boot (G3): `BOOT_COMPLETED` → `StopwatchBootClearCoordinator` clears when `BOOT_COUNT` changes (or first handle within ~2 min uptime); same-boot / long-uptime redelivery after force-stop skips clear so Soft restore survives; `TIME_SET` → refresh Running notification `when` only (never clear). Monotonic invalid `runStarted > now` → Idle on read/reconcile.
+- Domain: `domain/stopwatch` (`StopwatchTransitions` preserve `id`+`label`, id-scoped `StopwatchController` Mutex singleton, pure `StopwatchShadePolicy`). Do **not** extend `CountdownTimer`.
+- Persistence: Room `stopwatch_session` multi-row (`id` AUTOINCREMENT, nullable `label`, `ORDER BY id ASC` — no `sortOrder`); laps in one `TEXT` column via `StopwatchLapCodec`. Always ≥1 row: `ensureSeeded` / `deleteAndReseedIfLast` / wipe+boot `replaceAllWithIdleSeed` (Gate **D1**). DataStore `stopwatch_settings` (`keepScreenOn` default true).
+- Shade (shared notification id **223** / channel `stopwatch_session`): FGS if **any** Running (`StopwatchSessionService`, type **`specialUse`**, never `dataSync`, prefer `START_NOT_STICKY`); plain ongoing if only Paused; cancel if all Idle. Actions + live chronometer only when **exactly one** non-idle (target id via data URI `lemurloop://stopwatch/action/{pause|resume|lap|reset}/{id}`). Gate **B1:** ≥2 non-idle → status-only **counts + labels** (no multi elapsed). Soft restore on next app/tab open — no background self-revive.
+- Boot (G3): `BOOT_COMPLETED` → `StopwatchBootClearCoordinator` clears when `BOOT_COUNT` changes (or first handle within ~2 min uptime) via `replaceAllWithIdleSeed` (one idle unnamed); same-boot / long-uptime redelivery after force-stop skips clear so Soft restore survives; `TIME_SET` → refresh Running notification `when` only (never clear). Monotonic invalid `runStarted > now` → Idle on read/reconcile for that row.
 - **Boot action string gotcha:** do **not** use `Intent.ACTION_TIME_SET` — that symbol is unresolved on this SDK. Match timers: `TimerClockEvents.TIME_SET` (`"android.intent.action.TIME_SET"`), which is what `BootReceiver`’s manifest filter already listens for.
-- UI: `HomeDestination.Stopwatch`; `HomeTabRoute` `stopwatch` slot **before** `alarmList`; frame tick only while tab visible and Running; keep-screen-on gated by settings (Timer now ANDs `TimerSettings.keepScreenOn` the same way — merged PR #38). Deep link mirrors Timer (`StopwatchIntents` + MainActivity nonce + MainScreen).
+- UI: `HomeDestination.Stopwatch` list with inline transport controls + Add; Gate **A1** detail route `stopwatch/{stopwatchId}` for rename / full laps / delete (missing id pops to list); deep link / notif content → list tab, not a specific id. Shared frame tick while tab visible and **any** Running; keep-screen-on = setting ∧ any Running. Deep link mirrors Timer (`StopwatchIntents` + MainActivity nonce + MainScreen).
 
-### Device smoke (V1)
+### Device smoke (multi)
 
-1. Start → shade shows Running FGS; Pause → FGS stops, plain ongoing remains; Resume → FGS returns.
-2. Kill app while Running → reopen restores elapsed + shade (Soft).
-3. Reboot → Idle; change device time while Running → session stays, chronometer `when` refreshes.
-4. Deny `POST_NOTIFICATIONS` → in-app still works (degraded shade).
-5. Hebrew locale → digits LTR; keep-screen-on toggle off while Running → screen can sleep.
+1. Two Running → B1 shade (counts+labels, no actions); pause one → single non-idle keeps actions + chronometer if Running.
+2. Kill app while Running → reopen Soft-restores those rows + shade; same-boot `BOOT_COMPLETED` after force-stop must **not** wipe.
+3. Reboot → one idle unnamed seed; change device time while any Running → sessions stay, chronometer `when` refreshes.
+4. Settings wipe → one idle unnamed card (D1).
+5. Deny `POST_NOTIFICATIONS` → in-app still works (degraded shade).
+6. Hebrew locale → digits LTR; keep-screen-on toggle off while any Running → screen can sleep.
 
 **Device smoke lessons** (SM-S928B, 2026-11-30):
 
