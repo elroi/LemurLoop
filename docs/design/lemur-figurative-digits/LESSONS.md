@@ -19,3 +19,11 @@ Durable learnings from Phase 1 art. Canonical assets: [`thumbnails/selected/`](t
 ## Phase 2 reminder
 
 Trace from **`selected/*.jpg`**, not from `v1` SVG or unpicked `v2`–`v5` drafts.
+
+## Phase 3 — ring size & verification (2026-12-01)
+
+1. **Cute faces muddy at Text-clock size.** Cemented white-mask glyphs tinted mono at ~64 sp read as dirty speckles, not theme. **Fork 1 (size only)** rescued the ringing alarm: Layout A locked at **`HH:mm` 118.sp** / **`:ss` 54.sp** (founder-accepted on SM-S928B). Constants live in `AlarmFigurativeClock.kt`.
+2. **Width ceiling before “go larger.”** Approximate `HH:mm` row width ≈ `2.7 × heightDp` (four digit advances + half-advance colon). On ~384 dp-wide phones with 32 dp side padding, ~118 sp is the edge before horizontal clip — compute before bumping.
+3. **Fork 2 still parked.** If timer-list / smaller surfaces still feel muddy, the durable fix is a **silhouette redraw** (LCD counters, less face noise) + D1 — not endless size bumps.
+4. **Visual proof ≠ a11y tree.** Figurative `:ss` may look like system Text in a screenshot caption while uiautomator has **no** seconds `TextView` (Icons + parent `contentDescription` only). Trust pixels + node class.
+5. **Settings default stays OFF** until founder acceptance; cold-start `produceState(false)` flash on wake remains a Phase 2 carry-over.
