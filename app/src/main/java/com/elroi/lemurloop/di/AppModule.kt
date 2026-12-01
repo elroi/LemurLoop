@@ -358,4 +358,16 @@ object AppModule {
     ): com.elroi.lemurloop.data.local.GoogleCloudTtsEngine {
         return com.elroi.lemurloop.data.local.GoogleCloudTtsEngine(app, settingsManager)
     }
+
+    @Provides
+    @Singleton
+    fun provideSmsSender(
+        impl: com.elroi.lemurloop.domain.manager.AndroidSmsSender
+    ): com.elroi.lemurloop.domain.manager.SmsSender = impl
+
+    @Provides
+    @Singleton
+    fun provideMainThreadPoster(
+        impl: com.elroi.lemurloop.domain.manager.HandlerMainThreadPoster
+    ): com.elroi.lemurloop.domain.manager.MainThreadPoster = impl
 }

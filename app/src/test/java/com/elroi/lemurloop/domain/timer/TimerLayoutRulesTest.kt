@@ -20,7 +20,7 @@ class TimerLayoutRulesTest {
     }
 
     @Test
-    fun keepTimerScreenOn_onlyWhileATimerIsRunning() {
+    fun keepTimerScreenOn_requiresSettingAndRunning() {
         val running = CountdownTimer(
             id = 1L,
             label = "",
@@ -32,9 +32,10 @@ class TimerLayoutRulesTest {
         )
         val paused = running.copy(phase = TimerPhase.Paused, endsAtEpochMillis = null, pausedRemainingMillis = 1_000L)
         val ringing = running.copy(phase = TimerPhase.Ringing)
-        assertTrue(keepTimerScreenOn(listOf(running, paused)))
-        assertFalse(keepTimerScreenOn(listOf(paused, ringing)))
-        assertFalse(keepTimerScreenOn(emptyList()))
+        assertTrue(keepTimerScreenOn(listOf(running, paused), keepScreenOnSetting = true))
+        assertFalse(keepTimerScreenOn(listOf(running), keepScreenOnSetting = false))
+        assertFalse(keepTimerScreenOn(listOf(paused, ringing), keepScreenOnSetting = true))
+        assertFalse(keepTimerScreenOn(emptyList(), keepScreenOnSetting = true))
     }
 
     @Test

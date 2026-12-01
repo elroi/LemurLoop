@@ -3,6 +3,7 @@ package com.elroi.lemurloop.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elroi.lemurloop.domain.repository.TimerRepository
+import com.elroi.lemurloop.domain.repository.TimerSettingsRepository
 import com.elroi.lemurloop.domain.scheduler.TimerScheduler
 import com.elroi.lemurloop.domain.timer.CountdownTimer
 import com.elroi.lemurloop.domain.timer.TimerCommandResult
@@ -12,6 +13,7 @@ import com.elroi.lemurloop.domain.timer.TimerRingControls
 import com.elroi.lemurloop.domain.timer.TimerRingStop
 import com.elroi.lemurloop.domain.timer.TimerVoiceCueKind
 import com.elroi.lemurloop.domain.timer.TimerVoiceCueCoordinatorPort
+import com.elroi.lemurloop.domain.timer.keepTimerScreenOn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -26,12 +28,17 @@ data class TimerListUiState(
     val nowEpochMillis: Long = 0L,
     val ready: Boolean = false,
     val limitReached: Boolean = false,
-    val undoVisible: Boolean = false
-)
+    val undoVisible: Boolean = false,
+    val keepScreenOnSetting: Boolean = true
+) {
+    val keepScreenOn: Boolean
+        get() = keepTimerScreenOn(timers, keepScreenOnSetting)
+}
 
 @HiltViewModel
 class TimerViewModel @Inject constructor(
     private val repository: TimerRepository,
+    settingsRepository: TimerSettingsRepository,
     scheduler: TimerScheduler,
     ringStop: TimerRingStop,
     private val voiceCues: TimerVoiceCueCoordinatorPort,
@@ -50,8 +57,12 @@ class TimerViewModel @Inject constructor(
     private val limitReached = MutableStateFlow(false)
     private val undoVisible = MutableStateFlow(false)
 
-    val state = combine(timers, now, ready, limitReached, undoVisible) { items, time, isReady, limited, undo ->
+    private val listState = combine(timers, now, ready, limitReached, undoVisible) { items, time, isReady, limited, undo ->
         TimerListUiState(items, time, isReady, limited, undo)
+    }
+
+    val state = combine(listState, settingsRepository.observe()) { base, settings ->
+        base.copy(keepScreenOnSetting = settings.keepScreenOn)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimerListUiState())
 
     init {
