@@ -1,0 +1,205 @@
+{
+  "protocol": "D1-agent-equivalent",
+  "answers": [
+    {
+      "id": "bdd640fb0667",
+      "file": "bdd640fb0667.png",
+      "answer": "0"
+    },
+    {
+      "id": "23b8c1e93924",
+      "file": "23b8c1e93924.png",
+      "answer": "0"
+    },
+    {
+      "id": "bd9c66b3ad3c",
+      "file": "bd9c66b3ad3c.png",
+      "answer": "0"
+    },
+    {
+      "id": "972a84691641",
+      "file": "972a84691641.png",
+      "answer": "0"
+    },
+    {
+      "id": "17fc695a07a0",
+      "file": "17fc695a07a0.png",
+      "answer": "1"
+    },
+    {
+      "id": "9a1de644815e",
+      "file": "9a1de644815e.png",
+      "answer": "1"
+    },
+    {
+      "id": "b74d0fb132e7",
+      "file": "b74d0fb132e7.png",
+      "answer": "1"
+    },
+    {
+      "id": "6b65a6a48b81",
+      "file": "6b65a6a48b81.png",
+      "answer": "1"
+    },
+    {
+      "id": "4737819096da",
+      "file": "4737819096da.png",
+      "answer": "2"
+    },
+    {
+      "id": "c241330b01a9",
+      "file": "c241330b01a9.png",
+      "answer": "2"
+    },
+    {
+      "id": "6c307511b2b9",
+      "file": "6c307511b2b9.png",
+      "answer": "2"
+    },
+    {
+      "id": "371ecd7b27cd",
+      "file": "371ecd7b27cd.png",
+      "answer": "2"
+    },
+    {
+      "id": "1a2a73ed562b",
+      "file": "1a2a73ed562b.png",
+      "answer": "3"
+    },
+    {
+      "id": "5be6128e18c2",
+      "file": "5be6128e18c2.png",
+      "answer": "3"
+    },
+    {
+      "id": "43b7a3a69a8d",
+      "file": "43b7a3a69a8d.png",
+      "answer": "3"
+    },
+    {
+      "id": "759cde66bacf",
+      "file": "759cde66bacf.png",
+      "answer": "3"
+    },
+    {
+      "id": "ec1b8ca1f91e",
+      "file": "ec1b8ca1f91e.png",
+      "answer": "4"
+    },
+    {
+      "id": "4b0dbb418d52",
+      "file": "4b0dbb418d52.png",
+      "answer": "4"
+    },
+    {
+      "id": "e2acf72f9e57",
+      "file": "e2acf72f9e57.png",
+      "answer": "4"
+    },
+    {
+      "id": "3139d32c93cd",
+      "file": "3139d32c93cd.png",
+      "answer": "4"
+    },
+    {
+      "id": "a9488d990bbb",
+      "file": "a9488d990bbb.png",
+      "answer": "5"
+    },
+    {
+      "id": "fc377a4c4a15",
+      "file": "fc377a4c4a15.png",
+      "answer": "5"
+    },
+    {
+      "id": "ddd1dfb23b98",
+      "file": "ddd1dfb23b98.png",
+      "answer": "5"
+    },
+    {
+      "id": "7412b2934729",
+      "file": "7412b2934729.png",
+      "answer": "5"
+    },
+    {
+      "id": "29a3b2e95d65",
+      "file": "29a3b2e95d65.png",
+      "answer": "6"
+    },
+    {
+      "id": "ab9099a435a2",
+      "file": "ab9099a435a2.png",
+      "answer": "6"
+    },
+    {
+      "id": "aefcfad8efc8",
+      "file": "aefcfad8efc8.png",
+      "answer": "6"
+    },
+    {
+      "id": "a28defe39bf0",
+      "file": "a28defe39bf0.png",
+      "answer": "6"
+    },
+    {
+      "id": "3eabedcbbaa8",
+      "file": "3eabedcbbaa8.png",
+      "answer": "7"
+    },
+    {
+      "id": "451b4cf36123",
+      "file": "451b4cf36123.png",
+      "answer": "7"
+    },
+    {
+      "id": "b02b61c4a3d7",
+      "file": "b02b61c4a3d7.png",
+      "answer": "7"
+    },
+    {
+      "id": "5304317faf42",
+      "file": "5304317faf42.png",
+      "answer": "7"
+    },
+    {
+      "id": "0e51f30dc6a7",
+      "file": "0e51f30dc6a7.png",
+      "answer": "8"
+    },
+    {
+      "id": "ce177b4e0837",
+      "file": "ce177b4e0837.png",
+      "answer": "8"
+    },
+    {
+      "id": "10f1bc81448a",
+      "file": "10f1bc81448a.png",
+      "answer": "8"
+    },
+    {
+      "id": "9132b63ef162",
+      "file": "9132b63ef162.png",
+      "answer": "8"
+    },
+    {
+      "id": "366eb16f508e",
+      "file": "366eb16f508e.png",
+      "answer": "9"
+    },
+    {
+      "id": "e27a984d6548",
+      "file": "e27a984d6548.png",
+      "answer": "9"
+    },
+    {
+      "id": "24933b837577",
+      "file": "24933b837577.png",
+      "answer": "9"
+    },
+    {
+      "id": "beb799193f22",
+      "file": "beb799193f22.png",
+      "answer": "9"
+    }
+  ]
+}

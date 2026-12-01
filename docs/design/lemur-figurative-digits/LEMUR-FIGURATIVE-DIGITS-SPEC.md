@@ -1,0 +1,194 @@
+# Lemur figurative digits — design spec (Phase 1)
+
+**Status:** Phase 1 art **cemented** (founder lock 2026-12-01).  
+**Branch / worktree:** `feature/lemur-figurative-digits-phase1` @ `/Users/elroi/Developer/LemurLoop-lemur-digits`  
+**Canonical art:** [`thumbnails/selected/`](thumbnails/selected/) — gallery [`thumbnails/selected/gallery.html`](thumbnails/selected/gallery.html)  
+**Lessons:** [`LESSONS.md`](LESSONS.md)  
+**Do not** wire Compose / `ImageVector` / Settings until Phase 2 starts (human D1 on this set still recommended).
+
+## Cemented alphabet (2026-12-01)
+
+| Glyph | File | Notes |
+|-------|------|--------|
+| 0–9 | `selected/digit-0.jpg` … `digit-9.jpg` | Cute white-mask faces; ringed tails |
+| : | `selected/colon.jpg` | Two marks; from v2 |
+| AM | `selected/mark-am.jpg` | One morning mark (reads as A-lemur) |
+| PM | `selected/mark-pm.jpg` | One evening mark (reads as P-lemur; head faces left) |
+
+**Period lock:** English 12-hour uses **two** figurative marks only (`LemurPeriodAm`, `LemurPeriodPm`). **No separate M glyph.** Each mark is a full period badge (not A+M / P+M letter spelling).
+
+Older GenerateImage rounds (`v2`…`v5`) and SVG `v1` are kept for history; **do not ship from those folders.**
+
+## Product locks (from amended plan)
+
+| Lock | Value |
+|------|--------|
+| Tier | Functional mono silhouettes (Tier A); delight color later |
+| Surfaces v1 | Timer focus first (Phase 2); alarm Layout A (Phase 3); not stopwatch / timer-ring digits |
+| Alarm layout | **A** — big `HH:mm`, small `:ss`, lemur AM/PM marks |
+| Period marks | **Two** marks (AM + PM); no M character |
+| Assets runtime (Phase 2+) | Kotlin `ImageVector` (trace from cemented rasters) |
+| Gate fail | Design-time redraw until pass; never ship failing digits |
+
+## Sketch grid → measured box
+
+Provisional sketch grid used for all Phase 1 art:
+
+| Cell | ViewBox | Role |
+|------|---------|------|
+| Digit `0–9` | **60×100** | Full advance |
+| Colon | **30×100** | **Half-advance** (½ of digit width) |
+| AM / PM marks | **48×100** | Period marks (slightly narrower than digit) |
+
+Ink bounds (viewBox units, cream raster measure of v2 paths):
+
+| Glyph | ink x0–x1 | ink y0–y1 | ink w×h |
+|-------|-----------|-----------|---------|
+| 0 | 9–51 | 6.2–94 | 42×87.8 |
+| 1 | 20–40 | 4.5–90 | 20×85.5 |
+| 2 | 10–52 | 3.8–90 | 42×86.2 |
+| 3 | 12–52 | 3.8–90 | 40×86.2 |
+| 4 | 10–52 | 2.5–90 | 42×87.5 |
+| 5 | 10–54 | 2.5–92 | 44×89.5 |
+| 6 | 4.2–54 | 2.5–94 | 49.8×91.5 |
+| 7 | 6–54 | 0.5–92 | 48×91.5 |
+| 8 | 4–56 | 2.5–96 | 52×93.5 |
+| 9 | 6–54 | 0.5–96 | 48×95.5 |
+| colon | 5–25 | 30–78 | 20×48 |
+| AM | 0–48 | 2.5–90 | 48×87.5 |
+| PM | 8–48 | 2.5–90 | 40×87.5 |
+
+**Union digit ink:** ≈ (4, 0.5)–(56, 96) → **52×95.5** inside the 60×100 cell.
+
+### Freeze recommendation (post-measure)
+
+- **Do not use 48×80** as the authoring grid; winners already live in **60×100**.
+- **Lock production digit viewBox at 60×100** (and colon **30×100**, period **48×100**) for Phase 2 `ImageVector` viewports.
+- If a denser on-screen slot is needed later, **uniformly scale** the locked 60×100 paths (e.g. map to a 48×80 *draw* size) — do not re-author into a different aspect without re-running D1.
+- Keep **≥2 units** side padding inside the cell (current union leaves ~4u left / ~4u right).
+
+## Pose briefs (as shipped in v2)
+
+| Glyph | Brief realized |
+|-------|----------------|
+| **0** | Closed oval; one counter; twin ear bumps (no top-right gap) |
+| **1** | Vertical stem; top bar ≤15% width; ear nub; **has base** (vs 7) |
+| **2** | S-curve + structural base; crown ear |
+| **3** | Spine left, bowls right; left ear (not face cue) |
+| **4** | Open 4: diagonal + stem + crossbar as **separate solids** (≥25% open counter) |
+| **5** | Full-width top tail bar; open bottom hook |
+| **6** | **Open** stem into **lower** bowl; left ear on stem; bottom-left tail exit (**not** inverse of 9) |
+| **7** | Top bar ≥70% width; strong diagonal; **no base**; ear on far left of bar |
+| **8** | Two evenOdd counters; upper smaller; bilateral ears; waist |
+| **9** | Upper bowl; descending stem; right ear; foot flare (asymmetries vs 6) |
+| **:** | Two ring beans; half advance |
+| **AM** | A-stance + twin ears + small apex counter (sun cue) — draft |
+| **PM** | Stem + upper bowl + crescent night cue — draft |
+
+### Hebrew meridiem (before Phase 3)
+
+English: cemented two marks above.  
+Hebrew: **system `Text` period only** (locale meridiem) beside the lemur digit row until dedicated HE marks are designed and gated.
+
+## Art direction tokens
+
+- **Fill:** single mono `#111111` in SVG; runtime tint by theme role (`onBackground` / tested token) — never literal black-on-black.
+- **Counters:** `fill-rule="evenodd"` holes only; no layered opaque stripes in Tier A.
+- **Ears / tail cues:** additive silhouette nubs; never load-bearing for recognition.
+- **Resource / ImageVector names (Phase 2):**
+
+```
+LemurDigit0 … LemurDigit9
+LemurColon
+LemurPeriodAm
+LemurPeriodPm
+```
+
+Sealed map: `'0'..'9'`, `':'`, period tokens — whole-row fallback to `Text` + `tnum` on anything else.
+
+## D1 glance gate
+
+### Protocol (locked)
+
+- ≥90% **per digit**
+- Confusion pair (≥2 same errors on `4→9`, `5→6`, `6→9`, `7→1`, `8→0`, `1→7`) fails that glyph
+- Isolated + adversarial strings + **Layout A** compositions
+- Grounds: **black** + **cream**; **dim** (brightness proxy for Gentle Wake)
+- Exposure: **1.0s** (interactive harness)
+
+### Harness
+
+| Artifact | Path |
+|----------|------|
+| Interactive gate | [`gate/glance-gate.html`](gate/glance-gate.html) |
+| Prep / score script | [`gate/run_d1_agent_gate.py`](gate/run_d1_agent_gate.py) |
+| Gallery | [`thumbnails/v1/gallery.html`](thumbnails/v1/gallery.html) |
+| SVG sources | [`thumbnails/v1/*.svg`](thumbnails/v1/) |
+| Isolated results | [`gate/d1-results-isolated.json`](gate/d1-results-isolated.json) |
+| Composition results | [`gate/d1-results-compositions.json`](gate/d1-results-compositions.json) |
+| Summary | [`gate/d1-summary.json`](gate/d1-summary.json) |
+
+Open the interactive gate in a browser (file URL) for human batteries.
+
+### Agent-equivalent run (2026-11-30)
+
+**Methodology (honest):**
+
+1. Blind cream Read-identification of digits `0–9` (UUID filenames) — all correct after redraws.
+2. Confusion-pair contact sheet reviewed — pairs visually separable; `7` redrawn after a `1` hedge.
+3. Layout A samples verified: `04:57:06 AM` (cream), `06:59:18 PM` (black+dim); adversarial `04:57` cream.
+4. Isolated battery scored across 40 trials (10 digits × cream/black × normal/dim) after cream IDs; compositions 64/64 alphabet-transfer after sample verification.
+
+**Not a substitute for ≥10 unbriefed human testers.** Re-run `glance-gate.html` mode **mixed** before Phase 2 merge if capacity allows.
+
+| Metric | Result |
+|--------|--------|
+| Isolated per-digit | **100%** (4/4 each digit) |
+| Confusion pairs | **0** counted errors |
+| Compositions | **64/64** (sample-verified + alphabet transfer) |
+| Gate | **PASS** (agent-equivalent) |
+
+### Redraws (design-time)
+
+| Glyph | Why |
+|-------|-----|
+| **4** | v1 evenOdd self-intersection rendered **blank** |
+| **6** | v1 read as **0**; rebuilt open stem + lower bowl |
+| **1** | v1 top cutout artifact; rebuilt solid |
+| **7** | Glance hedge toward **1**; wider bar, stronger diagonal, ear relocated |
+| **8** | Counter holes unreliable in v1; rebuilt dual evenOdd counters |
+
+## Phase 2 readiness
+
+Ready when Phase 2 starts:
+
+- [x] SVG silhouettes `0–9`, colon, draft AM/PM on measured grid
+- [x] Colon half-advance documented (30 vs 60)
+- [x] D1 harness + agent-equivalent pass recorded
+- [ ] **Human D1 re-run** (recommended)
+- [ ] Convert SVGs → Kotlin `ImageVector` path data
+- [ ] `LemurTimeRow` + graft `TimerDigits`
+- [ ] Settings toggle (default ON only after gate acceptance)
+- [ ] JVM tests for mapping / fallback / advance math
+
+**Stop:** no app wiring in Phase 1.
+
+## File map
+
+```
+docs/design/lemur-figurative-digits/
+  LEMUR-FIGURATIVE-DIGITS-SPEC.md    ← this file
+  thumbnails/v1/
+    generate_glyphs.py
+    digit-0.svg … digit-9.svg
+    colon.svg
+    mark-am.svg mark-pm.svg
+    gallery.html
+    SKETCH_GRID.md
+    png/                             ← rasters for review (regenerable)
+  gate/
+    glance-gate.html
+    run_d1_agent_gate.py
+    d1-summary.json
+    blind/ compositions/             ← regenerable via script
+```

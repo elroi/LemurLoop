@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 100" width="48" height="100" fill="none">
+  <title>AM mark</title>
+  <!-- sketch-grid provisional 48×100; path-set v2; not frozen -->
+  <rect width="48" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- rising A-stance + twin ears + small apex counter (sun cue) -->
+    <path fill-rule="evenodd" d="
+      M24 14 L36 14 L48 90 H36 L34 72 H14 L12 90 H0 L24 14 Z
+      M16 58 H32 L26 30 H22 Z
+      M24 22 C24 18 28 18 28 22 C28 26 24 26 24 22 Z"/>
+    <path d="M20 6 C18 2 22 1 25 6 Z"/>
+    <path d="M35 6 C33 2 37 1 40 6 Z"/>
+
+  </g>
+</svg>

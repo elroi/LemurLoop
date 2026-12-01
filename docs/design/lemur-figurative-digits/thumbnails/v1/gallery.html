@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur digit thumbnails v1</title>
+  <style>
+    :root { --cream: #fff8e1; --black: #000; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #222; color: #eee; padding: 20px; }
+    h1 { font-size: 1.1rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .cell { text-align: center; }
+    .cell span { display: block; font-size: 0.75rem; color: #aaa; margin-top: 6px; }
+    .pad { padding: 12px; border-radius: 10px; display: inline-block; }
+    .pad.cream { background: var(--cream); }
+    .pad.black { background: var(--black); }
+    .pad.black img { filter: invert(1); }
+    .pad.dim img { filter: brightness(0.45); }
+    .pad.black.dim img { filter: invert(1) brightness(0.45); }
+    img.digit { height: 96px; width: auto; }
+    img.colon { height: 96px; }
+    img.mark { height: 80px; }
+    .layoutA {
+      display: flex; align-items: flex-end; gap: 2px; justify-content: center;
+      padding: 24px; border-radius: 16px; margin-top: 8px;
+    }
+    .layoutA.black { background: #000; }
+    .layoutA.cream { background: var(--cream); }
+    .layoutA.black img { filter: invert(1); }
+    .layoutA img.big { height: 72px; }
+    .layoutA img.sm { height: 36px; }
+    .layoutA img.period { height: 40px; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <h1>v1 thumbnails — provisional 60×100 sketch grid (colon 30, AM/PM 48)</h1>
+  <p>Cream ground</p>
+  <div class="row" id="cream"></div>
+  <p>Black ground</p>
+  <div class="row" id="black"></div>
+  <p>Dim cream</p>
+  <div class="row" id="dimcream"></div>
+  <p>Layout A samples</p>
+  <div id="layouts"></div>
+  <script>
+    const names = [
+      ...[...Array(10)].map((_, i) => ({ src: `digit-${i}.svg`, cls: "digit", label: String(i) })),
+      { src: "colon.svg", cls: "colon", label: ":" },
+      { src: "mark-am.svg", cls: "mark", label: "AM" },
+      { src: "mark-pm.svg", cls: "mark", label: "PM" }
+    ];
+    function fill(id, padClass) {
+      const root = document.getElementById(id);
+      names.forEach(n => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.innerHTML = `<div class="pad ${padClass}"><img class="${n.cls}" src="${n.src}" alt="${n.label}"></div><span>${n.label}</span>`;
+        root.appendChild(cell);
+      });
+    }
+    fill("cream", "cream");
+    fill("black", "black");
+    fill("dimcream", "cream dim");
+
+    function layoutA(ground, hhmm, ss, period) {
+      const wrap = document.createElement("div");
+      wrap.className = `layoutA ${ground}`;
+      const add = (file, cls) => {
+        const img = document.createElement("img");
+        img.src = file; img.className = cls; img.alt = "";
+        wrap.appendChild(img);
+      };
+      for (const ch of hhmm) {
+        if (ch === ":") add("colon.svg", "big");
+        else add(`digit-${ch}.svg`, "big");
+      }
+      add("colon.svg", "sm");
+      for (const ch of ss) add(`digit-${ch}.svg`, "sm");
+      add(period === "am" ? "mark-am.svg" : "mark-pm.svg", "period");
+      document.getElementById("layouts").appendChild(wrap);
+    }
+    layoutA("black", "07:05", "42", "am");
+    layoutA("cream", "04:57", "06", "pm");
+    layoutA("black", "08:08", "08", "am");
+  </script>
+</body>
+</html>

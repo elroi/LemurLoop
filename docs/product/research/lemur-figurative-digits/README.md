@@ -1,6 +1,6 @@
 # Lemur figurative digits — research round
 
-**Status:** Stage 3 locked; Phase 1 (thumbnails + glance gate) not started.  
+**Status:** Stage 3 locked; Phase 1 art **cemented** in [`docs/design/lemur-figurative-digits/thumbnails/selected/`](../../../design/lemur-figurative-digits/thumbnails/selected/) (AM+PM marks, no M). Spec: [`LEMUR-FIGURATIVE-DIGITS-SPEC.md`](../../../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Lessons: [`LESSONS.md`](../../../design/lemur-figurative-digits/LESSONS.md). Phase 2 (Compose/`ImageVector`) not started.  
 **Plan:** `.cursor/plans/lemur_figurative_digits_f33e0136.plan.md` (Composer; amended post-fan-out).
 
 ## Corpus

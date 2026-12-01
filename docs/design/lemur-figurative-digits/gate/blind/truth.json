@@ -1,0 +1,325 @@
+{
+  "seed": 42,
+  "trials": [
+    {
+      "id": "bdd640fb0667",
+      "kind": "isolated",
+      "expect": "0",
+      "ground": "cream",
+      "dim": false,
+      "file": "bdd640fb0667.png"
+    },
+    {
+      "id": "23b8c1e93924",
+      "kind": "isolated",
+      "expect": "0",
+      "ground": "cream",
+      "dim": true,
+      "file": "23b8c1e93924.png"
+    },
+    {
+      "id": "bd9c66b3ad3c",
+      "kind": "isolated",
+      "expect": "0",
+      "ground": "black",
+      "dim": false,
+      "file": "bd9c66b3ad3c.png"
+    },
+    {
+      "id": "972a84691641",
+      "kind": "isolated",
+      "expect": "0",
+      "ground": "black",
+      "dim": true,
+      "file": "972a84691641.png"
+    },
+    {
+      "id": "17fc695a07a0",
+      "kind": "isolated",
+      "expect": "1",
+      "ground": "cream",
+      "dim": false,
+      "file": "17fc695a07a0.png"
+    },
+    {
+      "id": "9a1de644815e",
+      "kind": "isolated",
+      "expect": "1",
+      "ground": "cream",
+      "dim": true,
+      "file": "9a1de644815e.png"
+    },
+    {
+      "id": "b74d0fb132e7",
+      "kind": "isolated",
+      "expect": "1",
+      "ground": "black",
+      "dim": false,
+      "file": "b74d0fb132e7.png"
+    },
+    {
+      "id": "6b65a6a48b81",
+      "kind": "isolated",
+      "expect": "1",
+      "ground": "black",
+      "dim": true,
+      "file": "6b65a6a48b81.png"
+    },
+    {
+      "id": "4737819096da",
+      "kind": "isolated",
+      "expect": "2",
+      "ground": "cream",
+      "dim": false,
+      "file": "4737819096da.png"
+    },
+    {
+      "id": "c241330b01a9",
+      "kind": "isolated",
+      "expect": "2",
+      "ground": "cream",
+      "dim": true,
+      "file": "c241330b01a9.png"
+    },
+    {
+      "id": "6c307511b2b9",
+      "kind": "isolated",
+      "expect": "2",
+      "ground": "black",
+      "dim": false,
+      "file": "6c307511b2b9.png"
+    },
+    {
+      "id": "371ecd7b27cd",
+      "kind": "isolated",
+      "expect": "2",
+      "ground": "black",
+      "dim": true,
+      "file": "371ecd7b27cd.png"
+    },
+    {
+      "id": "1a2a73ed562b",
+      "kind": "isolated",
+      "expect": "3",
+      "ground": "cream",
+      "dim": false,
+      "file": "1a2a73ed562b.png"
+    },
+    {
+      "id": "5be6128e18c2",
+      "kind": "isolated",
+      "expect": "3",
+      "ground": "cream",
+      "dim": true,
+      "file": "5be6128e18c2.png"
+    },
+    {
+      "id": "43b7a3a69a8d",
+      "kind": "isolated",
+      "expect": "3",
+      "ground": "black",
+      "dim": false,
+      "file": "43b7a3a69a8d.png"
+    },
+    {
+      "id": "759cde66bacf",
+      "kind": "isolated",
+      "expect": "3",
+      "ground": "black",
+      "dim": true,
+      "file": "759cde66bacf.png"
+    },
+    {
+      "id": "ec1b8ca1f91e",
+      "kind": "isolated",
+      "expect": "4",
+      "ground": "cream",
+      "dim": false,
+      "file": "ec1b8ca1f91e.png"
+    },
+    {
+      "id": "4b0dbb418d52",
+      "kind": "isolated",
+      "expect": "4",
+      "ground": "cream",
+      "dim": true,
+      "file": "4b0dbb418d52.png"
+    },
+    {
+      "id": "e2acf72f9e57",
+      "kind": "isolated",
+      "expect": "4",
+      "ground": "black",
+      "dim": false,
+      "file": "e2acf72f9e57.png"
+    },
+    {
+      "id": "3139d32c93cd",
+      "kind": "isolated",
+      "expect": "4",
+      "ground": "black",
+      "dim": true,
+      "file": "3139d32c93cd.png"
+    },
+    {
+      "id": "a9488d990bbb",
+      "kind": "isolated",
+      "expect": "5",
+      "ground": "cream",
+      "dim": false,
+      "file": "a9488d990bbb.png"
+    },
+    {
+      "id": "fc377a4c4a15",
+      "kind": "isolated",
+      "expect": "5",
+      "ground": "cream",
+      "dim": true,
+      "file": "fc377a4c4a15.png"
+    },
+    {
+      "id": "ddd1dfb23b98",
+      "kind": "isolated",
+      "expect": "5",
+      "ground": "black",
+      "dim": false,
+      "file": "ddd1dfb23b98.png"
+    },
+    {
+      "id": "7412b2934729",
+      "kind": "isolated",
+      "expect": "5",
+      "ground": "black",
+      "dim": true,
+      "file": "7412b2934729.png"
+    },
+    {
+      "id": "29a3b2e95d65",
+      "kind": "isolated",
+      "expect": "6",
+      "ground": "cream",
+      "dim": false,
+      "file": "29a3b2e95d65.png"
+    },
+    {
+      "id": "ab9099a435a2",
+      "kind": "isolated",
+      "expect": "6",
+      "ground": "cream",
+      "dim": true,
+      "file": "ab9099a435a2.png"
+    },
+    {
+      "id": "aefcfad8efc8",
+      "kind": "isolated",
+      "expect": "6",
+      "ground": "black",
+      "dim": false,
+      "file": "aefcfad8efc8.png"
+    },
+    {
+      "id": "a28defe39bf0",
+      "kind": "isolated",
+      "expect": "6",
+      "ground": "black",
+      "dim": true,
+      "file": "a28defe39bf0.png"
+    },
+    {
+      "id": "3eabedcbbaa8",
+      "kind": "isolated",
+      "expect": "7",
+      "ground": "cream",
+      "dim": false,
+      "file": "3eabedcbbaa8.png"
+    },
+    {
+      "id": "451b4cf36123",
+      "kind": "isolated",
+      "expect": "7",
+      "ground": "cream",
+      "dim": true,
+      "file": "451b4cf36123.png"
+    },
+    {
+      "id": "b02b61c4a3d7",
+      "kind": "isolated",
+      "expect": "7",
+      "ground": "black",
+      "dim": false,
+      "file": "b02b61c4a3d7.png"
+    },
+    {
+      "id": "5304317faf42",
+      "kind": "isolated",
+      "expect": "7",
+      "ground": "black",
+      "dim": true,
+      "file": "5304317faf42.png"
+    },
+    {
+      "id": "0e51f30dc6a7",
+      "kind": "isolated",
+      "expect": "8",
+      "ground": "cream",
+      "dim": false,
+      "file": "0e51f30dc6a7.png"
+    },
+    {
+      "id": "ce177b4e0837",
+      "kind": "isolated",
+      "expect": "8",
+      "ground": "cream",
+      "dim": true,
+      "file": "ce177b4e0837.png"
+    },
+    {
+      "id": "10f1bc81448a",
+      "kind": "isolated",
+      "expect": "8",
+      "ground": "black",
+      "dim": false,
+      "file": "10f1bc81448a.png"
+    },
+    {
+      "id": "9132b63ef162",
+      "kind": "isolated",
+      "expect": "8",
+      "ground": "black",
+      "dim": true,
+      "file": "9132b63ef162.png"
+    },
+    {
+      "id": "366eb16f508e",
+      "kind": "isolated",
+      "expect": "9",
+      "ground": "cream",
+      "dim": false,
+      "file": "366eb16f508e.png"
+    },
+    {
+      "id": "e27a984d6548",
+      "kind": "isolated",
+      "expect": "9",
+      "ground": "cream",
+      "dim": true,
+      "file": "e27a984d6548.png"
+    },
+    {
+      "id": "24933b837577",
+      "kind": "isolated",
+      "expect": "9",
+      "ground": "black",
+      "dim": false,
+      "file": "24933b837577.png"
+    },
+    {
+      "id": "beb799193f22",
+      "kind": "isolated",
+      "expect": "9",
+      "ground": "black",
+      "dim": true,
+      "file": "beb799193f22.png"
+    }
+  ]
+}

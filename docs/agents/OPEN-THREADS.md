@@ -25,6 +25,6 @@ BUG-2, BUG-4 and BUG-5 in [known_bugs.md](../../known_bugs.md) are fixed in code
 
 `TimerSettings.keepScreenOn` persists and the settings toggle works, but Timer list/focus screens ignore it (`keepTimerScreenOn` is phase-only). Stopwatch V1 already gates correctly. Details and fix sketch: [known_bugs.md](../../known_bugs.md) “Timer keep-screen-on setting ignored”. Not started; separate from Stopwatch device smoke.
 
-## Lemur figurative digits — Phase 1 pending (2026-11-30)
+## Lemur figurative digits — art cemented; Phase 2 not started (2026-12-01)
 
-Fan-out + Stage 3 locks done; **Phase 1 (pose thumbnails + glance gate) not started** — prefer a **new chat**. Plan: `.cursor/plans/lemur_figurative_digits_f33e0136.plan.md`. Research index + gotchas: [docs/product/research/lemur-figurative-digits/README.md](../product/research/lemur-figurative-digits/README.md). Do not wire Compose/`AlarmActivity` until D1 gate passes. Remove this entry when Phase 1 is done or abandoned.
+Canonical rasters: [docs/design/lemur-figurative-digits/thumbnails/selected/](../design/lemur-figurative-digits/thumbnails/selected/) (`LOCKED.md`). Spec: [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Period = **two** marks (AM + PM), no M. Worktree `LemurLoop-lemur-digits` / `feature/lemur-figurative-digits-phase1`. Phase 2 = trace to `ImageVector` + `TimerDigits`. Ask before commit/PR.

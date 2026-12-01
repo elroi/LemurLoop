@@ -1,0 +1,21 @@
+# Lemur figurative digits — lessons (2026-12-01)
+
+Durable learnings from Phase 1 art. Canonical assets: [`thumbnails/selected/`](thumbnails/selected/) (`LOCKED.md`). Spec: [`LEMUR-FIGURATIVE-DIGITS-SPEC.md`](LEMUR-FIGURATIVE-DIGITS-SPEC.md).
+
+## Art pipeline
+
+1. **Character-first ≠ code-first SVG.** Geometric “digit + ear nubs” can look legible as numerals and still fail “reads as a lemur.” For mascot figurative glyphs: **GenerateImage → founder iterate → cement `selected/` → later trace to `ImageVector`.** Do not ship the early SVG path experiments (`thumbnails/v1`) as the product alphabet.
+2. **Cement with a folder.** Multiple `v2`…`v5` rounds are fine for exploration; the ship source of truth is **`thumbnails/selected/`** + `LOCKED.md` + gallery — not chat history.
+3. **Lock a face grammar early.** Once a cute white-mask face wins, every new glyph must use that face as a reference. Otherwise you get two face families (e.g. 5/6/9 drifted).
+4. **Put anatomy in the prompt as hard rules.** One tail (not both sides), tip direction (root vs tip), “not a 3,” “tail up not down,” open counter size. Models ignore soft wishes; reference a winner JPG.
+5. **Period marks = two badges.** English 12-hour uses **AM** and **PM** figurative marks only — **no separate M.** Matches the app’s one period slot and Layout A width. Hebrew period stays system `Text` until dedicated marks exist.
+6. **Split sessions.** Art exploration/cement in one chat; commit/PR and Phase 2 (`ImageVector` / `TimerDigits`) in a fresh chat when context is full.
+
+## What failed earlier
+
+- Agent-only “D1” on geometric SVG did not prove product art — founder “looks like a lemur?” overturned it.
+- GenerateImage without winner references drifts (faces, tails, A≈4, colon≈8).
+
+## Phase 2 reminder
+
+Trace from **`selected/*.jpg`**, not from `v1` SVG or unpicked `v2`–`v5` drafts.

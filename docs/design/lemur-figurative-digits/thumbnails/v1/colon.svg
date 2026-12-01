@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 100" width="30" height="100" fill="none">
+  <title>colon</title>
+  <!-- sketch-grid provisional 30×100; path-set v2; not frozen -->
+  <rect width="30" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <path d="
+      M15 30
+      C21 30 25 34 25 40
+      C25 46 21 50 15 50
+      C9 50 5 46 5 40
+      C5 34 9 30 15 30 Z"/>
+    <path d="
+      M15 58
+      C21 58 25 62 25 68
+      C25 74 21 78 15 78
+      C9 78 5 74 5 68
+      C5 62 9 58 15 58 Z"/>
+
+  </g>
+</svg>

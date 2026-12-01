@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 6</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- OPEN 6: thick left/top stem into lower bowl (~55%); NOT a closed oval; ≠ inverse of 9 -->
+    <path fill-rule="evenodd" d="
+      M38 10
+      H22
+      V34
+      C12 40 6 50 6 64
+      C6 82 16 94 30 94
+      C46 94 54 80 54 64
+      C54 50 46 40 34 36
+      V26
+      H38 Z
+      M30 48
+      C22 48 18 56 18 64
+      C18 74 22 82 30 82
+      C38 82 42 74 42 64
+      C42 56 38 48 30 48 Z"/>
+    <!-- left ear on stem top (asymmetry vs 9's right ear) -->
+    <path d="M18 6 C16 2 20 1 23 6 Z"/>
+    <!-- open tail exit bottom-left of bowl -->
+    <path d="M6 78 C2 84 6 92 14 90 L10 80 Z"/>
+
+  </g>
+</svg>

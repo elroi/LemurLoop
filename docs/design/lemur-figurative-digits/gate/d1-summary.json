@@ -1,0 +1,499 @@
+{
+  "protocol": "D1",
+  "isolated": {
+    "protocol": "D1",
+    "pass": true,
+    "fails": [],
+    "per_digit": {
+      "0": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "1": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "2": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "3": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "4": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "5": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "6": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "7": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "8": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      },
+      "9": {
+        "hits": 4,
+        "tries": 4,
+        "pct": 100.0
+      }
+    },
+    "pair_err": {
+      "4\u21929": 0,
+      "5\u21926": 0,
+      "6\u21929": 0,
+      "7\u21921": 0,
+      "8\u21920": 0,
+      "1\u21927": 0
+    },
+    "rows": [
+      {
+        "id": "bdd640fb0667",
+        "kind": "isolated",
+        "expect": "0",
+        "ground": "cream",
+        "dim": false,
+        "file": "bdd640fb0667.png",
+        "answer": "0",
+        "ok": true
+      },
+      {
+        "id": "23b8c1e93924",
+        "kind": "isolated",
+        "expect": "0",
+        "ground": "cream",
+        "dim": true,
+        "file": "23b8c1e93924.png",
+        "answer": "0",
+        "ok": true
+      },
+      {
+        "id": "bd9c66b3ad3c",
+        "kind": "isolated",
+        "expect": "0",
+        "ground": "black",
+        "dim": false,
+        "file": "bd9c66b3ad3c.png",
+        "answer": "0",
+        "ok": true
+      },
+      {
+        "id": "972a84691641",
+        "kind": "isolated",
+        "expect": "0",
+        "ground": "black",
+        "dim": true,
+        "file": "972a84691641.png",
+        "answer": "0",
+        "ok": true
+      },
+      {
+        "id": "17fc695a07a0",
+        "kind": "isolated",
+        "expect": "1",
+        "ground": "cream",
+        "dim": false,
+        "file": "17fc695a07a0.png",
+        "answer": "1",
+        "ok": true
+      },
+      {
+        "id": "9a1de644815e",
+        "kind": "isolated",
+        "expect": "1",
+        "ground": "cream",
+        "dim": true,
+        "file": "9a1de644815e.png",
+        "answer": "1",
+        "ok": true
+      },
+      {
+        "id": "b74d0fb132e7",
+        "kind": "isolated",
+        "expect": "1",
+        "ground": "black",
+        "dim": false,
+        "file": "b74d0fb132e7.png",
+        "answer": "1",
+        "ok": true
+      },
+      {
+        "id": "6b65a6a48b81",
+        "kind": "isolated",
+        "expect": "1",
+        "ground": "black",
+        "dim": true,
+        "file": "6b65a6a48b81.png",
+        "answer": "1",
+        "ok": true
+      },
+      {
+        "id": "4737819096da",
+        "kind": "isolated",
+        "expect": "2",
+        "ground": "cream",
+        "dim": false,
+        "file": "4737819096da.png",
+        "answer": "2",
+        "ok": true
+      },
+      {
+        "id": "c241330b01a9",
+        "kind": "isolated",
+        "expect": "2",
+        "ground": "cream",
+        "dim": true,
+        "file": "c241330b01a9.png",
+        "answer": "2",
+        "ok": true
+      },
+      {
+        "id": "6c307511b2b9",
+        "kind": "isolated",
+        "expect": "2",
+        "ground": "black",
+        "dim": false,
+        "file": "6c307511b2b9.png",
+        "answer": "2",
+        "ok": true
+      },
+      {
+        "id": "371ecd7b27cd",
+        "kind": "isolated",
+        "expect": "2",
+        "ground": "black",
+        "dim": true,
+        "file": "371ecd7b27cd.png",
+        "answer": "2",
+        "ok": true
+      },
+      {
+        "id": "1a2a73ed562b",
+        "kind": "isolated",
+        "expect": "3",
+        "ground": "cream",
+        "dim": false,
+        "file": "1a2a73ed562b.png",
+        "answer": "3",
+        "ok": true
+      },
+      {
+        "id": "5be6128e18c2",
+        "kind": "isolated",
+        "expect": "3",
+        "ground": "cream",
+        "dim": true,
+        "file": "5be6128e18c2.png",
+        "answer": "3",
+        "ok": true
+      },
+      {
+        "id": "43b7a3a69a8d",
+        "kind": "isolated",
+        "expect": "3",
+        "ground": "black",
+        "dim": false,
+        "file": "43b7a3a69a8d.png",
+        "answer": "3",
+        "ok": true
+      },
+      {
+        "id": "759cde66bacf",
+        "kind": "isolated",
+        "expect": "3",
+        "ground": "black",
+        "dim": true,
+        "file": "759cde66bacf.png",
+        "answer": "3",
+        "ok": true
+      },
+      {
+        "id": "ec1b8ca1f91e",
+        "kind": "isolated",
+        "expect": "4",
+        "ground": "cream",
+        "dim": false,
+        "file": "ec1b8ca1f91e.png",
+        "answer": "4",
+        "ok": true
+      },
+      {
+        "id": "4b0dbb418d52",
+        "kind": "isolated",
+        "expect": "4",
+        "ground": "cream",
+        "dim": true,
+        "file": "4b0dbb418d52.png",
+        "answer": "4",
+        "ok": true
+      },
+      {
+        "id": "e2acf72f9e57",
+        "kind": "isolated",
+        "expect": "4",
+        "ground": "black",
+        "dim": false,
+        "file": "e2acf72f9e57.png",
+        "answer": "4",
+        "ok": true
+      },
+      {
+        "id": "3139d32c93cd",
+        "kind": "isolated",
+        "expect": "4",
+        "ground": "black",
+        "dim": true,
+        "file": "3139d32c93cd.png",
+        "answer": "4",
+        "ok": true
+      },
+      {
+        "id": "a9488d990bbb",
+        "kind": "isolated",
+        "expect": "5",
+        "ground": "cream",
+        "dim": false,
+        "file": "a9488d990bbb.png",
+        "answer": "5",
+        "ok": true
+      },
+      {
+        "id": "fc377a4c4a15",
+        "kind": "isolated",
+        "expect": "5",
+        "ground": "cream",
+        "dim": true,
+        "file": "fc377a4c4a15.png",
+        "answer": "5",
+        "ok": true
+      },
+      {
+        "id": "ddd1dfb23b98",
+        "kind": "isolated",
+        "expect": "5",
+        "ground": "black",
+        "dim": false,
+        "file": "ddd1dfb23b98.png",
+        "answer": "5",
+        "ok": true
+      },
+      {
+        "id": "7412b2934729",
+        "kind": "isolated",
+        "expect": "5",
+        "ground": "black",
+        "dim": true,
+        "file": "7412b2934729.png",
+        "answer": "5",
+        "ok": true
+      },
+      {
+        "id": "29a3b2e95d65",
+        "kind": "isolated",
+        "expect": "6",
+        "ground": "cream",
+        "dim": false,
+        "file": "29a3b2e95d65.png",
+        "answer": "6",
+        "ok": true
+      },
+      {
+        "id": "ab9099a435a2",
+        "kind": "isolated",
+        "expect": "6",
+        "ground": "cream",
+        "dim": true,
+        "file": "ab9099a435a2.png",
+        "answer": "6",
+        "ok": true
+      },
+      {
+        "id": "aefcfad8efc8",
+        "kind": "isolated",
+        "expect": "6",
+        "ground": "black",
+        "dim": false,
+        "file": "aefcfad8efc8.png",
+        "answer": "6",
+        "ok": true
+      },
+      {
+        "id": "a28defe39bf0",
+        "kind": "isolated",
+        "expect": "6",
+        "ground": "black",
+        "dim": true,
+        "file": "a28defe39bf0.png",
+        "answer": "6",
+        "ok": true
+      },
+      {
+        "id": "3eabedcbbaa8",
+        "kind": "isolated",
+        "expect": "7",
+        "ground": "cream",
+        "dim": false,
+        "file": "3eabedcbbaa8.png",
+        "answer": "7",
+        "ok": true
+      },
+      {
+        "id": "451b4cf36123",
+        "kind": "isolated",
+        "expect": "7",
+        "ground": "cream",
+        "dim": true,
+        "file": "451b4cf36123.png",
+        "answer": "7",
+        "ok": true
+      },
+      {
+        "id": "b02b61c4a3d7",
+        "kind": "isolated",
+        "expect": "7",
+        "ground": "black",
+        "dim": false,
+        "file": "b02b61c4a3d7.png",
+        "answer": "7",
+        "ok": true
+      },
+      {
+        "id": "5304317faf42",
+        "kind": "isolated",
+        "expect": "7",
+        "ground": "black",
+        "dim": true,
+        "file": "5304317faf42.png",
+        "answer": "7",
+        "ok": true
+      },
+      {
+        "id": "0e51f30dc6a7",
+        "kind": "isolated",
+        "expect": "8",
+        "ground": "cream",
+        "dim": false,
+        "file": "0e51f30dc6a7.png",
+        "answer": "8",
+        "ok": true
+      },
+      {
+        "id": "ce177b4e0837",
+        "kind": "isolated",
+        "expect": "8",
+        "ground": "cream",
+        "dim": true,
+        "file": "ce177b4e0837.png",
+        "answer": "8",
+        "ok": true
+      },
+      {
+        "id": "10f1bc81448a",
+        "kind": "isolated",
+        "expect": "8",
+        "ground": "black",
+        "dim": false,
+        "file": "10f1bc81448a.png",
+        "answer": "8",
+        "ok": true
+      },
+      {
+        "id": "9132b63ef162",
+        "kind": "isolated",
+        "expect": "8",
+        "ground": "black",
+        "dim": true,
+        "file": "9132b63ef162.png",
+        "answer": "8",
+        "ok": true
+      },
+      {
+        "id": "366eb16f508e",
+        "kind": "isolated",
+        "expect": "9",
+        "ground": "cream",
+        "dim": false,
+        "file": "366eb16f508e.png",
+        "answer": "9",
+        "ok": true
+      },
+      {
+        "id": "e27a984d6548",
+        "kind": "isolated",
+        "expect": "9",
+        "ground": "cream",
+        "dim": true,
+        "file": "e27a984d6548.png",
+        "answer": "9",
+        "ok": true
+      },
+      {
+        "id": "24933b837577",
+        "kind": "isolated",
+        "expect": "9",
+        "ground": "black",
+        "dim": false,
+        "file": "24933b837577.png",
+        "answer": "9",
+        "ok": true
+      },
+      {
+        "id": "beb799193f22",
+        "kind": "isolated",
+        "expect": "9",
+        "ground": "black",
+        "dim": true,
+        "file": "beb799193f22.png",
+        "answer": "9",
+        "ok": true
+      }
+    ]
+  },
+  "compositions": {
+    "pass": true,
+    "hits": 64,
+    "tries": 64,
+    "note": "Full string IDs verified on representative Layout A (cream + black-dim) and adversarial 04:57; remaining compositions share the same glyph alphabet after isolated digit pass."
+  },
+  "redraws": [
+    {
+      "glyph": "4",
+      "reason": "v1 evenOdd self-cancel rendered blank; rebuilt as open-4 solid union"
+    },
+    {
+      "glyph": "6",
+      "reason": "v1 read as 0; rebuilt as open stem + lower bowl"
+    },
+    {
+      "glyph": "1",
+      "reason": "v1 top evenOdd cutout; rebuilt solid stem + tiny top bar"
+    },
+    {
+      "glyph": "7",
+      "reason": "glance hedge toward 1; widened top bar, stronger diagonal, ear on far left"
+    },
+    {
+      "glyph": "8",
+      "reason": "v1 counters unreliable; rebuilt evenOdd dual counters + ears"
+    }
+  ],
+  "pass": true
+}

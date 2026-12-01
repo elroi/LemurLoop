@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur digits v2 — GenerateImage</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #1a1a1a; color: #eee; padding: 20px; }
+    h1 { font-size: 1.15rem; margin: 0 0 8px; }
+    .lead { color: #aaa; max-width: 40rem; margin: 0 0 20px; line-height: 1.4; font-size: 0.9rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cell { text-align: center; width: 120px; }
+    .cell img { width: 120px; height: auto; border-radius: 10px; background: #fff8e1; display: block; }
+    .cell span { display: block; margin-top: 6px; font-size: 0.8rem; color: #bbb; }
+    .layout {
+      margin-top: 28px; padding: 24px; background: #000; border-radius: 16px; max-width: 420px;
+      display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap;
+    }
+    .layout img.big { height: 72px; width: auto; }
+    .layout img.sm { height: 36px; width: auto; }
+    .layout img.period { height: 40px; width: auto; margin-left: 8px; }
+    .layout.cream { background: #fff8e1; }
+  </style>
+</head>
+<body>
+  <h1>v2 — GenerateImage ring-tailed lemur digits</h1>
+  <p class="lead">
+    Cursor image generation (not SVG path code). Open this file in a browser.
+    Path: <code>docs/design/lemur-figurative-digits/thumbnails/v2/gallery.html</code>
+  </p>
+  <div class="row" id="digits"></div>
+  <h2 style="font-size:1rem;margin:24px 0 8px">Layout A sample (black)</h2>
+  <div class="layout" id="layoutA"></div>
+  <script>
+    const items = [
+      ...[...Array(10)].map((_, i) => ({ src: `digit-${i}.jpg`, label: String(i) })),
+      { src: "colon.jpg", label: ":" },
+      { src: "mark-am.jpg", label: "AM" },
+      { src: "mark-pm.jpg", label: "PM" }
+    ];
+    const row = document.getElementById("digits");
+    items.forEach(({ src, label }) => {
+      const d = document.createElement("div");
+      d.className = "cell";
+      d.innerHTML = `<img src="${src}" alt="${label}" /><span>${label}</span>`;
+      row.appendChild(d);
+    });
+    const L = document.getElementById("layoutA");
+    const add = (src, cls) => {
+      const img = document.createElement("img");
+      img.src = src; img.className = cls; img.alt = "";
+      L.appendChild(img);
+    };
+    // 07:05 :42 AM
+    ["digit-0","digit-7","colon","digit-0","digit-5"].forEach((n, i) => add(n + ".jpg", n === "colon" ? "big" : "big"));
+    add("colon.jpg", "sm");
+    add("digit-4.jpg", "sm");
+    add("digit-2.jpg", "sm");
+    add("mark-am.jpg", "period");
+  </script>
+</body>
+</html>

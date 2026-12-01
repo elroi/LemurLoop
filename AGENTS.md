@@ -44,7 +44,7 @@ Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all o
 - **Voice challenge** ("answer out loud") — shared `VoiceChallengeUi.kt` loop, ring ducking, and the `voice_challenge_*` vs `briefing_utterance` self-dismiss gotcha.
 - **Database** — Room `AppDatabase` (version 29); bump + add migration + register all three; the colliding-migration-number lesson.
 - **Timers**, **Stopwatch**, **Briefing**, **Lemur chat**, **Buddy accountability**, and **Feature status** (sleep tracking is not implemented; BUG-2/4/5 await device verification). Stopwatch Soft restore must survive same-boot `BOOT_COMPLETED` redelivery after force-stop — see [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md) Stopwatch (G3 + Device smoke lessons).
-- **Figurative lemur digits** (planned): design-gate before app wiring; locks and verified clock-surface gotchas live in [docs/product/research/lemur-figurative-digits/README.md](docs/product/research/lemur-figurative-digits/README.md) — do not invent stopwatch/timer-ring as existing digit consumers.
+- **Figurative lemur digits:** Phase 1 art **cemented** in [docs/design/lemur-figurative-digits/thumbnails/selected/](docs/design/lemur-figurative-digits/thumbnails/selected/) (`LOCKED.md`). Period = **AM + PM marks only** (no M). Lessons (GenerateImage → cement → ImageVector; face grammar; one-tail prompts): [docs/design/lemur-figurative-digits/LESSONS.md](docs/design/lemur-figurative-digits/LESSONS.md). Research locks: [docs/product/research/lemur-figurative-digits/README.md](docs/product/research/lemur-figurative-digits/README.md). Do not invent stopwatch/timer-ring as digit consumers; do not ship `thumbnails/v1` SVG or unpicked `v2`–`v5` drafts.
 
 ## UI conventions
 
