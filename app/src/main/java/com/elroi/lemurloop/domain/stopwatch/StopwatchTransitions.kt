@@ -26,7 +26,7 @@ object StopwatchTransitions {
     fun play(session: StopwatchSession, nowElapsedRealtime: Long): StopwatchEdit {
         return when (session.phase) {
             StopwatchPhase.Idle -> StopwatchEdit.Applied(
-                StopwatchSession(
+                session.copy(
                     phase = StopwatchPhase.Running,
                     accumulatedMillis = 0L,
                     runStartedElapsedRealtime = nowElapsedRealtime,
@@ -77,10 +77,10 @@ object StopwatchTransitions {
 
     fun reset(session: StopwatchSession): StopwatchEdit {
         if (session.phase != StopwatchPhase.Paused) return StopwatchEdit.Refused
-        return StopwatchEdit.Applied(StopwatchSession.idle())
+        return StopwatchEdit.Applied(StopwatchSession.idle(id = session.id, label = session.label))
     }
 
     fun forceClear(session: StopwatchSession): StopwatchSession {
-        return StopwatchSession.idle()
+        return StopwatchSession.idle(id = session.id, label = session.label)
     }
 }

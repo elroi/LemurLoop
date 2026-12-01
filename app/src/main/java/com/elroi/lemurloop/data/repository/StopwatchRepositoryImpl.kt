@@ -11,19 +11,36 @@ class StopwatchRepositoryImpl(
     private val dao: StopwatchSessionDao
 ) : StopwatchRepository {
 
-    override fun observe(): Flow<StopwatchSession> {
-        return dao.observe().map { entity -> entity?.toDomain() ?: StopwatchSession.idle() }
+    override fun observeAll(): Flow<List<StopwatchSession>> {
+        return dao.observeAll().map { entities -> entities.map { it.toDomain() } }
     }
 
-    override suspend fun get(): StopwatchSession {
-        return dao.get()?.toDomain() ?: StopwatchSession.idle()
+    override suspend fun getAll(): List<StopwatchSession> {
+        return dao.getAll().map { it.toDomain() }
+    }
+
+    override suspend fun get(id: Long): StopwatchSession? {
+        return dao.get(id)?.toDomain()
+    }
+
+    override suspend fun insert(session: StopwatchSession): Long {
+        return dao.insert(StopwatchSessionEntity.fromDomain(session.copy(id = 0L)))
     }
 
     override suspend fun upsert(session: StopwatchSession) {
+        require(session.id > 0L) { "upsert requires a persisted id" }
         dao.upsert(StopwatchSessionEntity.fromDomain(session))
     }
 
-    override suspend fun clear() {
-        dao.clear()
+    override suspend fun ensureSeeded() {
+        dao.ensureSeeded()
+    }
+
+    override suspend fun deleteAndReseedIfLast(id: Long) {
+        dao.deleteAndReseedIfLast(id)
+    }
+
+    override suspend fun replaceAllWithIdleSeed() {
+        dao.replaceAllWithIdleSeed()
     }
 }

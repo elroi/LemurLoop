@@ -11,16 +11,17 @@ import androidx.core.app.ServiceCompat
 import com.elroi.lemurloop.data.stopwatch.StopwatchNotificationHelper
 import com.elroi.lemurloop.domain.repository.StopwatchRepository
 import com.elroi.lemurloop.domain.stopwatch.StopwatchNotification
-import com.elroi.lemurloop.domain.stopwatch.StopwatchPhase
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadeKind
+import com.elroi.lemurloop.domain.stopwatch.StopwatchShadePolicy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 
 /**
- * Foreground service **only while Running**.
+ * Foreground service while **any** stopwatch is Running (list-aware).
  *
  * FGS type is [ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE] (never `dataSync`).
- * Play Console must declare the special-use subtype matching the manifest property.
+ * Soft restore: [START_NOT_STICKY] — no background self-revive after process death.
  */
 @AndroidEntryPoint
 class StopwatchSessionService : Service() {
@@ -30,14 +31,15 @@ class StopwatchSessionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val session = runBlocking { repository.get() }
-        if (session.phase != StopwatchPhase.Running) {
+        val sessions = runBlocking { repository.getAll() }
+        val decision = StopwatchShadePolicy.evaluate(sessions)
+        if (decision.kind != StopwatchShadeKind.Foreground) {
             stopSelf()
             return START_NOT_STICKY
         }
         val notification = StopwatchNotificationHelper.build(
             this,
-            session,
+            sessions,
             SystemClock.elapsedRealtime()
         )
         // startForeground before any further work (G1 / Android FGS contract).
@@ -57,7 +59,7 @@ class StopwatchSessionService : Service() {
         } else {
             startForeground(StopwatchNotification.ID, notification)
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     companion object {

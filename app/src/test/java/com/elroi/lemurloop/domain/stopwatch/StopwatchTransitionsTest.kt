@@ -31,6 +31,62 @@ class StopwatchTransitionsTest {
     }
 
     @Test
+    fun play_fromIdle_preservesIdAndLabel() {
+        val idle = StopwatchSession.idle(id = 7L, label = "Cooking")
+        val applied = StopwatchTransitions.play(idle, nowElapsedRealtime = 100L) as StopwatchEdit.Applied
+        assertEquals(7L, applied.session.id)
+        assertEquals("Cooking", applied.session.label)
+    }
+
+    @Test
+    fun pause_lap_resume_preserveIdAndLabel() {
+        val running = running(id = 3L, label = "Work", accumulated = 0L, runStarted = 1_000L)
+        val paused = (StopwatchTransitions.pause(running, 2_000L) as StopwatchEdit.Applied).session
+        assertEquals(3L, paused.id)
+        assertEquals("Work", paused.label)
+
+        val resumed = (StopwatchTransitions.play(paused, 3_000L) as StopwatchEdit.Applied).session
+        assertEquals(3L, resumed.id)
+        assertEquals("Work", resumed.label)
+
+        val lapped = (StopwatchTransitions.lap(resumed, 3_500L) as StopwatchEdit.Applied).session
+        assertEquals(3L, lapped.id)
+        assertEquals("Work", lapped.label)
+    }
+
+    @Test
+    fun reset_and_forceClear_preserveIdAndLabel_clearTimingOnly() {
+        val paused = paused(
+            id = 9L,
+            label = "Bake",
+            accumulated = 500L,
+            laps = listOf(StopwatchLap(1, 500L, 500L))
+        )
+        val reset = (StopwatchTransitions.reset(paused) as StopwatchEdit.Applied).session
+        assertEquals(9L, reset.id)
+        assertEquals("Bake", reset.label)
+        assertEquals(StopwatchPhase.Idle, reset.phase)
+        assertEquals(0L, reset.accumulatedMillis)
+        assertTrue(reset.laps.isEmpty())
+
+        val cleared = StopwatchTransitions.forceClear(
+            running(id = 9L, label = "Bake", accumulated = 10L, runStarted = 1L)
+        )
+        assertEquals(9L, cleared.id)
+        assertEquals("Bake", cleared.label)
+        assertEquals(StopwatchPhase.Idle, cleared.phase)
+    }
+
+    @Test
+    fun reconcile_invalidRunStart_preservesIdAndLabel() {
+        val session = running(id = 4L, label = "X", accumulated = 100L, runStarted = 5_000L)
+        val reconciled = StopwatchTransitions.reconcile(session, nowElapsedRealtime = 4_000L)
+        assertEquals(4L, reconciled.id)
+        assertEquals("X", reconciled.label)
+        assertEquals(StopwatchPhase.Idle, reconciled.phase)
+    }
+
+    @Test
     fun play_whileRunning_isRefused() {
         assertEquals(
             StopwatchEdit.Refused,
@@ -178,8 +234,12 @@ class StopwatchTransitionsTest {
     private fun running(
         accumulated: Long,
         runStarted: Long,
-        laps: List<StopwatchLap> = emptyList()
+        laps: List<StopwatchLap> = emptyList(),
+        id: Long = 0L,
+        label: String? = null
     ): StopwatchSession = StopwatchSession(
+        id = id,
+        label = label,
         phase = StopwatchPhase.Running,
         accumulatedMillis = accumulated,
         runStartedElapsedRealtime = runStarted,
@@ -188,8 +248,12 @@ class StopwatchTransitionsTest {
 
     private fun paused(
         accumulated: Long,
-        laps: List<StopwatchLap> = emptyList()
+        laps: List<StopwatchLap> = emptyList(),
+        id: Long = 0L,
+        label: String? = null
     ): StopwatchSession = StopwatchSession(
+        id = id,
+        label = label,
         phase = StopwatchPhase.Paused,
         accumulatedMillis = accumulated,
         runStartedElapsedRealtime = null,

@@ -11,8 +11,10 @@ import org.junit.Test
 class StopwatchSessionEntityMappingTest {
 
     @Test
-    fun fromDomain_toDomain_roundTripsRunningWithLaps() {
+    fun fromDomain_toDomain_roundTripsRunningWithLapsAndLabel() {
         val session = StopwatchSession(
+            id = 12L,
+            label = "Cooking",
             phase = StopwatchPhase.Running,
             accumulatedMillis = 1_200L,
             runStartedElapsedRealtime = 9_000L,
@@ -25,37 +27,50 @@ class StopwatchSessionEntityMappingTest {
     }
 
     @Test
+    fun fromDomain_blankLabel_normalizesToNull() {
+        val entity = StopwatchSessionEntity.fromDomain(
+            StopwatchSession.idle(id = 1L, label = "  ")
+        )
+        assertNull(entity.label)
+        assertNull(entity.toDomain().label)
+    }
+
+    @Test
     fun toDomain_corruptLapsText_yieldsEmptyLaps() {
         val entity = StopwatchSessionEntity(
-            id = StopwatchSessionEntity.SINGLETON_ID,
+            id = 1L,
+            label = null,
             phase = StopwatchPhase.Paused.name,
             accumulatedMillis = 50L,
             runStartedElapsedRealtime = null,
             lapsText = "corrupt"
         )
         val domain = entity.toDomain()
+        assertEquals(1L, domain.id)
         assertEquals(StopwatchPhase.Paused, domain.phase)
         assertEquals(50L, domain.accumulatedMillis)
         assertTrue(domain.laps.isEmpty())
     }
 
     @Test
-    fun toDomain_unknownPhase_yieldsIdle() {
+    fun toDomain_unknownPhase_yieldsIdlePreservingIdAndLabel() {
         val entity = StopwatchSessionEntity(
-            id = StopwatchSessionEntity.SINGLETON_ID,
+            id = 5L,
+            label = "Keep",
             phase = "Nope",
             accumulatedMillis = 99L,
             runStartedElapsedRealtime = 1L,
             lapsText = "1,10,10"
         )
         val domain = entity.toDomain()
-        assertEquals(StopwatchSession.idle(), domain)
+        assertEquals(StopwatchSession.idle(id = 5L, label = "Keep"), domain)
     }
 
     @Test
     fun idle_mapsWithNullRunStartAndEmptyLapsText() {
-        val entity = StopwatchSessionEntity.fromDomain(StopwatchSession.idle())
-        assertEquals(StopwatchSessionEntity.SINGLETON_ID, entity.id)
+        val entity = StopwatchSessionEntity.fromDomain(StopwatchSession.idle(id = 1L))
+        assertEquals(1L, entity.id)
+        assertNull(entity.label)
         assertEquals(StopwatchPhase.Idle.name, entity.phase)
         assertEquals(0L, entity.accumulatedMillis)
         assertNull(entity.runStartedElapsedRealtime)
