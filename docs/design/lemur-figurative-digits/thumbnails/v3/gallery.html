@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur digits v3</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #1a1a1a; color: #eee; padding: 20px; }
+    h1 { font-size: 1.15rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cell { width: 120px; text-align: center; }
+    .cell img { width: 120px; border-radius: 10px; background: #fff8e1; display: block; }
+    .cell span { font-size: 0.8rem; color: #bbb; margin-top: 6px; display: block; }
+  </style>
+</head>
+<body>
+  <h1>v3 — alternate GenerateImage set</h1>
+  <p><a href="../compare-v2-v3.html" style="color:#0a8e7a">Compare v2 vs v3 →</a></p>
+  <div class="row" id="r"></div>
+  <script>
+    const items = [...Array(10)].map((_,i)=>({src:`digit-${i}.jpg`,l:String(i)}))
+      .concat([{src:'colon.jpg',l:':'},{src:'mark-am.jpg',l:'AM'},{src:'mark-pm.jpg',l:'PM'}]);
+    const r = document.getElementById('r');
+    items.forEach(({src,l})=>{
+      const d=document.createElement('div'); d.className='cell';
+      d.innerHTML=`<img src="${src}" alt="${l}"/><span>${l}</span>`; r.appendChild(d);
+    });
+  </script>
+</body>
+</html>

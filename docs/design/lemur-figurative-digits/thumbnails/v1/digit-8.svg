@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 8</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- two counters; upper smaller; bilateral waist -->
+    <path fill-rule="evenodd" d="
+      M30 8
+      C44 8 52 18 52 28
+      C52 36 48 42 40 46
+      C50 50 56 58 56 70
+      C56 86 44 96 30 96
+      C16 96 4 86 4 70
+      C4 58 10 50 20 46
+      C12 42 8 36 8 28
+      C8 18 16 8 30 8 Z
+      M30 18
+      C24 18 20 22 20 28
+      C20 34 24 38 30 38
+      C36 38 40 34 40 28
+      C40 22 36 18 30 18 Z
+      M30 54
+      C22 54 14 60 14 70
+      C14 80 22 86 30 86
+      C38 86 46 80 46 70
+      C46 60 38 54 30 54 Z"/>
+    <path d="M14 6 C12 2 16 1 19 6 Z"/>
+    <path d="M46 6 C44 2 48 1 51 6 Z"/>
+
+  </g>
+</svg>

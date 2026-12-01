@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 2</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- S-curve + structural base; ear on crown -->
+    <path d="
+      M12 30
+      C12 16 22 10 33 10
+      C46 10 52 18 52 28
+      C52 38 44 44 34 50
+      C24 56 18 62 18 72
+      V80 H48 V90 H10 V72
+      C10 58 18 52 28 46
+      C38 40 42 36 42 28
+      C42 22 38 18 32 18
+      C26 18 20 22 20 30 Z"/>
+    <path d="M40 8 C38 3 43 2 46 8 Z"/>
+
+  </g>
+</svg>

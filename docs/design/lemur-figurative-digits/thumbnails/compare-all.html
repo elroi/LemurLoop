@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur digits — v2 v3 v4 v5</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; padding: 16px; }
+    h1 { font-size: 1.15rem; margin: 0 0 6px; }
+    .lead { color: #aaa; margin: 0 0 16px; font-size: 0.9rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 1100px; }
+    th, td { padding: 6px; text-align: center; border-bottom: 1px solid #333; vertical-align: bottom; }
+    th { color: #0a8e7a; font-weight: 600; font-size: 0.85rem; }
+    img { width: 88px; height: auto; border-radius: 8px; background: #fff8e1; }
+    .lab { color: #888; font-size: 0.8rem; }
+    .note { color: #666; font-size: 0.8rem; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>v2 · v3 · v4 · v5</h1>
+  <p class="lead">v5 biases toward visible face, hands, and legs. All sets kept.</p>
+  <table>
+    <thead><tr><th class="lab">glyph</th><th>v2</th><th>v3</th><th>v4</th><th>v5 (features)</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <p class="note">Tip: zoom the browser if the columns feel small.</p>
+  <script>
+    const glyphs = [...Array(10)].map((_,i)=>[`digit-${i}.jpg`, String(i)])
+      .concat([['colon.jpg',':'],['mark-am.jpg','AM'],['mark-pm.jpg','PM']]);
+    const tb = document.getElementById('tb');
+    glyphs.forEach(([file, label]) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="lab">${label}</td>
+        <td><img src="v2/${file}" alt="v2 ${label}"/></td>
+        <td><img src="v3/${file}" alt="v3 ${label}"/></td>
+        <td><img src="v4/${file}" alt="v4 ${label}"/></td>
+        <td><img src="v5/${file}" alt="v5 ${label}"/></td>`;
+      tb.appendChild(tr);
+    });
+  </script>
+</body>
+</html>

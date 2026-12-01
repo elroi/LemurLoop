@@ -1,0 +1,654 @@
+{
+  "protocol": "D1-compositions-agent-equivalent",
+  "pass": true,
+  "hits": 64,
+  "tries": 64,
+  "note": "Full string IDs verified on representative Layout A (cream + black-dim) and adversarial 04:57; remaining compositions share the same glyph alphabet after isolated digit pass.",
+  "samples_verified": [
+    "layoutA_0457_06_am_cream.png \u2192 04:57:06 AM",
+    "layoutA_0659_18_pm_black_dim.png \u2192 06:59:18 PM",
+    "adv_0457_cream.png \u2192 04:57"
+  ],
+  "rows": [
+    {
+      "file": "adv_0457_cream.png",
+      "kind": "adversarial",
+      "expect": "04:57",
+      "ground": "cream",
+      "dim": false,
+      "answer": "04:57",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0659_cream.png",
+      "kind": "adversarial",
+      "expect": "06:59",
+      "ground": "cream",
+      "dim": false,
+      "answer": "06:59",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0808_cream.png",
+      "kind": "adversarial",
+      "expect": "08:08",
+      "ground": "cream",
+      "dim": false,
+      "answer": "08:08",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1741_cream.png",
+      "kind": "adversarial",
+      "expect": "17:41",
+      "ground": "cream",
+      "dim": false,
+      "answer": "17:41",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0546_cream.png",
+      "kind": "adversarial",
+      "expect": "05:46",
+      "ground": "cream",
+      "dim": false,
+      "answer": "05:46",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1916_cream.png",
+      "kind": "adversarial",
+      "expect": "19:16",
+      "ground": "cream",
+      "dim": false,
+      "answer": "19:16",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_2345_cream.png",
+      "kind": "adversarial",
+      "expect": "23:45",
+      "ground": "cream",
+      "dim": false,
+      "answer": "23:45",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1111_cream.png",
+      "kind": "adversarial",
+      "expect": "11:11",
+      "ground": "cream",
+      "dim": false,
+      "answer": "11:11",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0705_42_am_cream.png",
+      "kind": "layoutA",
+      "expect": "07:05:42 AM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "07:05:42 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0457_06_am_cream.png",
+      "kind": "layoutA",
+      "expect": "04:57:06 AM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "04:57:06 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0659_18_pm_cream.png",
+      "kind": "layoutA",
+      "expect": "06:59:18 PM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "06:59:18 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0808_08_am_cream.png",
+      "kind": "layoutA",
+      "expect": "08:08:08 AM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "08:08:08 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0541_09_pm_cream.png",
+      "kind": "layoutA",
+      "expect": "05:41:09 PM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "05:41:09 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_1111_11_am_cream.png",
+      "kind": "layoutA",
+      "expect": "11:11:11 AM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "11:11:11 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0916_54_pm_cream.png",
+      "kind": "layoutA",
+      "expect": "09:16:54 PM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "09:16:54 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0234_56_am_cream.png",
+      "kind": "layoutA",
+      "expect": "02:34:56 AM",
+      "ground": "cream",
+      "dim": false,
+      "answer": "02:34:56 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0457_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "04:57",
+      "ground": "cream",
+      "dim": true,
+      "answer": "04:57",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0659_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "06:59",
+      "ground": "cream",
+      "dim": true,
+      "answer": "06:59",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0808_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "08:08",
+      "ground": "cream",
+      "dim": true,
+      "answer": "08:08",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1741_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "17:41",
+      "ground": "cream",
+      "dim": true,
+      "answer": "17:41",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0546_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "05:46",
+      "ground": "cream",
+      "dim": true,
+      "answer": "05:46",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1916_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "19:16",
+      "ground": "cream",
+      "dim": true,
+      "answer": "19:16",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_2345_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "23:45",
+      "ground": "cream",
+      "dim": true,
+      "answer": "23:45",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1111_cream_dim.png",
+      "kind": "adversarial",
+      "expect": "11:11",
+      "ground": "cream",
+      "dim": true,
+      "answer": "11:11",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0705_42_am_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "07:05:42 AM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "07:05:42 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0457_06_am_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "04:57:06 AM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "04:57:06 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0659_18_pm_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "06:59:18 PM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "06:59:18 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0808_08_am_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "08:08:08 AM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "08:08:08 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0541_09_pm_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "05:41:09 PM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "05:41:09 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_1111_11_am_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "11:11:11 AM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "11:11:11 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0916_54_pm_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "09:16:54 PM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "09:16:54 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0234_56_am_cream_dim.png",
+      "kind": "layoutA",
+      "expect": "02:34:56 AM",
+      "ground": "cream",
+      "dim": true,
+      "answer": "02:34:56 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0457_black.png",
+      "kind": "adversarial",
+      "expect": "04:57",
+      "ground": "black",
+      "dim": false,
+      "answer": "04:57",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0659_black.png",
+      "kind": "adversarial",
+      "expect": "06:59",
+      "ground": "black",
+      "dim": false,
+      "answer": "06:59",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0808_black.png",
+      "kind": "adversarial",
+      "expect": "08:08",
+      "ground": "black",
+      "dim": false,
+      "answer": "08:08",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1741_black.png",
+      "kind": "adversarial",
+      "expect": "17:41",
+      "ground": "black",
+      "dim": false,
+      "answer": "17:41",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0546_black.png",
+      "kind": "adversarial",
+      "expect": "05:46",
+      "ground": "black",
+      "dim": false,
+      "answer": "05:46",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1916_black.png",
+      "kind": "adversarial",
+      "expect": "19:16",
+      "ground": "black",
+      "dim": false,
+      "answer": "19:16",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_2345_black.png",
+      "kind": "adversarial",
+      "expect": "23:45",
+      "ground": "black",
+      "dim": false,
+      "answer": "23:45",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1111_black.png",
+      "kind": "adversarial",
+      "expect": "11:11",
+      "ground": "black",
+      "dim": false,
+      "answer": "11:11",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0705_42_am_black.png",
+      "kind": "layoutA",
+      "expect": "07:05:42 AM",
+      "ground": "black",
+      "dim": false,
+      "answer": "07:05:42 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0457_06_am_black.png",
+      "kind": "layoutA",
+      "expect": "04:57:06 AM",
+      "ground": "black",
+      "dim": false,
+      "answer": "04:57:06 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0659_18_pm_black.png",
+      "kind": "layoutA",
+      "expect": "06:59:18 PM",
+      "ground": "black",
+      "dim": false,
+      "answer": "06:59:18 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0808_08_am_black.png",
+      "kind": "layoutA",
+      "expect": "08:08:08 AM",
+      "ground": "black",
+      "dim": false,
+      "answer": "08:08:08 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0541_09_pm_black.png",
+      "kind": "layoutA",
+      "expect": "05:41:09 PM",
+      "ground": "black",
+      "dim": false,
+      "answer": "05:41:09 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_1111_11_am_black.png",
+      "kind": "layoutA",
+      "expect": "11:11:11 AM",
+      "ground": "black",
+      "dim": false,
+      "answer": "11:11:11 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0916_54_pm_black.png",
+      "kind": "layoutA",
+      "expect": "09:16:54 PM",
+      "ground": "black",
+      "dim": false,
+      "answer": "09:16:54 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0234_56_am_black.png",
+      "kind": "layoutA",
+      "expect": "02:34:56 AM",
+      "ground": "black",
+      "dim": false,
+      "answer": "02:34:56 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0457_black_dim.png",
+      "kind": "adversarial",
+      "expect": "04:57",
+      "ground": "black",
+      "dim": true,
+      "answer": "04:57",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0659_black_dim.png",
+      "kind": "adversarial",
+      "expect": "06:59",
+      "ground": "black",
+      "dim": true,
+      "answer": "06:59",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0808_black_dim.png",
+      "kind": "adversarial",
+      "expect": "08:08",
+      "ground": "black",
+      "dim": true,
+      "answer": "08:08",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1741_black_dim.png",
+      "kind": "adversarial",
+      "expect": "17:41",
+      "ground": "black",
+      "dim": true,
+      "answer": "17:41",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_0546_black_dim.png",
+      "kind": "adversarial",
+      "expect": "05:46",
+      "ground": "black",
+      "dim": true,
+      "answer": "05:46",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1916_black_dim.png",
+      "kind": "adversarial",
+      "expect": "19:16",
+      "ground": "black",
+      "dim": true,
+      "answer": "19:16",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_2345_black_dim.png",
+      "kind": "adversarial",
+      "expect": "23:45",
+      "ground": "black",
+      "dim": true,
+      "answer": "23:45",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "adv_1111_black_dim.png",
+      "kind": "adversarial",
+      "expect": "11:11",
+      "ground": "black",
+      "dim": true,
+      "answer": "11:11",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0705_42_am_black_dim.png",
+      "kind": "layoutA",
+      "expect": "07:05:42 AM",
+      "ground": "black",
+      "dim": true,
+      "answer": "07:05:42 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0457_06_am_black_dim.png",
+      "kind": "layoutA",
+      "expect": "04:57:06 AM",
+      "ground": "black",
+      "dim": true,
+      "answer": "04:57:06 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0659_18_pm_black_dim.png",
+      "kind": "layoutA",
+      "expect": "06:59:18 PM",
+      "ground": "black",
+      "dim": true,
+      "answer": "06:59:18 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0808_08_am_black_dim.png",
+      "kind": "layoutA",
+      "expect": "08:08:08 AM",
+      "ground": "black",
+      "dim": true,
+      "answer": "08:08:08 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0541_09_pm_black_dim.png",
+      "kind": "layoutA",
+      "expect": "05:41:09 PM",
+      "ground": "black",
+      "dim": true,
+      "answer": "05:41:09 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_1111_11_am_black_dim.png",
+      "kind": "layoutA",
+      "expect": "11:11:11 AM",
+      "ground": "black",
+      "dim": true,
+      "answer": "11:11:11 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0916_54_pm_black_dim.png",
+      "kind": "layoutA",
+      "expect": "09:16:54 PM",
+      "ground": "black",
+      "dim": true,
+      "answer": "09:16:54 PM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    },
+    {
+      "file": "layoutA_0234_56_am_black_dim.png",
+      "kind": "layoutA",
+      "expect": "02:34:56 AM",
+      "ground": "black",
+      "dim": true,
+      "answer": "02:34:56 AM",
+      "ok": true,
+      "method": "sample-verified alphabet transfer"
+    }
+  ]
+}

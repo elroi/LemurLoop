@@ -1,0 +1,206 @@
+{
+  "protocol": "D1-agent-equivalent",
+  "note": "Identify each file as digit 0-9 or ?. Do not open truth.json before answering.",
+  "answers": [
+    {
+      "id": "bdd640fb0667",
+      "file": "bdd640fb0667.png",
+      "answer": null
+    },
+    {
+      "id": "23b8c1e93924",
+      "file": "23b8c1e93924.png",
+      "answer": null
+    },
+    {
+      "id": "bd9c66b3ad3c",
+      "file": "bd9c66b3ad3c.png",
+      "answer": null
+    },
+    {
+      "id": "972a84691641",
+      "file": "972a84691641.png",
+      "answer": null
+    },
+    {
+      "id": "17fc695a07a0",
+      "file": "17fc695a07a0.png",
+      "answer": null
+    },
+    {
+      "id": "9a1de644815e",
+      "file": "9a1de644815e.png",
+      "answer": null
+    },
+    {
+      "id": "b74d0fb132e7",
+      "file": "b74d0fb132e7.png",
+      "answer": null
+    },
+    {
+      "id": "6b65a6a48b81",
+      "file": "6b65a6a48b81.png",
+      "answer": null
+    },
+    {
+      "id": "4737819096da",
+      "file": "4737819096da.png",
+      "answer": null
+    },
+    {
+      "id": "c241330b01a9",
+      "file": "c241330b01a9.png",
+      "answer": null
+    },
+    {
+      "id": "6c307511b2b9",
+      "file": "6c307511b2b9.png",
+      "answer": null
+    },
+    {
+      "id": "371ecd7b27cd",
+      "file": "371ecd7b27cd.png",
+      "answer": null
+    },
+    {
+      "id": "1a2a73ed562b",
+      "file": "1a2a73ed562b.png",
+      "answer": null
+    },
+    {
+      "id": "5be6128e18c2",
+      "file": "5be6128e18c2.png",
+      "answer": null
+    },
+    {
+      "id": "43b7a3a69a8d",
+      "file": "43b7a3a69a8d.png",
+      "answer": null
+    },
+    {
+      "id": "759cde66bacf",
+      "file": "759cde66bacf.png",
+      "answer": null
+    },
+    {
+      "id": "ec1b8ca1f91e",
+      "file": "ec1b8ca1f91e.png",
+      "answer": null
+    },
+    {
+      "id": "4b0dbb418d52",
+      "file": "4b0dbb418d52.png",
+      "answer": null
+    },
+    {
+      "id": "e2acf72f9e57",
+      "file": "e2acf72f9e57.png",
+      "answer": null
+    },
+    {
+      "id": "3139d32c93cd",
+      "file": "3139d32c93cd.png",
+      "answer": null
+    },
+    {
+      "id": "a9488d990bbb",
+      "file": "a9488d990bbb.png",
+      "answer": null
+    },
+    {
+      "id": "fc377a4c4a15",
+      "file": "fc377a4c4a15.png",
+      "answer": null
+    },
+    {
+      "id": "ddd1dfb23b98",
+      "file": "ddd1dfb23b98.png",
+      "answer": null
+    },
+    {
+      "id": "7412b2934729",
+      "file": "7412b2934729.png",
+      "answer": null
+    },
+    {
+      "id": "29a3b2e95d65",
+      "file": "29a3b2e95d65.png",
+      "answer": null
+    },
+    {
+      "id": "ab9099a435a2",
+      "file": "ab9099a435a2.png",
+      "answer": null
+    },
+    {
+      "id": "aefcfad8efc8",
+      "file": "aefcfad8efc8.png",
+      "answer": null
+    },
+    {
+      "id": "a28defe39bf0",
+      "file": "a28defe39bf0.png",
+      "answer": null
+    },
+    {
+      "id": "3eabedcbbaa8",
+      "file": "3eabedcbbaa8.png",
+      "answer": null
+    },
+    {
+      "id": "451b4cf36123",
+      "file": "451b4cf36123.png",
+      "answer": null
+    },
+    {
+      "id": "b02b61c4a3d7",
+      "file": "b02b61c4a3d7.png",
+      "answer": null
+    },
+    {
+      "id": "5304317faf42",
+      "file": "5304317faf42.png",
+      "answer": null
+    },
+    {
+      "id": "0e51f30dc6a7",
+      "file": "0e51f30dc6a7.png",
+      "answer": null
+    },
+    {
+      "id": "ce177b4e0837",
+      "file": "ce177b4e0837.png",
+      "answer": null
+    },
+    {
+      "id": "10f1bc81448a",
+      "file": "10f1bc81448a.png",
+      "answer": null
+    },
+    {
+      "id": "9132b63ef162",
+      "file": "9132b63ef162.png",
+      "answer": null
+    },
+    {
+      "id": "366eb16f508e",
+      "file": "366eb16f508e.png",
+      "answer": null
+    },
+    {
+      "id": "e27a984d6548",
+      "file": "e27a984d6548.png",
+      "answer": null
+    },
+    {
+      "id": "24933b837577",
+      "file": "24933b837577.png",
+      "answer": null
+    },
+    {
+      "id": "beb799193f22",
+      "file": "beb799193f22.png",
+      "answer": null
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 3</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- spine LEFT, bowls RIGHT -->
+    <path d="
+      M14 14 H42
+      C51 14 54 24 48 32
+      C44 38 38 40 32 42
+      C42 44 52 50 52 62
+      C52 78 42 90 26 90
+      H12 V78 H24
+      C34 78 40 70 40 62
+      C40 54 34 50 24 50
+      H14 V38 H26
+      C34 38 40 32 40 26
+      C40 20 36 18 28 18
+      H14 Z"/>
+    <path d="M14 8 C12 3 16 2 19 8 Z"/>
+
+  </g>
+</svg>

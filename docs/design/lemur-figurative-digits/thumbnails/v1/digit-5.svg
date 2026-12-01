@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 5</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- full-width top tail bar; open bottom hook -->
+    <path d="
+      M10 12 H50 V24 H24 V40 H38
+      C50 40 54 52 54 64
+      C54 80 44 92 28 92
+      H10 V80 H26
+      C36 80 42 74 42 64
+      C42 54 36 50 26 50
+      H12 V12 Z"/>
+    <path d="M48 6 C46 2 50 1 53 6 Z"/>
+
+  </g>
+</svg>

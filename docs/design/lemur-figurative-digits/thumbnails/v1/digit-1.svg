@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 1</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- vertical stem; top bar ≤15% of 60 ≈ 9u; ear nub -->
+    <path d="M26 18 H34 V82 H40 V90 H20 V82 H26 Z"/>
+    <path d="M25.5 12 H34.5 V20 H25.5 Z"/>
+    <path d="M22 8 C20 4 24 3 26 8 Z"/>
+
+  </g>
+</svg>

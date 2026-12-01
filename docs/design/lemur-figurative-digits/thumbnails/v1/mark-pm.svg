@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 100" width="48" height="100" fill="none">
+  <title>PM mark</title>
+  <!-- sketch-grid provisional 48×100; path-set v2; not frozen -->
+  <rect width="48" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- stem + upper bowl; crescent night cue; ear -->
+    <path d="M8 12 H22 V90 H8 Z"/>
+    <path fill-rule="evenodd" d="
+      M22 12 H34
+      C48 12 52 26 52 36
+      C52 48 46 56 32 56
+      H22 Z
+      M28 24 H32
+      C38 24 42 30 42 36
+      C42 42 38 44 32 44
+      H28 Z"/>
+    <path d="M44 28 C50 26 52 38 46 42 C44 36 44 30 44 28 Z"/>
+    <path d="M16 6 C14 2 18 1 21 6 Z"/>
+
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 4</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- open 4: diagonal + stem + crossbar as separate solids (no evenOdd cancel) -->
+    <path d="M40 12 H52 V90 H38 V54 H40 Z"/>
+    <path d="M10 42 H52 V54 H10 Z"/>
+    <path d="M12 14 L40 42 H28 L12 26 Z"/>
+    <path d="M46 6 C44 2 48 1 51 6 Z"/>
+
+  </g>
+</svg>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur figurative digits — D1 glance gate</title>
+  <style>
+    :root {
+      --cream: #fff8e1;
+      --black: #000000;
+      --fg: #111111;
+      --bg: #1a1a1a;
+      --panel: #222;
+      --accent: #0a8e7a;
+      --dim: 0.45;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--cream);
+      padding: 16px;
+      line-height: 1.4;
+    }
+    h1 { font-size: 1.15rem; margin: 0 0 4px; }
+    .lead { color: #bdb7a4; margin: 0 0 16px; max-width: 48rem; font-size: 0.9rem; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+      margin-bottom: 16px; padding: 12px; background: var(--panel); border-radius: 10px;
+    }
+    label { font-size: 0.85rem; display: flex; gap: 6px; align-items: center; }
+    button {
+      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+      padding: 8px 14px; font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: #444; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .phone {
+      width: min(360px, 100%);
+      aspect-ratio: 9 / 16;
+      max-height: 70vh;
+      margin: 0 auto 16px;
+      border-radius: 28px;
+      border: 2px solid #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .phone.ground-black { background: var(--black); }
+    .phone.ground-cream { background: var(--cream); }
+    .phone.dim .stage { filter: brightness(var(--dim)); }
+    .stage {
+      min-height: 120px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+    }
+    .glyph {
+      display: block;
+      height: var(--big, 72px);
+      width: auto;
+    }
+    .glyph.sm { height: var(--sm, 36px); }
+    .glyph.period { height: var(--period, 40px); }
+    .phone.ground-black .glyph { filter: invert(1); }
+    .prompt {
+      font-size: 0.8rem;
+      color: #888;
+      min-height: 1.2em;
+    }
+    .phone.ground-cream .prompt { color: #666; }
+    .answers {
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+      max-width: 420px; margin: 0 auto 16px;
+    }
+    .answers button {
+      min-width: 40px; background: #333;
+    }
+    .answers button.wide { min-width: 88px; }
+    .stats {
+      max-width: 720px; margin: 0 auto;
+      background: var(--panel); border-radius: 10px; padding: 12px 16px;
+      font-size: 0.85rem; white-space: pre-wrap; font-family: ui-monospace, monospace;
+    }
+    .hidden { display: none !important; }
+    .mask {
+      position: absolute; inset: 0;
+      background: inherit;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>D1 glance gate — lemur figurative digits</h1>
+  <p class="lead">
+    Protocol: ≥90% per digit; confusion-pair fail if ≥2 same errors on
+    4→9, 5→6, 6→9, 7→1, 8→0, 1→7; isolated + adversarial strings; black + cream; dim;
+    Layout A compositions (big HH:mm, small :ss, lemur period). Exposure 1.0s.
+  </p>
+
+  <div class="controls">
+    <label>Ground
+      <select id="ground">
+        <option value="black">black</option>
+        <option value="cream">cream</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="dim" /> dim</label>
+    <label>Mode
+      <select id="mode">
+        <option value="isolated">isolated digits</option>
+        <option value="adversarial">adversarial strings</option>
+        <option value="layoutA">Layout A compositions</option>
+        <option value="mixed">mixed battery (recommended)</option>
+      </select>
+    </label>
+    <label>Trials <input id="trials" type="number" min="10" max="200" value="60" style="width:4rem" /></label>
+    <button id="start">Start battery</button>
+    <button id="export" class="secondary" disabled>Export JSON</button>
+    <button id="reset" class="secondary">Reset</button>
+  </div>
+
+  <div id="phone" class="phone ground-black">
+    <div id="mask" class="mask">Ready</div>
+    <div id="stage" class="stage"></div>
+    <div id="prompt" class="prompt">Press Start</div>
+  </div>
+
+  <div id="answers" class="answers hidden"></div>
+  <pre id="stats" class="stats">No trials yet.</pre>
+
+  <script>
+    const BASE = "../thumbnails/v1/";
+    const DIGITS = "0123456789".split("");
+    const CONFUSION = [
+      ["4", "9"], ["5", "6"], ["6", "9"], ["7", "1"], ["8", "0"], ["1", "7"]
+    ];
+    const ADVERSARIAL = ["04:57", "06:59", "08:08", "17:41", "05:46", "19:16", "23:45", "11:11"];
+    const LAYOUT_A = [
+      { hhmm: "07:05", ss: "42", period: "am" },
+      { hhmm: "04:57", ss: "06", period: "am" },
+      { hhmm: "06:59", ss: "18", period: "pm" },
+      { hhmm: "08:08", ss: "08", period: "am" },
+      { hhmm: "17:41", ss: "09", period: "pm", note: "use 05:41 for 12h display" },
+      { hhmm: "05:41", ss: "09", period: "pm" },
+      { hhmm: "11:11", ss: "11", period: "am" },
+      { hhmm: "09:16", ss: "54", period: "pm" }
+    ];
+
+    const state = {
+      queue: [],
+      i: 0,
+      results: [],
+      awaiting: false,
+      current: null,
+      exposeTimer: null
+    };
+
+    const phone = document.getElementById("phone");
+    const stage = document.getElementById("stage");
+    const mask = document.getElementById("mask");
+    const prompt = document.getElementById("prompt");
+    const answers = document.getElementById("answers");
+    const stats = document.getElementById("stats");
+
+    function glyphSrc(token) {
+      if (token === ":") return BASE + "colon.svg";
+      if (token === "am") return BASE + "mark-am.svg";
+      if (token === "pm") return BASE + "mark-pm.svg";
+      return BASE + "digit-" + token + ".svg";
+    }
+
+    function img(token, cls) {
+      const el = document.createElement("img");
+      el.className = "glyph" + (cls ? " " + cls : "");
+      el.src = glyphSrc(token);
+      el.alt = "";
+      el.draggable = false;
+      return el;
+    }
+
+    function applyChrome() {
+      const g = document.getElementById("ground").value;
+      phone.classList.toggle("ground-black", g === "black");
+      phone.classList.toggle("ground-cream", g === "cream");
+      phone.classList.toggle("dim", document.getElementById("dim").checked);
+    }
+
+    function renderTokens(tokens, sizes) {
+      stage.innerHTML = "";
+      tokens.forEach((t, idx) => {
+        const cls = sizes[idx] || "";
+        stage.appendChild(img(t, cls));
+      });
+    }
+
+    function parseClock(str) {
+      // "HH:mm" or "HH:mm:ss" → tokens
+      return str.split("").filter(Boolean);
+    }
+
+    function buildQueue(mode, n) {
+      const q = [];
+      const grounds = mode === "mixed"
+        ? ["black", "cream"]
+        : [document.getElementById("ground").value];
+      const dims = mode === "mixed" ? [false, true] : [document.getElementById("dim").checked];
+
+      function pushIsolated(ground, dim) {
+        DIGITS.forEach(d => q.push({
+          kind: "isolated", expect: d, tokens: [d], sizes: [""], ground, dim, label: d
+        }));
+      }
+      function pushAdv(ground, dim) {
+        ADVERSARIAL.forEach(s => q.push({
+          kind: "adversarial", expect: s, tokens: parseClock(s),
+          sizes: parseClock(s).map(t => t === ":" ? "sm" : ""),
+          ground, dim, label: s
+        }));
+      }
+      function pushLayoutA(ground, dim) {
+        LAYOUT_A.forEach(row => {
+          const tokens = [];
+          const sizes = [];
+          for (const ch of row.hhmm) {
+            tokens.push(ch);
+            sizes.push(ch === ":" ? "" : "");
+          }
+          tokens.push(":"); sizes.push("sm");
+          for (const ch of row.ss) { tokens.push(ch); sizes.push("sm"); }
+          tokens.push(row.period); sizes.push("period");
+          const expect = `${row.hhmm}:${row.ss} ${row.period.toUpperCase()}`;
+          q.push({
+            kind: "layoutA", expect, tokens, sizes, ground, dim, label: expect,
+            answerKind: "layoutA"
+          });
+        });
+      }
+
+      for (const ground of grounds) {
+        for (const dim of dims) {
+          if (mode === "isolated" || mode === "mixed") pushIsolated(ground, dim);
+          if (mode === "adversarial" || mode === "mixed") pushAdv(ground, dim);
+          if (mode === "layoutA" || mode === "mixed") pushLayoutA(ground, dim);
+        }
+      }
+
+      // shuffle
+      for (let i = q.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [q[i], q[j]] = [q[j], q[i]];
+      }
+      return q.slice(0, n);
+    }
+
+    function showAnswers(trial) {
+      answers.innerHTML = "";
+      answers.classList.remove("hidden");
+      if (trial.kind === "isolated") {
+        DIGITS.forEach(d => {
+          const b = document.createElement("button");
+          b.textContent = d;
+          b.onclick = () => record(d);
+          answers.appendChild(b);
+        });
+      } else if (trial.kind === "adversarial") {
+        // choices: correct + nearby adversarial foils
+        const set = new Set([trial.expect, ...ADVERSARIAL]);
+        [...set].sort().forEach(s => {
+          const b = document.createElement("button");
+          b.className = "wide";
+          b.textContent = s;
+          b.onclick = () => record(s);
+          answers.appendChild(b);
+        });
+      } else {
+        LAYOUT_A.map(r => `${r.hhmm}:${r.ss} ${r.period.toUpperCase()}`).forEach(s => {
+          const b = document.createElement("button");
+          b.className = "wide";
+          b.textContent = s;
+          b.onclick = () => record(s);
+          answers.appendChild(b);
+        });
+      }
+      const skip = document.createElement("button");
+      skip.className = "secondary wide";
+      skip.textContent = "unclear";
+      skip.onclick = () => record("?");
+      answers.appendChild(skip);
+    }
+
+    function flash(trial) {
+      state.awaiting = false;
+      state.current = trial;
+      applyTrialChrome(trial);
+      mask.classList.remove("hidden");
+      mask.textContent = "…";
+      stage.innerHTML = "";
+      prompt.textContent = `${trial.kind} · ${trial.ground}${trial.dim ? " · dim" : ""}`;
+      answers.classList.add("hidden");
+
+      setTimeout(() => {
+        mask.classList.add("hidden");
+        renderTokens(trial.tokens, trial.sizes);
+        state.exposeTimer = setTimeout(() => {
+          stage.innerHTML = "";
+          mask.classList.remove("hidden");
+          mask.textContent = "?";
+          state.awaiting = true;
+          showAnswers(trial);
+        }, 1000);
+      }, 400);
+    }
+
+    function applyTrialChrome(trial) {
+      phone.classList.toggle("ground-black", trial.ground === "black");
+      phone.classList.toggle("ground-cream", trial.ground === "cream");
+      phone.classList.toggle("dim", !!trial.dim);
+    }
+
+    function record(answer) {
+      if (!state.awaiting || !state.current) return;
+      state.awaiting = false;
+      const t = state.current;
+      const ok = answer === t.expect;
+      const row = {
+        kind: t.kind,
+        expect: t.expect,
+        answer,
+        ok,
+        ground: t.ground,
+        dim: !!t.dim,
+        tokens: t.tokens
+      };
+      // per-digit attribution for isolated; for strings attribute each digit token
+      if (t.kind === "isolated") {
+        row.digitHits = { [t.expect]: ok ? 1 : 0 };
+        row.digitTries = { [t.expect]: 1 };
+        if (!ok && answer !== "?") row.confusions = [[t.expect, answer]];
+      } else {
+        row.digitHits = {};
+        row.digitTries = {};
+        row.confusions = [];
+        // only score when whole string wrong — still count per-digit if lengths match digit-only
+      }
+      state.results.push(row);
+      state.i += 1;
+      updateStats();
+      if (state.i >= state.queue.length) {
+        prompt.textContent = "Battery complete";
+        mask.textContent = "Done";
+        answers.classList.add("hidden");
+        document.getElementById("export").disabled = false;
+        return;
+      }
+      flash(state.queue[state.i]);
+    }
+
+    function tally() {
+      const digitTries = Object.fromEntries(DIGITS.map(d => [d, 0]));
+      const digitHits = Object.fromEntries(DIGITS.map(d => [d, 0]));
+      const pairErr = {};
+      CONFUSION.forEach(([a, b]) => { pairErr[`${a}→${b}`] = 0; });
+      let stringTries = 0, stringHits = 0;
+      let isolTries = 0, isolHits = 0;
+
+      for (const r of state.results) {
+        if (r.kind === "isolated") {
+          isolTries++;
+          if (r.ok) isolHits++;
+          digitTries[r.expect]++;
+          if (r.ok) digitHits[r.expect]++;
+          if (!r.ok && r.answer !== "?") {
+            const key = `${r.expect}→${r.answer}`;
+            if (key in pairErr) pairErr[key]++;
+          }
+        } else {
+          stringTries++;
+          if (r.ok) stringHits++;
+          // count digits present in expect string for exposure, but only score hits on full-string success
+          const digits = (r.expect.match(/\d/g) || []);
+          digits.forEach(d => {
+            digitTries[d]++;
+            if (r.ok) digitHits[d]++;
+          });
+        }
+      }
+
+      const perDigit = {};
+      const fails = [];
+      DIGITS.forEach(d => {
+        const t = digitTries[d];
+        const h = digitHits[d];
+        const pct = t ? (100 * h / t) : null;
+        perDigit[d] = { hits: h, tries: t, pct };
+        if (t >= 1 && pct < 90) fails.push(`digit ${d} ${pct.toFixed(0)}% (${h}/${t})`);
+      });
+      Object.entries(pairErr).forEach(([k, v]) => {
+        if (v >= 2) fails.push(`confusion pair ${k} count=${v}`);
+      });
+
+      return { digitTries, digitHits, pairErr, perDigit, fails, stringTries, stringHits, isolTries, isolHits };
+    }
+
+    function updateStats() {
+      const t = tally();
+      const lines = [];
+      lines.push(`Progress: ${state.results.length}/${state.queue.length}`);
+      lines.push(`Isolated: ${t.isolHits}/${t.isolTries}`);
+      lines.push(`Strings/LayoutA: ${t.stringHits}/${t.stringTries}`);
+      lines.push("Per-digit (all trials that expose the digit):");
+      DIGITS.forEach(d => {
+        const p = t.perDigit[d];
+        const pct = p.pct == null ? "n/a" : p.pct.toFixed(0) + "%";
+        lines.push(`  ${d}: ${p.hits}/${p.tries} = ${pct}`);
+      });
+      lines.push("Confusion pairs:");
+      Object.entries(t.pairErr).forEach(([k, v]) => lines.push(`  ${k}: ${v}`));
+      lines.push(t.fails.length ? ("FAILS:\n  " + t.fails.join("\n  ")) : "GATE: no fails yet (need full battery)");
+      stats.textContent = lines.join("\n");
+    }
+
+    document.getElementById("start").onclick = () => {
+      applyChrome();
+      const mode = document.getElementById("mode").value;
+      const n = Number(document.getElementById("trials").value) || 60;
+      state.queue = buildQueue(mode, n);
+      state.i = 0;
+      state.results = [];
+      document.getElementById("export").disabled = true;
+      updateStats();
+      flash(state.queue[0]);
+    };
+
+    document.getElementById("reset").onclick = () => {
+      clearTimeout(state.exposeTimer);
+      state.queue = [];
+      state.results = [];
+      state.i = 0;
+      state.awaiting = false;
+      stage.innerHTML = "";
+      mask.classList.remove("hidden");
+      mask.textContent = "Ready";
+      prompt.textContent = "Press Start";
+      answers.classList.add("hidden");
+      stats.textContent = "No trials yet.";
+      document.getElementById("export").disabled = true;
+    };
+
+    document.getElementById("export").onclick = () => {
+      const payload = {
+        protocol: "D1",
+        generatedAt: new Date().toISOString(),
+        results: state.results,
+        tally: tally()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "d1-glance-gate-results.json";
+      a.click();
+    };
+
+    document.getElementById("ground").onchange = applyChrome;
+    document.getElementById("dim").onchange = applyChrome;
+    applyChrome();
+  </script>
+</body>
+</html>

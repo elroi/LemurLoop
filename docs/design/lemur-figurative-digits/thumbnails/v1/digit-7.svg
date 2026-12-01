@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100" fill="none">
+  <title>digit 7</title>
+  <!-- sketch-grid provisional 60×100; path-set v2; not frozen -->
+  <rect width="60" height="100" fill="none" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2 2" opacity="0.35"/>
+  <g fill="#111111">
+
+    <!-- top bar ≥70% width; strong diagonal (≥25° from vertical); NO base (vs 1) -->
+    <path d="
+      M6 10 H54 V24 H28
+      L48 92 H32
+      L14 24 H6 Z"/>
+    <!-- ear on far left of top bar — away from stem so not a '1' flag -->
+    <path d="M8 4 C6 0 10 -1 13 4 Z"/>
+
+  </g>
+</svg>

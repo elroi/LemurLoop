@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur figurative digits — latest selected</title>
+  <style>
+    :root { --cream: #fff8e1; --teal: #0a8e7a; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #141414;
+      color: #eee;
+      padding: 24px;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; }
+    .lead { color: #a8a8a8; margin: 0 0 20px; max-width: 40rem; line-height: 1.45; font-size: 0.92rem; }
+    h2 { font-size: 0.95rem; color: var(--teal); margin: 28px 0 12px; font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; }
+    .cell { width: 140px; text-align: center; }
+    .cell img {
+      width: 140px;
+      height: auto;
+      border-radius: 12px;
+      background: var(--cream);
+      display: block;
+      box-shadow: 0 0 0 1px #2a2a2a;
+    }
+    .cell.black img { background: #000; }
+    .cell span {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #bbb;
+      letter-spacing: 0.02em;
+    }
+    .layout {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      padding: 28px 20px;
+      border-radius: 20px;
+      max-width: 520px;
+    }
+    .layout.black { background: #000; }
+    .layout.cream { background: var(--cream); margin-top: 16px; }
+    .layout img.big { height: 80px; width: auto; }
+    .layout img.sm { height: 40px; width: auto; }
+    .layout img.period { height: 44px; width: auto; margin-left: 10px; }
+    .path { font-family: ui-monospace, monospace; font-size: 0.75rem; color: #666; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Latest selected — lemur figurative digits</h1>
+  <p class="lead"><strong>Cemented 2026-12-01.</strong> Current winners in <code>thumbnails/selected/</code>. Period = AM + PM marks only (no M). Cream ground below; Layout A samples under that.</p>
+
+  <h2>Digits &amp; marks</h2>
+  <div class="row" id="cream"></div>
+
+  <h2>On black (alarm-style)</h2>
+  <div class="row" id="black"></div>
+
+  <h2>Layout A — big HH:mm, small :ss, period</h2>
+  <div class="layout black" id="layoutBlack"></div>
+  <div class="layout cream" id="layoutCream"></div>
+
+  <p class="path">file://…/thumbnails/selected/gallery.html</p>
+
+  <script>
+    const items = [
+      ...[...Array(10)].map((_, i) => ({ src: `digit-${i}.jpg`, label: String(i) })),
+      { src: "colon.jpg", label: ":" },
+      { src: "mark-am.jpg", label: "AM" },
+      { src: "mark-pm.jpg", label: "PM" }
+    ];
+
+    function fill(id, black) {
+      const root = document.getElementById(id);
+      items.forEach(({ src, label }) => {
+        const d = document.createElement("div");
+        d.className = "cell" + (black ? " black" : "");
+        const imgStyle = black ? 'style="filter:invert(1);background:#000"' : "";
+        // For JPGs that already have cream bg, invert whole tile on black row looks wrong.
+        // Instead show as-is on black padding.
+        d.innerHTML = `<img src="${src}" alt="${label}" /><span>${label}</span>`;
+        if (black) d.querySelector("img").style.background = "#000";
+        root.appendChild(d);
+      });
+    }
+    fill("cream", false);
+    fill("black", true);
+
+    function layout(el) {
+      const add = (src, cls) => {
+        const img = document.createElement("img");
+        img.src = src; img.className = cls; img.alt = "";
+        el.appendChild(img);
+      };
+      // 07:05 :42 AM
+      add("digit-0.jpg", "big");
+      add("digit-7.jpg", "big");
+      add("colon.jpg", "big");
+      add("digit-0.jpg", "big");
+      add("digit-5.jpg", "big");
+      add("colon.jpg", "sm");
+      add("digit-4.jpg", "sm");
+      add("digit-2.jpg", "sm");
+      add("mark-am.jpg", "period");
+    }
+    layout(document.getElementById("layoutBlack"));
+    layout(document.getElementById("layoutCream"));
+  </script>
+</body>
+</html>

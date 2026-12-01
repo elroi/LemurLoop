@@ -23,6 +23,6 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 - **BUG-4** — **natural path verified** 2026-11-30 (SM-S928B): sound + TTS on, no Stop tap; `onSpeechCompleted` → auto `ACTION_STOP_TTS` → `handleStopTts` + `onDestroy` both logged `WakeupCheck: Scheduling wakeup check`; `WakeupCheckActivity` after 1-minute delay. Manual Stop path verified earlier same day.
 - **BUG-5** — **closed (JVM)** 2026-12-01: option (2) landed — injectable `SmsSender` + `MainThreadPoster`; `AccountabilityManagerTest` throws into catch and asserts Toast is only shown from the posted main-thread action (not on the caller). Device catch still hard to force (`SEND_SMS` early-return / `"000"` does not throw); not required once the unit lock exists.
 
-## Lemur figurative digits — Phase 1 pending (2026-11-30)
+## Lemur figurative digits — art cemented; Phase 2 not started (2026-12-01)
 
-Fan-out + Stage 3 locks done; **Phase 1 (pose thumbnails + glance gate) not started** — prefer a **new chat**. Plan: `.cursor/plans/lemur_figurative_digits_f33e0136.plan.md`. Research index + gotchas: [docs/product/research/lemur-figurative-digits/README.md](../product/research/lemur-figurative-digits/README.md). Do not wire Compose/`AlarmActivity` until D1 gate passes. Remove this entry when Phase 1 is done or abandoned.
+Canonical rasters: [docs/design/lemur-figurative-digits/thumbnails/selected/](../design/lemur-figurative-digits/thumbnails/selected/) (`LOCKED.md`). Spec: [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Period = **two** marks (AM + PM), no M. Worktree `LemurLoop-lemur-digits` / `feature/lemur-figurative-digits-phase1`. Phase 2 = trace to `ImageVector` + `TimerDigits`. Ask before commit/PR.
