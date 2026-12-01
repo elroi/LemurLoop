@@ -19,17 +19,13 @@ This document tracks bugs identified in the `aNewDawnAlarmClock` project.
 *   **Fix**: `keepTimerScreenOn(timers, keepScreenOnSetting)` ANDs the setting (mirrors Stopwatch); `TimerViewModel` observes `TimerSettingsRepository`.
 *   **Status**: Merged in [PR #38](https://github.com/elroi/LemurLoop/pull/38) (`fix/timer-keep-screen-on` → `main`).
 
-## Pending Verification (Fixed in `fix/bug-fixes-2026-03`)
+## Verified (JVM)
 
 ### BUG-5: AccountabilityManager Toast Threading Crash
 *   **Issue**: `Toast.makeText()` was called from a background IO coroutine when an SMS failed, which causes an Android runtime crash.
-*   **Fix**: Wrapped the Toast call in a `Handler(Looper.getMainLooper()).post` block.
-*   **Status**: Fixed in code (`AccountabilityManager.sendSms` catch posts Toast on the main looper). **Toast-on-exception path still unverified on device** (2026-11-30): `SEND_SMS` denied → early return before `sendSms` (no Toast); with permission, `sendTextMessage("000")` does not throw (logs `SMS sent`). No crash / no `CalledFromWrongThreadException` in those runs. Hitting the `catch` needs a sync `SmsManager` throw without product changes — see options in [OPEN-THREADS.md](docs/agents/OPEN-THREADS.md).
-*   **Manual test checklist** (when a sync failure can be forced):
-    1. Set up an alarm with a **Buddy** phone number and a short accountability delay.
-    2. Force `sendSms`'s `SmsManager` call to **throw** (permission revoke alone is insufficient — it returns before `sendSms`).
-    3. Trigger the alarm and let the accountability timer elapse without dismissing.
-    4. **Expected**: Toast `toast_sms_failed` on the main thread; no crash / no `CalledFromWrongThreadException` in logcat or `cache/crash_*.txt`.
+*   **Fix**: `sendSms` catch posts Toast through `MainThreadPoster` (production: `Handler(Looper.getMainLooper())`). SMS send is behind injectable `SmsSender`.
+*   **Status**: **JVM-verified 2026-12-01** via `AccountabilityManagerTest`: throwing `SmsSender` → catch posts work to `MainThreadPoster` **before** any `Toast.makeText`; Toast runs only when that posted action executes. That locks the no-`CalledFromWrongThreadException` contract without needing a real `SmsManager` throw on device. Prior device runs (2026-11-30) never hit catch (`SEND_SMS` denied early-returns; granted + `"000"` logs `SMS sent` without throw).
+*   **Regression test**: `app/src/test/java/com/elroi/lemurloop/domain/manager/AccountabilityManagerTest.kt`.
 
 ### BUG-8: AlarmService.handleSnooze() Dropped Extras on Snooze
 *   **Issue**: `handleSnooze()` built the re-fire `Intent` for `AlarmReceiver` by hand with a manual `putExtra` chain that silently omitted `EXTRA_BRIEFING_TIMEOUT` (and, before an earlier partial fix, also omitted the Smart Wakeup extras and `EXTRA_BRIEFING_ENABLED`). Any alarm with a non-default "briefing timeout" (how long to wait for reading when TTS is off) reset to the 30s default after every snooze.
@@ -38,7 +34,7 @@ This document tracks bugs identified in the `aNewDawnAlarmClock` project.
 
 ## Open bugs (not fixed)
 
-_None currently tracked as open product bugs. Remaining item under Pending Verification: BUG-5 Toast-on-exception device path._
+_None currently tracked as open product bugs._
 
 ## Known Limitations
 

@@ -1,9 +1,6 @@
 package com.elroi.lemurloop.domain.manager
 
 import android.content.Context
-import android.os.Build
-import android.telephony.SmsManager
-import android.telephony.SubscriptionManager
 import android.util.Log
 import android.widget.Toast
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,7 +16,9 @@ import javax.inject.Singleton
 @Singleton
 class AccountabilityManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val settingsManager: SettingsManager
+    private val settingsManager: SettingsManager,
+    private val smsSender: SmsSender,
+    private val mainThreadPoster: MainThreadPoster
 ) {
 
     /**
@@ -187,25 +186,17 @@ class AccountabilityManager @Inject constructor(
 
     private fun sendSms(phoneNumber: String, message: String) {
         try {
-            val smsManager: SmsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val subId = SubscriptionManager.getDefaultSmsSubscriptionId()
-                context.getSystemService(SmsManager::class.java).createForSubscriptionId(subId)
-            } else {
-                @Suppress("DEPRECATION")
-                SmsManager.getDefault()
-            }
-
-            val parts = smsManager.divideMessage(message)
-            if (parts.size == 1) {
-                smsManager.sendTextMessage(phoneNumber, null, message, null, null)
-            } else {
-                smsManager.sendMultipartTextMessage(phoneNumber, null, parts, null, null)
-            }
+            smsSender.send(phoneNumber, message)
             Log.d("AccountabilityManager", "SMS sent to $phoneNumber: $message")
         } catch (e: Exception) {
             Log.e("AccountabilityManager", "Failed to send SMS", e)
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                Toast.makeText(context, context.getString(com.elroi.lemurloop.R.string.toast_sms_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+            // BUG-5: Toast must not run on the calling (often IO) thread.
+            mainThreadPoster.post {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.toast_sms_failed, e.message ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }

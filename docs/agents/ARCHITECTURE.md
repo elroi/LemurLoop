@@ -10,6 +10,10 @@ Layers under `app/src/main/java/com/elroi/lemurloop/` and the known Android-awar
 2. `receiver/AlarmReceiver` copies those extras into an intent for `service/AlarmService` (foreground service: sound, vibration crescendo, briefing TTS) and reschedules repeating alarms. `BootReceiver` restores alarms after reboot.
 3. `AlarmService` launches `ui/activity/AlarmActivity` (math / smile-to-dismiss, snooze). **Evasive snooze** is on-screen only: past `evasiveSnoozesBeforeMoving`, the button drifts 50 dp/s faster per extra snooze. Dismissal schedules `WakeupCheckReceiver` → `WakeupCheckActivity`; `onDestroy` schedules it too, so the check still runs when the briefing ends.
 
+### Device smoke — firing an alarm via Room (not adb)
+
+`AlarmService` / `AlarmReceiver` are not reliably startable from `adb` (non-exported; `BOOT_COMPLETED` denied from the shell). Prefer: update the Room alarm row → delete `alarm_pal_db-wal` and `alarm_pal_db-shm` (or force-stop and replace the main DB without a stale WAL) → launch the app → **toggle enable** so the ViewModel schedules. Do not assume a raw DB push alone is what the UI/scheduler sees.
+
 ### Adding a per-alarm option
 
 Touches all of: `domain/model/Alarm`, `data/local/entity/AlarmEntity` + a new Room migration, the extra constant in `service/AlarmIntentExtras`, `AndroidAlarmScheduler` (put), `AlarmReceiver` (forward — easy to miss), and `AlarmService`/`AlarmActivity` (read). Mismatched extra keys fail silently (see BUG-2 in [known_bugs.md](../../known_bugs.md)); `AlarmServiceExtrasTest` pins the key constants but does not check that every hop forwards them.
@@ -68,9 +72,9 @@ Single elapsed stopwatch on the Stopwatch home tab (not a list). Spec: [docs/sup
 
 ## Buddy accountability
 
-`domain/manager/AccountabilityManager` sends SMS (opt-in via 4-digit code handled by `SmsOptInReceiver`). Lifecycle texts (alarm saved, schedule changed, dismissed, overslept) come from `domain/buddy` (`AlarmBuddyLifecycleNotifier`, `BuddySmsTemplates`, `BuddyAlarmMaterialChange`). SMS failures run off the main thread — post any UI feedback to the main looper.
+`domain/manager/AccountabilityManager` sends SMS (opt-in via 4-digit code handled by `SmsOptInReceiver`). Lifecycle texts (alarm saved, schedule changed, dismissed, overslept) come from `domain/buddy` (`AlarmBuddyLifecycleNotifier`, `BuddySmsTemplates`, `BuddyAlarmMaterialChange`). SMS send goes through injectable `SmsSender`; failures post Toast via `MainThreadPoster` (production: main looper) — see BUG-5 in [known_bugs.md](../../known_bugs.md) and `AccountabilityManagerTest`.
 
 ## Feature status
 
 - **Sleep tracking is not implemented yet.** `SleepTrackingService` and a placeholder start/stop `SleepTrackingScreen` exist, but the README's feature list overstates it.
-- BUG-2 and BUG-4 in [known_bugs.md](../../known_bugs.md) are device-verified (2026-11-30). BUG-5’s main-looper Toast fix is in code; the Toast-on-exception catch path is still unverified on device.
+- BUG-2 and BUG-4 in [known_bugs.md](../../known_bugs.md) are device-verified (2026-11-30). BUG-5 Toast-on-exception catch is JVM-locked via `SmsSender`/`MainThreadPoster` + `AccountabilityManagerTest` (2026-12-01).
