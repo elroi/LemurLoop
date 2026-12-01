@@ -25,4 +25,6 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 
 ## Lemur figurative digits — Phase 3 done, default ON still gated (2026-12-01)
 
-Phase 1 art merged (PR #41). Phase 2 merged (PR #42). Phase 3: alarm Layout A behind Settings flag (**default OFF**); device-locked sizes `HH:mm` **118.sp** / `:ss` **54.sp**; EN figurative AM/PM, HE system period Text. Still open: optional human D1 glance-gate; founder acceptance before flipping default ON; silhouette redraw (fork 2) if taste still wants cleaner functional glyphs later.
+Phase 1 art merged (PR #41). Phase 2 merged (PR #42). Phase 3: alarm Layout A behind Settings flag (**default OFF**); device-locked sizes `HH:mm` **118.sp** / `:ss` **54.sp**; EN figurative AM/PM, HE system period Text.
+
+**2026-12-01 hold:** founder chose **hold** after Scope A device re-check prompt (Preview Layout A + timer ON/OFF path on SM-S928B) — do **not** flip `isFigurativeLemurDigitsEnabled` default ON until a later explicit accept. Still open: optional human D1 glance-gate; silhouette redraw (fork 2) if taste still wants cleaner functional glyphs on smaller surfaces.
