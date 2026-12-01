@@ -1,7 +1,7 @@
 # Lemur figurative digits — design spec (Phase 1)
 
 **Status:** Phase 1 art **cemented** (founder lock 2026-12-01).  
-**Branch / worktree:** `feature/lemur-figurative-digits-phase1` @ `/Users/elroi/Developer/LemurLoop-lemur-digits`  
+**Phase 2 branch / worktree:** `feature/lemur-figurative-digits-phase2` @ `/Users/elroi/Developer/LemurLoop-lemur-digits-phase2`  
 **Canonical art:** [`thumbnails/selected/`](thumbnails/selected/) — gallery [`thumbnails/selected/gallery.html`](thumbnails/selected/gallery.html)  
 **Lessons:** [`LESSONS.md`](LESSONS.md)  
 **Do not** wire Compose / `ImageVector` / Settings until Phase 2 starts (human D1 on this set still recommended).
@@ -166,10 +166,10 @@ Ready when Phase 2 starts:
 - [x] Colon half-advance documented (30 vs 60)
 - [x] D1 harness + agent-equivalent pass recorded
 - [ ] **Human D1 re-run** (recommended)
-- [ ] Convert SVGs → Kotlin `ImageVector` path data
-- [ ] `LemurTimeRow` + graft `TimerDigits`
-- [ ] Settings toggle (default ON only after gate acceptance)
-- [ ] JVM tests for mapping / fallback / advance math
+- [x] Convert cemented `selected/*.jpg` → Kotlin `ImageVector` path data (potrace; Phase 2)
+- [x] `LemurTimeRow` + graft `TimerDigits`
+- [x] Settings toggle (default **OFF** until founder acceptance)
+- [x] JVM tests for mapping / fallback / advance math
 
 **Stop:** no app wiring in Phase 1.
 

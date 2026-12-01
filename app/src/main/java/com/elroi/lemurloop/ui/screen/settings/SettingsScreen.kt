@@ -109,6 +109,7 @@ fun SettingsScreen(
     val hasChanges by viewModel.hasChanges.collectAsState()
     val expandedSections by viewModel.expandedSections.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
+    val isFigurativeLemurDigitsEnabled by viewModel.isFigurativeLemurDigitsEnabled.collectAsState()
     val isBriefingGenerating by viewModel.isBriefingGenerating.collectAsState()
     val generatingProgress by viewModel.generatingProgress.collectAsState()
     val previewBriefingScript by viewModel.previewBriefingScript.collectAsState()
@@ -1452,6 +1453,34 @@ fun SettingsScreen(
                                         Text(stringResource(R.string.btn_cancel))
                                     }
                                 }
+                            )
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Face, contentDescription = null, modifier = Modifier.size(24.dp))
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.settings_figurative_lemur_digits),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    stringResource(R.string.settings_figurative_lemur_digits_desc),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Switch(
+                                checked = isFigurativeLemurDigitsEnabled,
+                                onCheckedChange = { viewModel.updateIsFigurativeLemurDigitsEnabled(it) }
                             )
                         }
 

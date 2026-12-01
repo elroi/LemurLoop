@@ -164,6 +164,13 @@ object SettingsSearchRegistry {
 
         // Help & System
         SettingSearchItem(
+            id = "figurative_lemur_digits",
+            title = "Lemur figurative digits",
+            description = "Show lemur-shaped digits on the timer countdown",
+            section = "Help & System",
+            target = SettingSearchTarget.Section("HELP")
+        ),
+        SettingSearchItem(
             id = "timer_settings",
             title = "Timer",
             description = "Sound, volume, vibration, screen, and voice cues for timers",

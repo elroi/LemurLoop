@@ -808,6 +808,10 @@
     <string name="content_desc_add_timer">Add timer</string>
     <string name="content_desc_timer_settings">Timer settings</string>
     <string name="content_desc_stopwatch_settings">Stopwatch settings</string>
+    <string name="settings_figurative_lemur_digits">Lemur figurative digits</string>
+    <string name="settings_figurative_lemur_digits_desc">Use lemur-shaped digits on timer countdowns (experimental; off by default)</string>
+    <string name="search_figurative_lemur_digits_title">Lemur figurative digits</string>
+    <string name="search_figurative_lemur_digits_desc">Show lemur-shaped digits on the timer countdown</string>
     <string name="search_timer_settings_title">Timer</string>
     <string name="search_stopwatch_settings_title">Stopwatch</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is

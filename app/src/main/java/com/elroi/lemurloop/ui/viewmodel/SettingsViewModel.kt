@@ -190,6 +190,17 @@ class SettingsViewModel @Inject constructor(
     val appLanguage: StateFlow<String> = settingsManager.appLanguageFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
 
+    /** Live toggle; default OFF until founder accepts figurative digits. Not part of Save draft. */
+    val isFigurativeLemurDigitsEnabled: StateFlow<Boolean> =
+        settingsManager.isFigurativeLemurDigitsEnabledFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun updateIsFigurativeLemurDigitsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsManager.saveIsFigurativeLemurDigitsEnabled(enabled)
+        }
+    }
+
     fun setAppLanguage(value: String) {
         viewModelScope.launch {
             settingsManager.setAppLanguage(value)
