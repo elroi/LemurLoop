@@ -12,7 +12,8 @@ enum class FigurativeDigitRole {
     TimerFocus,
     TimerKeypadHero,
     TimerList,
-    TimerKeypadDigit
+    TimerKeypadDigit,
+    StopwatchFocus
 }
 
 enum class FigurativeDigitSizeStep(val storedValue: String, val multiplier: Float) {
@@ -45,7 +46,8 @@ object FigurativeDigitSizes {
         FigurativeDigitRole.AlarmHourMinute -> 118f
         FigurativeDigitRole.AlarmSeconds -> 54f
         FigurativeDigitRole.TimerFocus,
-        FigurativeDigitRole.TimerKeypadHero -> 72f
+        FigurativeDigitRole.TimerKeypadHero,
+        FigurativeDigitRole.StopwatchFocus -> 72f
         FigurativeDigitRole.TimerList -> 40f
         FigurativeDigitRole.TimerKeypadDigit -> 28f
     }

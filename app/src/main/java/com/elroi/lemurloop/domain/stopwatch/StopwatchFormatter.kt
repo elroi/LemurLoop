@@ -24,3 +24,25 @@ fun formatStopwatchElapsed(millis: Long): String {
         String.format(Locale.US, "%d:%02d:%02d.%02d", hours, minutes, seconds, centiseconds)
     }
 }
+
+/**
+ * Split a [formatStopwatchElapsed] string for Option 2 hybrid display:
+ * figurative [timeText] (`MM:SS` / `H:MM:SS`) + plain [centisecondText] (`.cc`).
+ * Returns null when the string is not `….<cc>`.
+ */
+data class StopwatchFigurativeParts(
+    val timeText: String,
+    val centisecondText: String
+)
+
+fun splitStopwatchFigurativeDisplay(formatted: String): StopwatchFigurativeParts? {
+    val dot = formatted.lastIndexOf('.')
+    if (dot <= 0 || dot >= formatted.lastIndex) return null
+    val timeText = formatted.substring(0, dot)
+    val centisecondText = formatted.substring(dot)
+    if (timeText.any { it != ':' && it !in '0'..'9' }) return null
+    if (centisecondText.length < 2 || centisecondText[0] != '.') return null
+    if (centisecondText.drop(1).any { it !in '0'..'9' }) return null
+    return StopwatchFigurativeParts(timeText = timeText, centisecondText = centisecondText)
+}
+

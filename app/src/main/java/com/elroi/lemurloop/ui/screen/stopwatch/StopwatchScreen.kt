@@ -54,6 +54,20 @@ import com.elroi.lemurloop.ui.viewmodel.StopwatchUiState
 import com.elroi.lemurloop.ui.viewmodel.StopwatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizes
+import com.elroi.lemurloop.domain.lemurdigits.LemurGlyphMapper
+import com.elroi.lemurloop.domain.lemurdigits.LemurGlyphParseResult
+import com.elroi.lemurloop.domain.stopwatch.splitStopwatchFigurativeDisplay
+import com.elroi.lemurloop.ui.lemurdigits.LemurTimeRow
+import com.elroi.lemurloop.ui.lemurdigits.constraintWidthDp
+import com.elroi.lemurloop.ui.lemurdigits.rememberFigurativeDigitsConfig
+import com.elroi.lemurloop.ui.lemurdigits.toDigitHeightDp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,13 +230,76 @@ internal fun StopwatchDigits(
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.displayLarge.copy(
         fontFeatureSettings = "tnum",
         fontWeight = FontWeight.Medium
-    )
+    ),
+    /**
+     * Option 2: detail/focus only. When true and figurative Settings ON, draw
+     * figurative `MM:SS` / `H:MM:SS` + plain Text `.cc`. List keeps default false.
+     */
+    figurativeHybrid: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
+    val config = rememberFigurativeDigitsConfig()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Text(
-            text = text,
-            style = style.copy(fontFeatureSettings = "tnum")
-        )
+        val plain: @Composable () -> Unit = {
+            Text(
+                text = text,
+                style = style.copy(fontFeatureSettings = "tnum"),
+                modifier = modifier
+            )
+        }
+        if (!figurativeHybrid || !config.enabled) {
+            plain()
+            return@CompositionLocalProvider
+        }
+        val parts = splitStopwatchFigurativeDisplay(text)
+        if (parts == null) {
+            plain()
+            return@CompositionLocalProvider
+        }
+        when (val parsed = LemurGlyphMapper.parseTimeText(parts.timeText)) {
+            LemurGlyphParseResult.Fallback -> plain()
+            is LemurGlyphParseResult.Mapped -> {
+                val tint = if (style.color == Color.Unspecified) {
+                    LocalContentColor.current
+                } else {
+                    style.color
+                }
+                val density = LocalDensity.current
+                BoxWithConstraints(modifier = modifier) {
+                    val scaledSp = FigurativeDigitSizes.scaledSp(
+                        FigurativeDigitRole.StopwatchFocus,
+                        config.sizeStep
+                    )
+                    val scaledHeightDp = scaledSp.sp.toDigitHeightDp()
+                    // Reserve ~3 char widths for plain ".cc" so clamp does not fill the row.
+                    val containerDp = constraintWidthDp(maxWidth)
+                    val glyphBudgetDp = if (containerDp <= 0f) 0f else containerDp * 0.78f
+                    val heightDpValue = FigurativeDigitSizes.clampedHeightDp(
+                        scaledHeightDp = scaledHeightDp.value,
+                        glyphs = parsed.glyphs,
+                        maxWidthDp = glyphBudgetDp
+                    )
+                    val heightDp = heightDpValue.dp
+                    val ccSp = with(density) { heightDp.toSp() }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LemurTimeRow(
+                            glyphs = parsed.glyphs,
+                            height = heightDp,
+                            tint = tint,
+                            contentDescription = text
+                        )
+                        Text(
+                            text = parts.centisecondText,
+                            style = style.copy(
+                                fontFeatureSettings = "tnum",
+                                fontSize = ccSp,
+                                color = tint
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
