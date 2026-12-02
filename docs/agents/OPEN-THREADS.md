@@ -29,12 +29,13 @@ Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + key
 
 **Device QA (2026-12-02, SM-S928B):** `pm clear` + install from `feature/figurative-default-on` — Settings **Lemur figurative digits** switch **ON** after onboarding; size step **Default** selected; timer keypad creation still shows plain `00:00:00` / digit Text. Stale “off by default” settings copy fixed in the same branch.
 
-**Device checklist (2026-12-02, SM-S928B, `feature/figurative-device-checklist`):** Large≈Default clamp on ~384 dp Preview; Compact/Default/Large Preview + Compact timer list/focus; keypad plain Text; HE 12h Preview system `AM` Text. Recorded in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Compact list/micro muddiness noted as taste (Fork 2 parked). **`fontScale` > 1** still unchecked. Human D1 still optional.
+**Device checklist (2026-12-02, SM-S928B, `feature/figurative-device-checklist`):** Large≈Default clamp on ~384 dp Preview; Compact/Default/Large Preview + Compact timer list/focus; keypad plain Text; HE 12h Preview system `AM` Text. Recorded in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Compact list/micro muddiness noted as taste (Fork 2 parked).
+
+**`fontScale` > 1 (2026-12-02, SM-S928B, `feature/figurative-fontscale-qa`):** `font_scale=1.3` — Preview Compact **761×282** / Default **896×332** / Large **900×333** (Large≈Default under width clamp; same as fontScale 1.0 px). Timer focus+list figurative OK; keypad plain Text; stopwatch detail hybrid + plain `.cc` readable. No code fix. Screenshots: primary `tmp/figurative-fontscale-qa/`. Checklist box checked in SPEC.
 
 **Still open:**
 
-- `fontScale` > 1 clamp merge check (device).
 - Optional human D1 glance-gate.
-- **Stopwatch figurative graft (policy locked, execution not started):** `.cc` / centisecond **Option 2** locked 2026-12-02 in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) — focus hybrid (figurative `MM:SS` / `H:MM:SS` + plain `.cc`); list / laps / shade stay plain `Text`; role `StopwatchFocus` **72.sp**; reuse size step + typed clamp; **no** figurative `.` glyph. **Try-on accepted 2026-12-02 (SM-S928B):** detail hybrid + list plain. Still measure ~60 Hz focus cost when hardening; no timer-ring.
+- Stopwatch ~60 Hz focus cost measure (hardening); no timer-ring.
 
 **Fork 2 silhouette — parked (founder 2026-12-02):** Explicit create→inspect on `feature/figurative-fork2-silhouette`. Candidates in [thumbnails/fork2/](../design/lemur-figurative-digits/thumbnails/fork2/) (digits 0–9, gallery + drafts). Taste verdict: **looks bad** — do **not** cement over `selected/`, do **not** ImageVector-wire. Phase 1 cute set remains ship source. Reopen only on a new explicit founder ask (not a quiet size bump).
