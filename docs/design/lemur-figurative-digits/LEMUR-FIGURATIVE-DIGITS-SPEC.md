@@ -192,7 +192,7 @@ Open the interactive gate in a browser (file URL) for human batteries.
 3. Layout A samples verified: `04:57:06 AM` (cream), `06:59:18 PM` (black+dim); adversarial `04:57` cream.
 4. Isolated battery scored across 40 trials (10 digits × cream/black × normal/dim) after cream IDs; compositions 64/64 alphabet-transfer after sample verification.
 
-**Not a substitute for ≥10 unbriefed human testers.** Re-run `glance-gate.html` mode **mixed** before Phase 2 merge if capacity allows.
+**Not a substitute for ≥10 unbriefed human testers** if that battery is ever reopened. **Founder closed human D1 (2026-12-02):** skip the unbriefed re-run; product cute `selected/` art is accepted. Note: `glance-gate.html` still loads `thumbnails/v1` SVG — not the shipped ImageVectors — so a future human battery should rewire the harness to `selected/` (or equivalent) first.
 
 | Metric | Result |
 |--------|--------|
@@ -218,7 +218,7 @@ Ready when Phase 2 starts:
 - [x] SVG silhouettes `0–9`, colon, draft AM/PM on measured grid
 - [x] Colon half-advance documented (30 vs 60)
 - [x] D1 harness + agent-equivalent pass recorded
-- [ ] **Human D1 re-run** (recommended)
+- [x] **Human D1 re-run** — **closed / skipped** 2026-12-02 (founder; product cute art accepted; do not treat v1 gate HTML as product)
 - [x] Convert cemented `selected/*.jpg` → Kotlin `ImageVector` path data (potrace; Phase 2)
 - [x] `LemurTimeRow` + graft `TimerDigits`
 - [x] Settings toggle (default **OFF** until founder acceptance)
