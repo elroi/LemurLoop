@@ -162,7 +162,10 @@ private fun StopwatchDetailBody(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        StopwatchDigits(text = formatStopwatchElapsed(elapsed))
+        StopwatchDigits(
+            text = formatStopwatchElapsed(elapsed),
+            figurativeHybrid = true
+        )
         StopwatchControls(
             phase = session.phase,
             canLap = canLap,

@@ -35,6 +35,6 @@ Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + key
 
 - `fontScale` > 1 clamp merge check (device).
 - Optional human D1 glance-gate.
-- **Stopwatch figurative follow-up:** needs `.cc` / centisecond display policy + role + clamp. Step is reused when wired, not automatic. Note: long figurative strings updating at **60 Hz** can be expensive — measure before grafting.
+- **Stopwatch figurative graft (policy locked, execution not started):** `.cc` / centisecond **Option 2** locked 2026-12-02 in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) — focus hybrid (figurative `MM:SS` / `H:MM:SS` + plain `.cc`); list / laps / shade stay plain `Text`; role `StopwatchFocus` **72.sp**; reuse size step + typed clamp; **no** figurative `.` glyph. **Try-on accepted 2026-12-02 (SM-S928B):** detail hybrid + list plain. Still measure ~60 Hz focus cost when hardening; no timer-ring.
 
 **Fork 2 silhouette — parked (founder 2026-12-02):** Explicit create→inspect on `feature/figurative-fork2-silhouette`. Candidates in [thumbnails/fork2/](../design/lemur-figurative-digits/thumbnails/fork2/) (digits 0–9, gallery + drafts). Taste verdict: **looks bad** — do **not** cement over `selected/`, do **not** ImageVector-wire. Phase 1 cute set remains ship source. Reopen only on a new explicit founder ask (not a quiet size bump).

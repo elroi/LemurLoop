@@ -32,6 +32,21 @@ class FigurativeDigitSizesTest {
     }
 
     @Test
+    fun baselineSp_stopwatchFocus_matchesTimerFocus72() {
+        assertEquals(72f, FigurativeDigitSizes.baselineSp(FigurativeDigitRole.StopwatchFocus), 0.001f)
+        assertEquals(
+            FigurativeDigitSizes.scaledSp(FigurativeDigitRole.TimerFocus, FigurativeDigitSizeStep.Default),
+            FigurativeDigitSizes.scaledSp(FigurativeDigitRole.StopwatchFocus, FigurativeDigitSizeStep.Default),
+            0.001f
+        )
+        assertEquals(
+            72f * 0.85f,
+            FigurativeDigitSizes.scaledSp(FigurativeDigitRole.StopwatchFocus, FigurativeDigitSizeStep.Compact),
+            0.001f
+        )
+    }
+
+    @Test
     fun scaledSp_largeTimerFocus_appliesMultiplier() {
         val scaled = FigurativeDigitSizes.scaledSp(
             role = FigurativeDigitRole.TimerFocus,

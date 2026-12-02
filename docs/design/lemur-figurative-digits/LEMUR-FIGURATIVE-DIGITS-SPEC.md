@@ -18,7 +18,7 @@ Settings figurative toggle **default ON** after founder accept **2026-12-02** (`
 | Keypad presets | Always plain `Text` when figurative ON (Gate 2A) |
 | Clamp | `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **container** `BoxWithConstraints` width |
 | Config read | Combined `(enabled, sizeStep)` from one Preferences snapshot |
-| Stopwatch | Not a consumer until a follow-up `.cc` policy |
+| Stopwatch | **`.cc` policy locked 2026-12-02** (Option 2) — see [Stopwatch `.cc` policy](#stopwatch-cc-policy-locked-2026-12-02); detail hybrid **try-on accepted** SM-S928B |
 
 ### Device checklist (size scale)
 
@@ -46,14 +46,38 @@ If list/micro taste fails, document — do **not** silently redraw art (fork 2 s
 
 **Period lock:** English 12-hour uses **two** figurative marks only (`LemurPeriodAm`, `LemurPeriodPm`). **No separate M glyph.** Each mark is a full period badge (not A+M / P+M letter spelling).
 
+**No figurative decimal point:** the alphabet has no `.` glyph. Stopwatch centiseconds use plain `Text` (see policy below). Do **not** invent a figurative `.` unless a future founder lock explicitly requires one (art would be a separate pass).
+
 Older GenerateImage rounds (`v2`…`v5`) and SVG `v1` are kept for history; **do not ship from those folders.**
+
+## Stopwatch `.cc` policy (locked 2026-12-02)
+
+**Founder OK:** Option 2 — hybrid figurative time + plain centiseconds. **Try-on accepted 2026-12-02 (SM-S928B):** detail `StopwatchDigits(figurativeHybrid = true)`; list/laps/shade stay plain. Do not invent timer-ring consumers from this lock.
+
+Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:SS.cc` at/above 1 hour (literal `.`). UI tick ≈ 60 Hz (`delay(16)`). Alphabet maps `0–9` + `:`; `.` forces whole-row fallback if naively parsed.
+
+| Lock | Value |
+|------|--------|
+| Policy | **Hybrid:** figurative digits + colons for the time portion; **plain `Text` for `.` + `cc`** |
+| Focus / detail | When figurative Settings ON: figurative `MM:SS` or `H:MM:SS`, then plain `.cc` beside it. When OFF: whole row plain `Text` as today |
+| List (home cards) | **Plain `Text` whole elapsed** even when figurative ON (same idea as timer keypad creation — avoid Compact mud + multi-card 60 Hz ImageVector cost) |
+| Lap rows / shade / notification | Stay plain `Text` (formatter string only; not figurative consumers) |
+| Hours form | Same hybrid: figurative `H:MM:SS` + plain `.cc`; hours stay unpadded when &lt; 10 (formatter behavior unchanged) |
+| Role | Add `FigurativeDigitRole.StopwatchFocus` baseline **72.sp** (= `TimerFocus`) when grafting; **no `StopwatchList` role in v1** |
+| Size step | Reuse Compact **0.85** / Default **1.0** / Large **1.15** on `StopwatchFocus` only |
+| Clamp | Same pipeline as timer/alarm: `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **focus container** width. Expect Large≈Default on narrow widths; hours row is longer than `MM:SS` |
+| Plain `.cc` sizing | Match the focus row’s effective digit height (or Material companion style locked at graft time) so the hybrid row reads as one clock, not two scales |
+| Art | **No new glyphs** — no figurative `.` |
+| Out of scope | Timer-ring digits; list figurative; Fork 2 redraw |
+| Perf gate | **Measure before graft** — single focus `LemurTimeRow` (or equivalent) updating ~60 Hz. Do not graft list figurative in the same change without a separate founder OK |
+| Execution | Detail hybrid grafted + try-on accepted 2026-12-02; measure ~60 Hz when hardening; no timer-ring / list figurative without a new OK |
 
 ## Product locks (from amended plan)
 
 | Lock | Value |
 |------|--------|
 | Tier | Functional mono silhouettes (Tier A); delight color later |
-| Surfaces v1 | Timer focus first (Phase 2); alarm Layout A (Phase 3); not stopwatch / timer-ring digits |
+| Surfaces v1 | Timer focus first (Phase 2); alarm Layout A (Phase 3); stopwatch per [`.cc` policy](#stopwatch-cc-policy-locked-2026-12-02) after graft OK; not timer-ring digits |
 | Alarm layout | **A** — big `HH:mm`, small `:ss`, lemur AM/PM marks |
 | Period marks | **Two** marks (AM + PM); no M character |
 | Assets runtime (Phase 2+) | Kotlin `ImageVector` (trace from cemented rasters) |
