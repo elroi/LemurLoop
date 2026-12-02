@@ -29,9 +29,11 @@ Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + key
 
 **Device QA (2026-12-02, SM-S928B):** `pm clear` + install from `feature/figurative-default-on` — Settings **Lemur figurative digits** switch **ON** after onboarding; size step **Default** selected; timer keypad creation still shows plain `00:00:00` / digit Text. Stale “off by default” settings copy fixed in the same branch.
 
+**Device checklist (2026-12-02, SM-S928B, `feature/figurative-device-checklist`):** Large≈Default clamp on ~384 dp Preview; Compact/Default/Large Preview + Compact timer list/focus; keypad plain Text; HE 12h Preview system `AM` Text. Recorded in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Compact list/micro muddiness noted as taste (Fork 2 parked). **`fontScale` > 1** still unchecked. Human D1 still optional.
+
 **Still open:**
 
-- Remaining device checklist in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (list Compact muddiness; Large≈Default on ~360 dp; HE 12h Preview; optional D1).
+- `fontScale` > 1 clamp merge check (device).
 - Optional human D1 glance-gate.
 - **Stopwatch figurative follow-up:** needs `.cc` / centisecond display policy + role + clamp. Step is reused when wired, not automatic. Note: long figurative strings updating at **60 Hz** can be expensive — measure before grafting.
 
