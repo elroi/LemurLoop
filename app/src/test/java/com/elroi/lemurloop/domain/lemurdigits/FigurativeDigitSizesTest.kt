@@ -1,6 +1,7 @@
 package com.elroi.lemurloop.domain.lemurdigits
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FigurativeDigitSizesTest {
@@ -66,6 +67,17 @@ class FigurativeDigitSizesTest {
         assertEquals(FigurativeDigitSizeStep.Compact, FigurativeDigitSizeStep.fromStored("compact"))
         assertEquals(FigurativeDigitSizeStep.Default, FigurativeDigitSizeStep.fromStored("default"))
         assertEquals(FigurativeDigitSizeStep.Large, FigurativeDigitSizeStep.fromStored("large"))
+    }
+
+    @Test
+    fun figurativeDigitsConfig_missingPreference_defaultsEnabledTrue() {
+        assertTrue(FigurativeDigitsConfig.DEFAULT_ENABLED)
+        assertEquals(
+            "Founder accepted Settings default ON (2026-12-02); cold/missing key must be enabled",
+            true,
+            FigurativeDigitsConfig().enabled
+        )
+        assertEquals(FigurativeDigitsConfig.DEFAULT_ENABLED, FigurativeDigitsConfig().enabled)
     }
 
     @Test

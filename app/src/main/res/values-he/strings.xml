@@ -814,7 +814,7 @@
     <string name="content_desc_add_stopwatch">הוסף סטופר</string>
     <string name="content_desc_stopwatch_settings">הגדרות סטופר</string>
     <string name="settings_figurative_lemur_digits">ספרות למור פיגורטיביות</string>
-    <string name="settings_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בשעון מעורר ובתצוגות הטיימר (לא בלוח המקשים; ניסיוני; כבוי כברירת מחדל)</string>
+    <string name="settings_figurative_lemur_digits_desc">הצגת ספרות בצורת למור בשעון מעורר ובתצוגות הטיימר (לא בלוח המקשים)</string>
     <string name="settings_figurative_digit_size">גודל ספרות פיגורטיביות</string>
     <string name="settings_figurative_digit_size_desc">קומפקטי, ברירת מחדל או גדול כשהספרות הפיגורטיביות פועלות</string>
     <string name="settings_figurative_digit_size_compact">קומפקטי</string>

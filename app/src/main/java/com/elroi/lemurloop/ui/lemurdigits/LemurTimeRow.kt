@@ -89,7 +89,7 @@ fun rememberFigurativeDigitsConfig(): FigurativeDigitsConfig {
 }
 
 /**
- * Live DataStore flag; defaults to false until the preference is written.
+ * Live DataStore flag; cold/missing key uses [FigurativeDigitsConfig.DEFAULT_ENABLED].
  * Delegates to [rememberFigurativeDigitsConfig].
  */
 @Composable
