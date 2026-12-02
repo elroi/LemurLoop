@@ -69,8 +69,8 @@ Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:
 | Plain `.cc` sizing | Match the focus row’s effective digit height (or Material companion style locked at graft time) so the hybrid row reads as one clock, not two scales |
 | Art | **No new glyphs** — no figurative `.` |
 | Out of scope | Timer-ring digits; list figurative; Fork 2 redraw |
-| Perf gate | **Measure before graft** — single focus `LemurTimeRow` (or equivalent) updating ~60 Hz. Do not graft list figurative in the same change without a separate founder OK |
-| Execution | Detail hybrid grafted + try-on accepted 2026-12-02; measure ~60 Hz when hardening; no timer-ring / list figurative without a new OK |
+| Perf gate | **Measured 2026-12-02 (hardening)** — single detail focus updating ~60 Hz via `adb dumpsys gfxinfo` (script: [tools/measure-stopwatch-focus-gfxinfo.sh](tools/measure-stopwatch-focus-gfxinfo.sh)). **Pass:** hybrid p99 ≤ 16.67 ms (60 Hz tick budget) and within ≈2 ms of plain Text OFF; missed vsync = 0. Do **not** treat 120 Hz “janky %” alone as fail (panel deadline ≈8.3 ms). Do not graft list figurative without a separate founder OK |
+| Execution | Detail hybrid grafted + try-on accepted 2026-12-02; **~60 Hz measure done 2026-12-02 (SM-S928B):** Default hybrid p99 **11 ms** vs plain OFF **10 ms** (rerun hybrid p99 **11 ms**); Large hybrid p99 **12 ms**; GPU p99 ≈2 ms; **keep as-is / no code fix**. Evidence: primary `tmp/stopwatch-figurative-perf/` (NOTES.md). No timer-ring / list figurative without a new OK |
 
 ## Product locks (from amended plan)
 
