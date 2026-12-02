@@ -31,6 +31,8 @@ Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + key
 
 **Still open:**
 
-- Remaining device checklist in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (list Compact muddiness; Large≈Default on ~360 dp; HE 12h Preview; optional D1). Fork 2 silhouette redraw if list stays muddy — **do not** silently redraw art.
+- Remaining device checklist in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (list Compact muddiness; Large≈Default on ~360 dp; HE 12h Preview; optional D1).
 - Optional human D1 glance-gate.
 - **Stopwatch figurative follow-up:** needs `.cc` / centisecond display policy + role + clamp. Step is reused when wired, not automatic. Note: long figurative strings updating at **60 Hz** can be expensive — measure before grafting.
+
+**Fork 2 silhouette — parked (founder 2026-12-02):** Explicit create→inspect on `feature/figurative-fork2-silhouette`. Candidates in [thumbnails/fork2/](../design/lemur-figurative-digits/thumbnails/fork2/) (digits 0–9, gallery + drafts). Taste verdict: **looks bad** — do **not** cement over `selected/`, do **not** ImageVector-wire. Phase 1 cute set remains ship source. Reopen only on a new explicit founder ask (not a quiet size bump).
