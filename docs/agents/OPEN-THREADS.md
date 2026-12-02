@@ -23,13 +23,14 @@ The original fix (`claude/countdown-rhythm-fix-9lyls2`, PR #29) is **merged to `
 - **BUG-4** — **natural path verified** 2026-11-30 (SM-S928B): sound + TTS on, no Stop tap; `onSpeechCompleted` → auto `ACTION_STOP_TTS` → `handleStopTts` + `onDestroy` both logged `WakeupCheck: Scheduling wakeup check`; `WakeupCheckActivity` after 1-minute delay. Manual Stop path verified earlier same day.
 - **BUG-5** — **closed (JVM)** 2026-12-01: option (2) landed — injectable `SmsSender` + `MainThreadPoster`; `AccountabilityManagerTest` throws into catch and asserts Toast is only shown from the posted main-thread action (not on the caller). Device catch still hard to force (`SEND_SMS` early-return / `"000"` does not throw); not required once the unit lock exists.
 
-## Lemur figurative digits — size scale + keypad plain Text; default ON still gated (2026-12-01)
+## Lemur figurative digits — size scale + keypad plain Text; default ON accepted (2026-12-02)
 
-Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49 branch): shared `FigurativeDigitSizes` + Compact/Default/Large; alarm Default `HH:mm` **118.sp** / `:ss` **54.sp`; unit-safe clamp; combined `(enabled, step)` config. **Keypad creation UI** (hero, digit keys, presets) is plain `Text` even when figurative ON; focus/list/alarm stay figurative. Fan-out corpus: [docs/product/research/figurative-digit-sizes/](../product/research/figurative-digit-sizes/).
+Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + keypad plain Text (PR #50). Shared `FigurativeDigitSizes` + Compact/Default/Large; alarm Default `HH:mm` **118.sp** / `:ss` **54.sp`. **Keypad creation UI** stays plain `Text` when figurative ON; focus/list/alarm stay figurative. **Founder accept 2026-12-02:** Settings / missing-key default is **ON** (`FigurativeDigitsConfig.DEFAULT_ENABLED`). Fan-out corpus: [docs/product/research/figurative-digit-sizes/](../product/research/figurative-digit-sizes/).
+
+**Device QA (2026-12-02, SM-S928B):** `pm clear` + install from `feature/figurative-default-on` — Settings **Lemur figurative digits** switch **ON** after onboarding; size step **Default** selected; timer keypad creation still shows plain `00:00:00` / digit Text. Stale “off by default” settings copy fixed in the same branch.
 
 **Still open:**
 
-- Founder **hold** on Settings default ON — do **not** flip `isFigurativeLemurDigitsEnabled` until a later explicit accept.
-- Device checklist in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (list Compact muddiness noted; Large≈Default on ~360 dp; HE 12h Preview). Fork 2 silhouette redraw if list stays muddy — **do not** silently redraw art.
+- Remaining device checklist in [LEMUR-FIGURATIVE-DIGITS-SPEC.md](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md) (list Compact muddiness; Large≈Default on ~360 dp; HE 12h Preview; optional D1). Fork 2 silhouette redraw if list stays muddy — **do not** silently redraw art.
 - Optional human D1 glance-gate.
 - **Stopwatch figurative follow-up:** needs `.cc` / centisecond display policy + role + clamp. Step is reused when wired, not automatic. Note: long figurative strings updating at **60 Hz** can be expensive — measure before grafting.

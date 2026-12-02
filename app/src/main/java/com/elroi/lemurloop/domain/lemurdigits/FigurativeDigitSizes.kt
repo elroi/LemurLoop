@@ -28,9 +28,17 @@ enum class FigurativeDigitSizeStep(val storedValue: String, val multiplier: Floa
 
 /** Combined figurative flag + size step from one Preferences snapshot. */
 data class FigurativeDigitsConfig(
-    val enabled: Boolean = false,
+    val enabled: Boolean = DEFAULT_ENABLED,
     val sizeStep: FigurativeDigitSizeStep = FigurativeDigitSizeStep.Default
-)
+) {
+    companion object {
+        /**
+         * Fresh-install / missing DataStore key default.
+         * Founder accepted default ON 2026-12-02 (was held OFF after 2026-12-01 re-check).
+         */
+        const val DEFAULT_ENABLED: Boolean = true
+    }
+}
 
 object FigurativeDigitSizes {
     fun baselineSp(role: FigurativeDigitRole): Float = when (role) {

@@ -278,7 +278,7 @@ class SettingsManager @Inject constructor(
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         /**
          * Figurative lemur digits on alarm Layout A and TimerDigits.
-         * Default OFF until founder accepts the cemented alphabet.
+         * Missing-key default is [FigurativeDigitsConfig.DEFAULT_ENABLED] (ON after founder accept 2026-12-02).
          */
         val IS_FIGURATIVE_LEMUR_DIGITS_ENABLED =
             booleanPreferencesKey("is_figurative_lemur_digits_enabled")
@@ -312,7 +312,7 @@ class SettingsManager @Inject constructor(
     }
 
     val isFigurativeLemurDigitsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: false
+        preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: FigurativeDigitsConfig.DEFAULT_ENABLED
     }
 
     val figurativeLemurDigitSizeStepFlow: Flow<FigurativeDigitSizeStep> =
@@ -324,7 +324,7 @@ class SettingsManager @Inject constructor(
     val figurativeDigitsConfigFlow: Flow<FigurativeDigitsConfig> =
         context.dataStore.data.map { preferences ->
             FigurativeDigitsConfig(
-                enabled = preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: false,
+                enabled = preferences[IS_FIGURATIVE_LEMUR_DIGITS_ENABLED] ?: FigurativeDigitsConfig.DEFAULT_ENABLED,
                 sizeStep = FigurativeDigitSizeStep.fromStored(
                     preferences[FIGURATIVE_LEMUR_DIGIT_SIZE_STEP]
                 )

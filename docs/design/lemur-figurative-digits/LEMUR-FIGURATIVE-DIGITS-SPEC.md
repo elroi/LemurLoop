@@ -3,7 +3,7 @@
 **Status:** Phase 1 art **cemented** (founder lock 2026-12-01). Phase 2 merged (PR #42). Phase 3 merged (PR #43): alarm Layout A behind Settings flag.  
 **Canonical art:** [`thumbnails/selected/`](thumbnails/selected/) — gallery [`thumbnails/selected/gallery.html`](thumbnails/selected/gallery.html)  
 **Lessons:** [`LESSONS.md`](LESSONS.md)  
-Settings figurative toggle remains **default OFF** until founder acceptance after device review. **Hold 2026-12-01:** founder chose hold after Scope A re-check — leave default OFF until a later explicit accept.
+Settings figurative toggle **default ON** after founder accept **2026-12-02** (`FigurativeDigitsConfig.DEFAULT_ENABLED`). Prior **2026-12-01** hold OFF is superseded. Explicit DataStore OFF still wins over the missing-key default.
 
 **Alarm Layout A sizes (device-locked 2026-12-01, SM-S928B):** figurative `HH:mm` **118.sp**, figurative `:ss` / period **54.sp** at size-step **Default** (`FigurativeDigitSizes` / `AlarmFigurativeClock.kt`). Do not shrink Default back to the legacy 64.sp Text height without a new founder pass.
 
@@ -29,7 +29,7 @@ Run with figurative **ON**, then confirm **OFF** restores Material text sizes:
 - [ ] Keypad presets remain **plain Text** (not figurative)
 - [ ] `fontScale` > 1 — digits scale then clamp; Default/Large may merge on narrow widths
 - [ ] HE 12h Preview — system period `Text` at scaled seconds size, `maxLines = 1`
-- [ ] Figurative Settings default remains **OFF** on a fresh install / clear data
+- [x] Figurative Settings default is **ON** on a fresh install / clear data (explicit OFF still persists) — verified 2026-12-02 SM-S928B
 
 If list/micro taste fails, document — do **not** silently redraw art (fork 2 stays parked).
 

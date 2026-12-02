@@ -3,6 +3,7 @@ package com.elroi.lemurloop.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitsConfig
 import com.elroi.lemurloop.domain.manager.SettingsManager
 import com.elroi.lemurloop.domain.manager.AlarmDefaults
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -191,10 +192,10 @@ class SettingsViewModel @Inject constructor(
     val appLanguage: StateFlow<String> = settingsManager.appLanguageFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
 
-    /** Live toggle; default OFF until founder accepts figurative digits. Not part of Save draft. */
+    /** Live toggle; missing-key / cold start uses [FigurativeDigitsConfig.DEFAULT_ENABLED]. Not part of Save draft. */
     val isFigurativeLemurDigitsEnabled: StateFlow<Boolean> =
         settingsManager.isFigurativeLemurDigitsEnabledFlow
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FigurativeDigitsConfig.DEFAULT_ENABLED)
 
     /** Live size step; applied only when figurative digits are ON. Not part of Save draft. */
     val figurativeLemurDigitSizeStep: StateFlow<FigurativeDigitSizeStep> =
