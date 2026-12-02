@@ -24,12 +24,14 @@ Settings figurative toggle **default ON** after founder accept **2026-12-02** (`
 
 Run with figurative **ON**, then confirm **OFF** restores Material text sizes:
 
-- [ ] Compact / Default / Large — alarm ringing Preview (Layout A); Large may ≈ Default on ~360 dp (clamp-only)
-- [ ] Same three steps — timer focus, timer list (label + menu still readable), keypad hero + digit keys
-- [ ] Keypad presets remain **plain Text** (not figurative)
-- [ ] `fontScale` > 1 — digits scale then clamp; Default/Large may merge on narrow widths
-- [ ] HE 12h Preview — system period `Text` at scaled seconds size, `maxLines = 1`
+- [x] Compact / Default / Large — alarm ringing Preview (Layout A); Large may ≈ Default on ~360 dp (clamp-only) — **2026-12-02 SM-S928B** (~384 dp @450 density): Preview clock bounds Default **896×332** px vs Large **900×333** px (≈ same; width clamp). Compact Preview **761×282** px.
+- [x] Same three steps — timer focus, timer list (label + menu still readable), keypad hero + digit keys — Compact timer list card figurative countdown readable; Pause / +1:00 / menu present. Keypad creation hero stayed plain `Text` (`00:00:00`).
+- [x] Keypad presets remain **plain Text** (not figurative) — `00:01:00` / digit pad Text nodes while figurative ON.
+- [ ] `fontScale` > 1 — digits scale then clamp; Default/Large may merge on narrow widths — **not re-run** this pass.
+- [x] HE 12h Preview — system period `Text` at scaled seconds size, `maxLines = 1` — Hebrew locale + system `time_12_24=12`: Preview showed figurative `HH:mm` / `:ss` with separate system **`AM`** Text (~54 dp tall); dismiss label Hebrew. Restored English after.
 - [x] Figurative Settings default is **ON** on a fresh install / clear data (explicit OFF still persists) — verified 2026-12-02 SM-S928B
+
+**Compact list / micro muddiness (taste, not a code bug):** Compact timer-list digits and Compact Preview `:ss` still look speckly / abstracted vs Default. Fork 2 silhouette redraw was parked for taste (2026-12-02) — do **not** silently redraw or quiet-bump size.
 
 If list/micro taste fails, document — do **not** silently redraw art (fork 2 stays parked).
 
