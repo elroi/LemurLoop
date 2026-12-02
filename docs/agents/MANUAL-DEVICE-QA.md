@@ -23,6 +23,10 @@ Gotchas from walking checklists on a real phone. Keep this short; product rules 
 ## UI automation on a personal phone
 
 - Confirm LemurLoop is the resumed activity before each tap. Other apps (e.g. Duolingo) stealing focus make misses look like product bugs.
+- **PIN / biometric lock blocks UIAutomator.** `wm dismiss-keyguard` is not enough when a PIN is set. Stop and ask the founder to unlock; do not guess the PIN.
+- **USB + wireless debugging** can both show the same SM-S928B (`adb devices` → two serials). Set `ANDROID_SERIAL=…` (or `adb -s`) every session or dumps/taps fail with “more than one device.”
+- **Figurative digit size (Compact/Default/Large):** Settings → **Help & System**, then scroll to the segmented control. Settings search can find the figurative titles but does not expose the size chips.
+- **Figurative clamp / fontScale QA:** Edit Alarm → **Preview**; compare the time-row `content-desc` bounds in px across size steps (and at `font_scale` > 1). Large≈Default under width clamp is expected on ~384 dp Preview — see figurative `LESSONS.md` / SPEC device checklist.
 
 ## Timer voice cues
 
