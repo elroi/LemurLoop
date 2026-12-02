@@ -37,3 +37,13 @@ Trace from **`selected/*.jpg`**, not from `v1` SVG or unpicked `v2`–`v5` draft
 5. **Fan-out on judgement plans pays.** Stage 1/2 corpus: [`docs/product/research/figurative-digit-sizes/`](../../product/research/figurative-digit-sizes/). Soft optionality and unit-mismatched clamps are exactly what independent reviews catch.
 6. **Stopwatch is not automatic.** Reuse the size step only after a dedicated `.cc` / centisecond policy + role + clamp. Long figurative strings at 60 Hz are a follow-up risk (see OPEN-THREADS).
 7. **List Compact can look muddy.** Device QA after size scale: timer-list digits at Compact may still feel dirty. Do **not** silently redraw art. Fork 2 silhouette pass was tried and **parked for taste** (2026-12-02); reopen only on an explicit founder ask. **2026-12-02 checklist:** Compact timer-list + Compact Preview `:ss` still muddy/abstract vs Default; Large≈Default on SM-S928B (~384 dp) — Preview clock px Default 896×332 ≈ Large 900×333.
+
+## Process — art, QA, settings (2026-12-02)
+
+1. **Create → inspect → decide before `ImageVector`.** Fork 2 (and any redraw) stays in `thumbnails/…` until founder cements; do not wire Compose from unpicked drafts.
+2. **Phase 1 refs poison style shifts.** Feeding cemented cute `selected/*.jpg` into GenerateImage reintroduces white-mask faces. For Tier A silhouettes, prompt without those refs (or with strong no-face constraints) and compare in a gallery.
+3. **Floating ear nubs recreate mud.** Detached squares/triangles at Compact read as speckles — the same failure mode as cute faces at small size. Ear/tail cues must be **fused** into the filled stroke or omitted.
+4. **Clamp proof = Preview clock bounds.** On device, Edit Alarm → **Preview** (not adb-started `AlarmService`). Compare uiautomator `content-desc` time-row bounds in px across Compact/Default/Large (e.g. Default ≈ Large under width clamp).
+5. **App language is not in Settings search.** `SettingsSearch` has no Language row — searching “Language” / “Hebrew” finds nothing. Path: Settings → **Help & System** → **App language**.
+6. **Preserve gitignored QA artifacts before worktree teardown.** Device screencaps under worktree `tmp/` are lost on `worktree remove` unless copied first (e.g. primary `tmp/device-checklist-pr53/`).
+7. **Park notes belong on `main`.** Taste-fail / checklist results go in SPEC + OPEN-THREADS + this file via a docs PR so other agents do not retry a parked redraw or re-run a finished checklist.
