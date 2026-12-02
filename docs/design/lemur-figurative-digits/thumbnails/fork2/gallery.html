@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fork 2 silhouette candidates — digits 0–9</title>
+  <style>
+    :root { --cream: #fff8e1; --teal: #0a8e7a; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #141414;
+      color: #eee;
+      padding: 24px;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; }
+    .lead { color: #a8a8a8; margin: 0 0 20px; max-width: 44rem; line-height: 1.45; font-size: 0.92rem; }
+    h2 { font-size: 0.95rem; color: var(--teal); margin: 28px 0 12px; font-weight: 600; }
+    .pair-row { display: flex; flex-wrap: wrap; gap: 18px; }
+    .pair {
+      width: 220px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #1c1c1c;
+      border: 1px solid #2a2a2a;
+    }
+    .pair .label {
+      font-size: 0.85rem;
+      color: #bbb;
+      margin-bottom: 10px;
+      letter-spacing: 0.04em;
+    }
+    .pair .cols { display: flex; gap: 10px; }
+    .pair .col { flex: 1; text-align: center; }
+    .pair img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      background: var(--cream);
+      display: block;
+    }
+    .pair .col span {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      color: #888;
+    }
+    .compact-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      padding: 16px;
+      border-radius: 14px;
+      background: #1c1c1c;
+      border: 1px solid #2a2a2a;
+      max-width: 720px;
+    }
+    .compact-row .block { text-align: center; }
+    .compact-row img {
+      height: 40px;
+      width: auto;
+      background: var(--cream);
+      border-radius: 6px;
+      display: block;
+    }
+    .compact-row span {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.65rem;
+      color: #777;
+    }
+    .path { font-family: ui-monospace, monospace; font-size: 0.75rem; color: #666; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Fork 2 — silhouette candidates (digits only)</h1>
+  <p class="lead">
+    <strong>Not cemented.</strong> Approach 1: bold Tier A silhouettes, no white-mask faces.
+    Left = Phase 1 <code>selected/</code>; right = <code>fork2/</code>.
+    Compact strip ≈ list-scale muddiness glance. Colon / AM / PM not in this round.
+  </p>
+
+  <h2>Side-by-side (full)</h2>
+  <div class="pair-row" id="pairs"></div>
+
+  <h2>Compact ~40px — Phase 1 selected</h2>
+  <div class="compact-row" id="compactSelected"></div>
+
+  <h2>Compact ~40px — Fork 2 candidates</h2>
+  <div class="compact-row" id="compactFork2"></div>
+
+  <p class="path">file://…/thumbnails/fork2/gallery.html</p>
+
+  <script>
+    const digits = [...Array(10)].map((_, i) => String(i));
+    const pairs = document.getElementById("pairs");
+    digits.forEach((d) => {
+      const el = document.createElement("div");
+      el.className = "pair";
+      el.innerHTML = `
+        <div class="label">${d}</div>
+        <div class="cols">
+          <div class="col">
+            <img src="../selected/digit-${d}.jpg" alt="selected ${d}" />
+            <span>selected</span>
+          </div>
+          <div class="col">
+            <img src="digit-${d}.jpg" alt="fork2 ${d}" />
+            <span>fork2</span>
+          </div>
+        </div>`;
+      pairs.appendChild(el);
+    });
+
+    function fillCompact(id, prefix) {
+      const row = document.getElementById(id);
+      digits.forEach((d) => {
+        const el = document.createElement("div");
+        el.className = "block";
+        el.innerHTML = `
+          <img src="compact-preview/${prefix}${d}.jpg" alt="${prefix}${d}" />
+          <span>${d}</span>`;
+        row.appendChild(el);
+      });
+    }
+    fillCompact("compactSelected", "selected-digit-");
+    fillCompact("compactFork2", "digit-");
+  </script>
+</body>
+</html>
