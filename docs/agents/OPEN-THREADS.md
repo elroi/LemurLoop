@@ -35,9 +35,10 @@ Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + key
 
 **Stopwatch ~60 Hz focus cost (2026-12-02, SM-S928B, `feature/stopwatch-figurative-perf`):** `adb dumpsys gfxinfo` on running detail — Default hybrid p99 **11 ms** vs plain OFF **10 ms** (hybrid rerun **11 ms**); Large hybrid p99 **12 ms**; missed vsync 0; GPU p99 ≈2 ms. **Verdict: keep hybrid as-is** (pass vs 16.67 ms tick budget). No product code fix. Evidence: primary `tmp/stopwatch-figurative-perf/`; harness in [tools/measure-stopwatch-focus-gfxinfo.sh](../design/lemur-figurative-digits/tools/measure-stopwatch-focus-gfxinfo.sh). Recorded in SPEC Execution / Perf gate.
 
+**Human D1 closed (2026-12-02, founder):** Skip unbriefed human re-run. Product cute `selected/` art is accepted; the gate HTML still points at older `thumbnails/v1` SVG (not what the app shows). Agent-equivalent D1 remains on file. Reopen only on an explicit ask (e.g. rewire gate to `selected/` + new battery).
+
 **Still open:**
 
-- Optional human D1 glance-gate.
 - No timer-ring / list figurative without a new OK.
 
 **Fork 2 silhouette — parked (founder 2026-12-02):** Explicit create→inspect on `feature/figurative-fork2-silhouette`. Candidates in [thumbnails/fork2/](../design/lemur-figurative-digits/thumbnails/fork2/) (digits 0–9, gallery + drafts). Taste verdict: **looks bad** — do **not** cement over `selected/`, do **not** ImageVector-wire. Phase 1 cute set remains ship source. Reopen only on a new explicit founder ask (not a quiet size bump).
