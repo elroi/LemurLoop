@@ -37,8 +37,10 @@ Phase 1–3 merged (PRs #41–#43). Size scale (gates **1A–6A**, PR #49) + key
 
 **Human D1 closed (2026-12-02, founder):** Skip unbriefed human re-run. Product cute `selected/` art is accepted; the gate HTML still points at older `thumbnails/v1` SVG (not what the app shows). Agent-equivalent D1 remains on file. Reopen only on an explicit ask (e.g. rewire gate to `selected/` + new battery).
 
+**Timer-ring figurative (2026-12-03, founder OK):** Grafted on `feature/timer-ring-figurative` — label + static figurative/`Text` `00:00:00` via `TimerDigits` + `TimerFocus` + clamp; colon advance ship 30; no negative dark-mode set. **Device smoke PASS** 2026-12-03 SM-S928B (figurative ON). See SPEC [Timer-ring digits](../design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md#timer-ring-digits-locked-2026-12-03).
+
 **Still open:**
 
-- No timer-ring / list figurative without a new OK.
+- No **list** figurative (stopwatch home cards) without a new OK.
 
 **Fork 2 silhouette — parked (founder 2026-12-02):** Explicit create→inspect on `feature/figurative-fork2-silhouette`. Candidates in [thumbnails/fork2/](../design/lemur-figurative-digits/thumbnails/fork2/) (digits 0–9, gallery + drafts). Taste verdict: **looks bad** — do **not** cement over `selected/`, do **not** ImageVector-wire. Phase 1 cute set remains ship source. Reopen only on a new explicit founder ask (not a quiet size bump).
