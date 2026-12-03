@@ -36,6 +36,8 @@ Room `AppDatabase` (currently version 29, `exportSchema = false`). Migrations ar
 
 Not alarm rows; no `AlarmService`. Spec: [docs/superpowers/specs/2026-11-12-timer-design.md](../superpowers/specs/2026-11-12-timer-design.md). Device QA: [docs/agents/MANUAL-DEVICE-QA.md](MANUAL-DEVICE-QA.md).
 
+**Device smoke (timer ring / figurative):** `TimerRingActivity` and `TimerRingService` are **non-exported** — `adb shell am start` / `start-foreground-service` from the shell is denied (same class of failure as `AlarmService` / `AlarmReceiver`). Prefer: force-stop → push a Room `timers` row with `phase=Ringing` (and a label) into `alarm_pal_db` → delete `alarm_pal_db-wal` and `alarm_pal_db-shm` → launch the app → open the **Timer** tab so the ring UI can surface. Do not temporarily set `android:exported="true"` for smoke. Evidence pattern: primary `tmp/timer-ring-figurative/` (2026-12-03 SM-S928B).
+
 ## Stopwatch
 
 Multi-row elapsed stopwatches on the Stopwatch home tab (list + thin detail). Specs: [docs/superpowers/specs/2026-12-01-multi-stopwatch-design.md](../superpowers/specs/2026-12-01-multi-stopwatch-design.md) (gates A1–D1); V1 singleton history in [2026-11-30-stopwatch-design.md](../superpowers/specs/2026-11-30-stopwatch-design.md).
