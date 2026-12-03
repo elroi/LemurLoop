@@ -52,7 +52,7 @@ Older GenerateImage rounds (`v2`…`v5`) and SVG `v1` are kept for history; **do
 
 ## Stopwatch `.cc` policy (locked 2026-12-02)
 
-**Founder OK:** Option 2 — hybrid figurative time + plain centiseconds. **Try-on accepted 2026-12-02 (SM-S928B):** detail `StopwatchDigits(figurativeHybrid = true)`; list/laps/shade stay plain. Do not invent timer-ring consumers from this lock.
+**Founder OK:** Option 2 — hybrid figurative time + plain centiseconds. **Try-on accepted 2026-12-02 (SM-S928B):** detail `StopwatchDigits(figurativeHybrid = true)`; list/laps/shade stay plain. Timer-ring is a **separate** founder OK (below) — do not treat this stopwatch lock as covering ring.
 
 Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:SS.cc` at/above 1 hour (literal `.`). UI tick ≈ 60 Hz (`delay(16)`). Alphabet maps `0–9` + `:`; `.` forces whole-row fallback if naively parsed.
 
@@ -68,16 +68,33 @@ Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:
 | Clamp | Same pipeline as timer/alarm: `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **focus container** width. Expect Large≈Default on narrow widths; hours row is longer than `MM:SS` |
 | Plain `.cc` sizing | Match the focus row’s effective digit height (or Material companion style locked at graft time) so the hybrid row reads as one clock, not two scales |
 | Art | **No new glyphs** — no figurative `.` |
-| Out of scope | Timer-ring digits; list figurative; Fork 2 redraw |
+| Out of scope | List figurative; Fork 2 redraw |
 | Perf gate | **Measured 2026-12-02 (hardening)** — single detail focus updating ~60 Hz via `adb dumpsys gfxinfo` (script: [tools/measure-stopwatch-focus-gfxinfo.sh](tools/measure-stopwatch-focus-gfxinfo.sh)). **Pass:** hybrid p99 ≤ 16.67 ms (60 Hz tick budget) and within ≈2 ms of plain Text OFF; missed vsync = 0. Do **not** treat 120 Hz “janky %” alone as fail (panel deadline ≈8.3 ms). Do not graft list figurative without a separate founder OK |
-| Execution | Detail hybrid grafted + try-on accepted 2026-12-02; **~60 Hz measure done 2026-12-02 (SM-S928B):** Default hybrid p99 **11 ms** vs plain OFF **10 ms** (rerun hybrid p99 **11 ms**); Large hybrid p99 **12 ms**; GPU p99 ≈2 ms; **keep as-is / no code fix**. Evidence: primary `tmp/stopwatch-figurative-perf/` (NOTES.md). No timer-ring / list figurative without a new OK |
+| Execution | Detail hybrid grafted + try-on accepted 2026-12-02; **~60 Hz measure done 2026-12-02 (SM-S928B):** Default hybrid p99 **11 ms** vs plain OFF **10 ms** (rerun hybrid p99 **11 ms**); Large hybrid p99 **12 ms**; GPU p99 ≈2 ms; **keep as-is / no code fix**. Evidence: primary `tmp/stopwatch-figurative-perf/` (NOTES.md). List figurative still needs a separate founder OK |
+
+## Timer-ring digits (locked 2026-12-03)
+
+**Founder OK:** Graft figurative onto `TimerRingActivity` (was label + Dismiss only — **no digits**). Adding the digit surface is product scope, not a paint-over.
+
+| Lock | Value |
+|------|--------|
+| String | Static **`00:00:00`** via `formatCountdown(0L)` (domain ringing remaining is always 0; same as focus/list when ringing) |
+| Not chosen | Wall clock; overtime `+…`; ring-only `MM:SS`; label-only |
+| Role | Reuse **`FigurativeDigitRole.TimerFocus`** (72.sp Default); no `TimerRing` role |
+| Clamp | `TimerDigits` + `fillMaxWidth` inside ring padding |
+| Figurative | ON → cute `selected/` via `TimerDigits` / `LemurTimeRow`; OFF / parse fail → plain `Text` |
+| Colon | Ship advance **30** (half digit); no metrics change |
+| TalkBack | One spoken node (`contentDescription` = time string); no live region |
+| Dark mode | Mono + runtime tint (`onBackground` / content color); **no** separate negative glyph set |
+| Out of scope | Stopwatch list figurative; Fork 2; keypad plain Text reopen; invent figurative `.` |
+| Execution | Grafted on `feature/timer-ring-figurative`; JVM source + domain lock in `TimerRingFigurativeDigitsTest`. **Device smoke 2026-12-03 (SM-S928B):** figurative ON ring shows label + lemur `00:00:00` + Dismiss; TalkBack desc `00:00:00`. Evidence: primary `tmp/timer-ring-figurative/` |
 
 ## Product locks (from amended plan)
 
 | Lock | Value |
 |------|--------|
 | Tier | Functional mono silhouettes (Tier A); delight color later |
-| Surfaces v1 | Timer focus first (Phase 2); alarm Layout A (Phase 3); stopwatch per [`.cc` policy](#stopwatch-cc-policy-locked-2026-12-02) after graft OK; not timer-ring digits |
+| Surfaces v1 | Timer focus first (Phase 2); alarm Layout A (Phase 3); stopwatch per [`.cc` policy](#stopwatch-cc-policy-locked-2026-12-02); timer-ring per [timer-ring digits](#timer-ring-digits-locked-2026-12-03) |
 | Alarm layout | **A** — big `HH:mm`, small `:ss`, lemur AM/PM marks |
 | Period marks | **Two** marks (AM + PM); no M character |
 | Assets runtime (Phase 2+) | Kotlin `ImageVector` (trace from cemented rasters) |

@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -31,11 +32,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
 import com.elroi.lemurloop.domain.repository.TimerRepository
 import com.elroi.lemurloop.domain.repository.TimerSettingsRepository
 import com.elroi.lemurloop.domain.timer.TimerPhase
 import com.elroi.lemurloop.domain.timer.TimerVolumeKeys
+import com.elroi.lemurloop.domain.timer.formatCountdown
 import com.elroi.lemurloop.service.TimerRingService
+import com.elroi.lemurloop.ui.screen.timer.TimerDigits
 import com.elroi.lemurloop.ui.theme.LemurLoopTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -137,6 +141,16 @@ private fun TimerRingContent(
             text = labels.firstOrNull { it.isNotBlank() } ?: stringResource(R.string.timer_ring_title),
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
+        )
+        // Ringing remaining is always 0 → static 00:00:00. Figurative ON uses
+        // TimerFocus (72.sp) + clamp; OFF / parse fail → plain Text inside TimerDigits.
+        TimerDigits(
+            text = formatCountdown(0L),
+            style = MaterialTheme.typography.displayLarge,
+            role = FigurativeDigitRole.TimerFocus,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
         )
         Button(
             onClick = onDismiss,

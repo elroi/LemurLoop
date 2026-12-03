@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemur digits — timer-ring mockups</title>
+  <style>
+    :root {
+      --cream: #fff8e1;
+      --teal: #0a8e7a;
+      --black: #000000;
+      --bg: #141414;
+      --muted: #a8a8a8;
+      --phone-w: 280px;
+      --pad-x: 24px;
+      /* Content width inside phone chrome ≈ 280 − 48 = 232 */
+      --digit-budget: 232px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: #eee;
+      padding: 24px;
+    }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 8px; }
+    .lead {
+      color: var(--muted);
+      margin: 0 0 20px;
+      max-width: 54rem;
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+    .lead code { color: #cfcfcf; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 0 0 28px;
+    }
+    button {
+      background: var(--teal);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.secondary { background: #333; }
+    button[aria-pressed="true"] { outline: 2px solid var(--cream); outline-offset: 2px; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      align-items: flex-start;
+    }
+    .card { width: var(--phone-w); }
+    .card h2 {
+      font-size: 0.95rem;
+      color: var(--teal);
+      margin: 0 0 6px;
+      font-weight: 600;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 10px;
+    }
+    .tag.proposed { color: #7dcea0; }
+    .phone {
+      width: var(--phone-w);
+      height: 560px;
+      border-radius: 28px;
+      border: 2px solid #333;
+      background: var(--black);
+      padding: 56px var(--pad-x) 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+    .timer-label {
+      color: var(--cream);
+      font-size: 1.65rem;
+      font-weight: 500;
+      text-align: center;
+      line-height: 1.2;
+      max-width: 100%;
+    }
+    .time-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: var(--digit-budget);
+      overflow: hidden;
+    }
+    .time-row img {
+      height: var(--glyph-h, 72px);
+      /* Width from LemurGlyphMetrics advance — NOT JPG aspect (colon.jpg == digit box). */
+      width: var(--glyph-w, auto);
+      object-fit: contain;
+      object-position: center;
+      display: block;
+      flex-shrink: 0;
+      background: transparent;
+    }
+    .time-row.plain {
+      font-variant-numeric: tabular-nums;
+      font-size: var(--plain-size, 3.2rem);
+      font-weight: 300;
+      letter-spacing: 0.02em;
+      color: var(--cream);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .dismiss {
+      margin-top: 12px;
+      background: #1b5e55;
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .notes {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .notes strong { color: #ddd; }
+    .path {
+      margin-top: 32px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.75rem;
+      color: #666;
+    }
+    body.dim .phone { filter: brightness(0.38); }
+    body.cream-ground .phone {
+      background: var(--cream);
+      border-color: #ccc;
+    }
+    body.cream-ground .timer-label,
+    body.cream-ground .time-row.plain { color: #111; }
+    body.cream-ground .dismiss {
+      background: var(--teal);
+    }
+    /* Ideal (uncamped) preview: allow overflow so founder sees raw 72sp / 118sp width */
+    body.ideal .time-row { max-width: none; overflow: visible; }
+    body.ideal .phone { overflow: visible; }
+  </style>
+</head>
+<body>
+  <h1>Timer ring — figurative digit mockups</h1>
+  <p class="lead">
+    <strong>Today’s code:</strong> <code>TimerRingActivity</code> is label + Dismiss only — no countdown digits.
+    Domain remaining while ringing is <code>0</code> → focus/list already show <code>00:00:00</code>.
+    These phones use shipped <code>thumbnails/selected/</code> art (not old <code>v1</code> / glance-gate).
+    Default toggle = <strong>width-clamped</strong> like <code>TimerDigits</code> / <code>FigurativeDigitSizes.clampedHeightDp</code>.
+    <strong>Colon:</strong> JPGs are the same 864×1152 box as digits — earlier mock sized by image aspect and made colons too wide.
+    Compose already advances colon at <strong>half</strong> digit (30/60). Founder ask: <strong>much narrower</strong> → default preview uses advance <strong>12</strong> (~⅕ digit).
+  </p>
+
+  <div class="controls">
+    <button type="button" id="btnClamp" aria-pressed="true">Width-clamped (ship-like)</button>
+    <button type="button" id="btnIdeal" class="secondary" aria-pressed="false">Ideal height (may overflow)</button>
+    <button type="button" id="btnDim" class="secondary" aria-pressed="false">Dim ~35%</button>
+    <button type="button" id="btnCream" class="secondary" aria-pressed="false">Cream ground</button>
+  </div>
+  <div class="controls" aria-label="Colon advance">
+    <span style="color:#888;font-size:0.85rem;margin-right:4px;">Colon advance:</span>
+    <button type="button" id="btnColonShip" class="secondary" aria-pressed="false">Ship half (30)</button>
+    <button type="button" id="btnColonNarrow" aria-pressed="true">Narrow (12)</button>
+    <button type="button" id="btnColonUltra" class="secondary" aria-pressed="false">Ultra (8)</button>
+  </div>
+
+  <div class="row">
+    <!-- 0 Today -->
+    <div class="card">
+      <h2>0 — Today (status quo)</h2>
+      <div class="tag">No digit surface</div>
+      <div class="phone">
+        <div class="timer-label">Eggs</div>
+        <button class="dismiss" type="button">Dismiss</button>
+      </div>
+      <p class="notes">What ships now. Grafting figurative here <strong>adds</strong> a surface; it is not a paint-over.</p>
+    </div>
+
+    <!-- A Proposed -->
+    <div class="card">
+      <h2>A — Proposed lock</h2>
+      <div class="tag proposed">Figurative ON · TimerFocus 72.sp</div>
+      <div class="phone">
+        <div class="timer-label">Eggs</div>
+        <div class="time-row" data-role="focus" data-text="00:00:00" aria-label="00:00:00"></div>
+        <button class="dismiss" type="button">Dismiss</button>
+      </div>
+      <p class="notes">
+        Static <strong>00:00:00</strong> (same as focus/list when ringing).
+        Reuse <code>TimerFocus</code> role. TalkBack: one spoken node = time string.
+        Colon slot <strong>much narrower</strong> than digit (see Colon advance control; proposed default 12).
+      </p>
+    </div>
+
+    <!-- B Figurative OFF -->
+    <div class="card">
+      <h2>B — Same layout, figurative OFF</h2>
+      <div class="tag">Plain Text fallback</div>
+      <div class="phone">
+        <div class="timer-label">Eggs</div>
+        <div class="time-row plain" style="--plain-size: 3.2rem;">00:00:00</div>
+        <button class="dismiss" type="button">Dismiss</button>
+      </div>
+      <p class="notes">Settings figurative OFF (or parse fail) → Material-like plain Text, same string.</p>
+    </div>
+
+    <!-- C Alarm-scale -->
+    <div class="card">
+      <h2>C — Alarm hero scale</h2>
+      <div class="tag">Figurative · AlarmHourMinute 118.sp</div>
+      <div class="phone">
+        <div class="timer-label">Eggs</div>
+        <div class="time-row" data-role="alarm" data-text="00:00:00" aria-label="00:00:00"></div>
+        <button class="dismiss" type="button">Dismiss</button>
+      </div>
+      <p class="notes">
+        Alternate size ask. Six zeros + two colons at 118.sp <strong>will clamp hard</strong> on this width —
+        often lands near focus size anyway. Prefer A unless you want a dedicated <code>TimerRing</code> role.
+      </p>
+    </div>
+
+    <!-- D MM:SS -->
+    <div class="card">
+      <h2>D — Shorter <code>00:00</code></h2>
+      <div class="tag">Alt string · not in domain today</div>
+      <div class="phone">
+        <div class="timer-label">Eggs</div>
+        <div class="time-row" data-role="focus" data-text="00:00" aria-label="00:00"></div>
+        <button class="dismiss" type="button">Dismiss</button>
+      </div>
+      <p class="notes">
+        Larger glyphs (fewer slots) but <strong>invents</strong> a ring-only format —
+        focus/list keep <code>HH:MM:SS</code>. Only pick if the ring should diverge on purpose.
+      </p>
+    </div>
+  </div>
+
+  <p class="path">file://…/docs/product/research/lemur-figurative-digits/timer-ring-mockups.html<br />
+    Art: ../../../design/lemur-figurative-digits/thumbnails/selected/</p>
+
+  <script>
+    const ART = "../../../design/lemur-figurative-digits/thumbnails/selected/";
+    /** Baseline heights before width clamp (approx sp → CSS px at fontScale 1). */
+    const ROLE_H = { focus: 72, alarm: 118 };
+    const DIGIT_ADVANCE = 60;
+    const VIEWPORT_H = 100;
+    /** Ship LemurGlyphMetrics.COLON_VIEWPORT_WIDTH = 30. Founder: much narrower → default 12. */
+    let colonAdvance = 12;
+
+    function glyphsFor(text) {
+      return [...text].map((ch) => {
+        if (ch === ":") return { src: "colon.jpg", kind: "colon" };
+        if (ch >= "0" && ch <= "9") return { src: `digit-${ch}.jpg`, kind: "digit" };
+        return null;
+      }).filter(Boolean);
+    }
+
+    function glyphAdvance(g) {
+      return g.kind === "colon" ? colonAdvance : DIGIT_ADVANCE;
+    }
+
+    function rowAdvance(glyphs) {
+      return glyphs.reduce((sum, g) => sum + glyphAdvance(g), 0);
+    }
+
+    function fillRows() {
+      const ideal = document.body.classList.contains("ideal");
+      const budget = ideal ? Infinity : 232; // --digit-budget
+
+      document.querySelectorAll(".time-row[data-text]").forEach((row) => {
+        const text = row.getAttribute("data-text");
+        const role = row.getAttribute("data-role") || "focus";
+        const glyphs = glyphsFor(text);
+        const adv = rowAdvance(glyphs);
+        let h = ROLE_H[role] || 72;
+        if (Number.isFinite(budget) && adv > 0) {
+          const maxH = budget * (VIEWPORT_H / adv);
+          h = Math.min(h, maxH);
+        }
+        row.style.setProperty("--glyph-h", `${h.toFixed(1)}px`);
+        row.replaceChildren();
+        glyphs.forEach((g) => {
+          const img = document.createElement("img");
+          img.src = ART + g.src;
+          img.alt = "";
+          const w = h * (glyphAdvance(g) / VIEWPORT_H);
+          img.style.setProperty("--glyph-w", `${w.toFixed(1)}px`);
+          img.style.width = `${w.toFixed(1)}px`;
+          img.style.height = `${h.toFixed(1)}px`;
+          row.appendChild(img);
+        });
+      });
+    }
+
+    function setPressed(btn, on) {
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.classList.toggle("secondary", !on);
+    }
+
+    function setColon(adv, activeBtn) {
+      colonAdvance = adv;
+      [btnColonShip, btnColonNarrow, btnColonUltra].forEach((b) => setPressed(b, b === activeBtn));
+      fillRows();
+    }
+
+    const btnClamp = document.getElementById("btnClamp");
+    const btnIdeal = document.getElementById("btnIdeal");
+    const btnDim = document.getElementById("btnDim");
+    const btnCream = document.getElementById("btnCream");
+    const btnColonShip = document.getElementById("btnColonShip");
+    const btnColonNarrow = document.getElementById("btnColonNarrow");
+    const btnColonUltra = document.getElementById("btnColonUltra");
+
+    btnClamp.addEventListener("click", () => {
+      document.body.classList.remove("ideal");
+      setPressed(btnClamp, true);
+      setPressed(btnIdeal, false);
+      fillRows();
+    });
+    btnIdeal.addEventListener("click", () => {
+      document.body.classList.add("ideal");
+      setPressed(btnClamp, false);
+      setPressed(btnIdeal, true);
+      fillRows();
+    });
+    btnDim.addEventListener("click", () => {
+      const on = document.body.classList.toggle("dim");
+      setPressed(btnDim, on);
+    });
+    btnCream.addEventListener("click", () => {
+      const on = document.body.classList.toggle("cream-ground");
+      setPressed(btnCream, on);
+    });
+    btnColonShip.addEventListener("click", () => setColon(30, btnColonShip));
+    btnColonNarrow.addEventListener("click", () => setColon(12, btnColonNarrow));
+    btnColonUltra.addEventListener("click", () => setColon(8, btnColonUltra));
+
+    fillRows();
+  </script>
+</body>
+</html>
