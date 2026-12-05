@@ -159,4 +159,80 @@ class FigurativeDigitSizesTest {
         )
         assertEquals(320f * (100f / 420f), clamped, 0.01f)
     }
+
+    /** `00:08` stopwatch figurative row (same advance as alarm HH:MM). */
+    private val stopwatchMmSsGlyphs = hourMinuteGlyphs
+
+    @Test
+    fun clampedStopwatchHybridHeightDp_largeMmSs_fitsFigurativePlusCcInRow() {
+        // Device regression (SM-S928B, Large): glyph-only 0.78 budget left ~112dp for
+        // plain ".23" at fontSize≈height, which needs ~1.65×height → wrap/stack.
+        val containerDp = 336f
+        val largeFocus = 72f * 1.15f
+        assertEquals(270f, LemurGlyphMetrics.rowAdvance(stopwatchMmSsGlyphs), 0.001f)
+
+        val height = FigurativeDigitSizes.clampedStopwatchHybridHeightDp(
+            scaledHeightDp = largeFocus,
+            glyphs = stopwatchMmSsGlyphs,
+            maxWidthDp = containerDp,
+            centisecondTextLength = 3 // ".23"
+        )
+
+        val figWidth =
+            height * (LemurGlyphMetrics.rowAdvance(stopwatchMmSsGlyphs) /
+                LemurGlyphMetrics.DIGIT_VIEWPORT_HEIGHT)
+        val ccWidth =
+            height * 3 * FigurativeDigitSizes.STOPWATCH_PLAIN_CHAR_WIDTH_EM
+        assertTrue(
+            "figurative + .cc must fit the row (was wrapping on device)",
+            figWidth + ccWidth <= containerDp + 0.05f
+        )
+        assertTrue(
+            "Large must shrink below unclamped focus so .cc does not wrap",
+            height < largeFocus
+        )
+        assertEquals(
+            containerDp / (
+                (270f / LemurGlyphMetrics.DIGIT_VIEWPORT_HEIGHT) +
+                    3 * FigurativeDigitSizes.STOPWATCH_PLAIN_CHAR_WIDTH_EM
+                ),
+            height,
+            0.05f
+        )
+    }
+
+    @Test
+    fun clampedStopwatchHybridHeightDp_whenRoomy_returnsScaledHeight() {
+        val height = FigurativeDigitSizes.clampedStopwatchHybridHeightDp(
+            scaledHeightDp = 40f,
+            glyphs = stopwatchMmSsGlyphs,
+            maxWidthDp = 400f,
+            centisecondTextLength = 3
+        )
+        assertEquals(40f, height, 0.001f)
+    }
+
+    @Test
+    fun clampedStopwatchHybridHeightDp_emptyOrBadWidth_returnsScaledUnchanged() {
+        assertEquals(
+            82.8f,
+            FigurativeDigitSizes.clampedStopwatchHybridHeightDp(
+                82.8f,
+                emptyList(),
+                336f,
+                3
+            ),
+            0.001f
+        )
+        assertEquals(
+            82.8f,
+            FigurativeDigitSizes.clampedStopwatchHybridHeightDp(
+                82.8f,
+                stopwatchMmSsGlyphs,
+                0f,
+                3
+            ),
+            0.001f
+        )
+    }
 }

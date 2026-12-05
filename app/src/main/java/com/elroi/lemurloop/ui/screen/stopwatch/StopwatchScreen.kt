@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -276,13 +277,13 @@ internal fun StopwatchDigits(
                         config.sizeStep
                     )
                     val scaledHeightDp = scaledSp.sp.toDigitHeightDp()
-                    // Reserve ~3 char widths for plain ".cc" so clamp does not fill the row.
+                    // Joint clamp: figurative MM:SS + plain ".cc" share one row (Large wrap fix).
                     val containerDp = constraintWidthDp(maxWidth)
-                    val glyphBudgetDp = if (containerDp <= 0f) 0f else containerDp * 0.78f
-                    val heightDpValue = FigurativeDigitSizes.clampedHeightDp(
+                    val heightDpValue = FigurativeDigitSizes.clampedStopwatchHybridHeightDp(
                         scaledHeightDp = scaledHeightDp.value,
                         glyphs = parsed.glyphs,
-                        maxWidthDp = glyphBudgetDp
+                        maxWidthDp = containerDp,
+                        centisecondTextLength = parts.centisecondText.length
                     )
                     val heightDp = heightDpValue.dp
                     val ccSp = with(density) { heightDp.toSp() }
@@ -298,8 +299,12 @@ internal fun StopwatchDigits(
                             style = style.copy(
                                 fontFeatureSettings = "tnum",
                                 fontSize = ccSp,
+                                lineHeight = ccSp,
                                 color = tint
-                            )
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip
                         )
                     }
                 }
