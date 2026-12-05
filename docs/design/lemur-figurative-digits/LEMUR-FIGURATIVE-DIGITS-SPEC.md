@@ -18,7 +18,7 @@ Settings figurative toggle **default ON** after founder accept **2026-12-02** (`
 | Keypad presets | Always plain `Text` when figurative ON (Gate 2A) |
 | Clamp | `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **container** `BoxWithConstraints` width |
 | Config read | Combined `(enabled, sizeStep)` from one Preferences snapshot |
-| Stopwatch | **`.cc` policy locked 2026-12-02** (Option 2) — see [Stopwatch `.cc` policy](#stopwatch-cc-policy-locked-2026-12-02); detail hybrid **try-on accepted** SM-S928B |
+| Stopwatch | **`.cc` policy locked 2026-12-02** (Option 2) — see [Stopwatch `.cc` policy](#stopwatch-cc-policy-locked-2026-12-02); detail + **list hybrid** try-on accepted SM-S928B |
 
 ### Device checklist (size scale)
 
@@ -52,7 +52,7 @@ Older GenerateImage rounds (`v2`…`v5`) and SVG `v1` are kept for history; **do
 
 ## Stopwatch `.cc` policy (locked 2026-12-02)
 
-**Founder OK:** Option 2 — hybrid figurative time + plain centiseconds. **Try-on accepted 2026-12-02 (SM-S928B):** detail `StopwatchDigits(figurativeHybrid = true)`; list/laps/shade stay plain. Timer-ring is a **separate** founder OK (below) — do not treat this stopwatch lock as covering ring.
+**Founder OK:** Option 2 — hybrid figurative time + plain centiseconds. **Detail try-on accepted 2026-12-02 (SM-S928B).** **List / home cards founder OK 2026-12-05:** same hybrid on list via `StopwatchDigits(figurativeHybrid = true, role = TimerList)`. Laps / shade / notification stay plain. Timer-ring is a **separate** founder OK (below).
 
 Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:SS.cc` at/above 1 hour (literal `.`). UI tick ≈ 60 Hz (`delay(16)`). Alphabet maps `0–9` + `:`; `.` forces whole-row fallback if naively parsed.
 
@@ -60,17 +60,17 @@ Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:
 |------|--------|
 | Policy | **Hybrid:** figurative digits + colons for the time portion; **plain `Text` for `.` + `cc`** |
 | Focus / detail | When figurative Settings ON: figurative `MM:SS` or `H:MM:SS`, then plain `.cc` beside it. When OFF: whole row plain `Text` as today |
-| List (home cards) | **Plain `Text` whole elapsed** even when figurative ON (same idea as timer keypad creation — avoid Compact mud + multi-card 60 Hz ImageVector cost) |
+| List (home cards) | When figurative Settings ON: same hybrid as detail; OFF / parse fail → whole-row plain `Text`. **Not** figurative-only (no figurative `.`) |
 | Lap rows / shade / notification | Stay plain `Text` (formatter string only; not figurative consumers) |
 | Hours form | Same hybrid: figurative `H:MM:SS` + plain `.cc`; hours stay unpadded when &lt; 10 (formatter behavior unchanged) |
-| Role | Add `FigurativeDigitRole.StopwatchFocus` baseline **72.sp** (= `TimerFocus`) when grafting; **no `StopwatchList` role in v1** |
-| Size step | Reuse Compact **0.85** / Default **1.0** / Large **1.15** on `StopwatchFocus` only |
-| Clamp | Same pipeline as timer/alarm: `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **focus container** width. Expect Large≈Default on narrow widths; hours row is longer than `MM:SS` |
-| Plain `.cc` sizing | Match the focus row’s effective digit height (or Material companion style locked at graft time) so the hybrid row reads as one clock, not two scales |
+| Role | Detail: `FigurativeDigitRole.StopwatchFocus` baseline **72.sp** (= `TimerFocus`). List: reuse **`TimerList` 40.sp** — **no `StopwatchList` role** |
+| Size step | Compact **0.85** / Default **1.0** / Large **1.15** on the active role (`StopwatchFocus` or `TimerList`) |
+| Clamp | Same pipeline as timer/alarm: `scaledSp` → `toDigitHeightDp()` (includes `fontScale`) → `clampedHeightDp` vs **container** width. Expect Large≈Default on narrow widths; hours row is longer than `MM:SS` |
+| Plain `.cc` sizing | Match the row’s effective digit height (or Material companion style locked at graft time) so the hybrid row reads as one clock, not two scales |
 | Art | **No new glyphs** — no figurative `.` |
-| Out of scope | List figurative; Fork 2 redraw |
-| Perf gate | **Measured 2026-12-02 (hardening)** — single detail focus updating ~60 Hz via `adb dumpsys gfxinfo` (script: [tools/measure-stopwatch-focus-gfxinfo.sh](tools/measure-stopwatch-focus-gfxinfo.sh)). **Pass:** hybrid p99 ≤ 16.67 ms (60 Hz tick budget) and within ≈2 ms of plain Text OFF; missed vsync = 0. Do **not** treat 120 Hz “janky %” alone as fail (panel deadline ≈8.3 ms). Do not graft list figurative without a separate founder OK |
-| Execution | Detail hybrid grafted + try-on accepted 2026-12-02; **~60 Hz measure done 2026-12-02 (SM-S928B):** Default hybrid p99 **11 ms** vs plain OFF **10 ms** (rerun hybrid p99 **11 ms**); Large hybrid p99 **12 ms**; GPU p99 ≈2 ms; **keep as-is / no code fix**. Evidence: primary `tmp/stopwatch-figurative-perf/` (NOTES.md). List figurative still needs a separate founder OK |
+| Out of scope | Fork 2 redraw; invent figurative `.`; new `StopwatchList` role without OK |
+| Perf gate | **Detail measured 2026-12-02 (hardening)** — single focus ~60 Hz via `adb dumpsys gfxinfo` (script: [tools/measure-stopwatch-focus-gfxinfo.sh](tools/measure-stopwatch-focus-gfxinfo.sh)). **Pass:** hybrid p99 ≤ 16.67 ms and within ≈2 ms of plain Text OFF; missed vsync = 0. Do **not** treat 120 Hz “janky %” alone as fail. List multi-card ~60 Hz not re-measured at graft; reopen measure only if jank is reported |
+| Execution | Detail hybrid + ~60 Hz measure 2026-12-02 (Default hybrid p99 **11 ms** vs OFF **10 ms**; Large **12 ms**; keep as-is). Evidence: primary `tmp/stopwatch-figurative-perf/`. **List hybrid grafted 2026-12-05** (`feature/stopwatch-list-figurative`); JVM surfaces lock; device try-on SM-S928B. Mock board: primary `tmp/stopwatch-list-figurative/` |
 
 ## Timer-ring digits (locked 2026-12-03)
 
@@ -86,7 +86,7 @@ Domain truth today: `formatStopwatchElapsed` → `MM:SS.cc` under 1 hour, `H:MM:
 | Colon | Ship advance **30** (half digit); no metrics change |
 | TalkBack | One spoken node (`contentDescription` = time string); no live region |
 | Dark mode | Mono + runtime tint (`onBackground` / content color); **no** separate negative glyph set |
-| Out of scope | Stopwatch list figurative; Fork 2; keypad plain Text reopen; invent figurative `.` |
+| Out of scope | Fork 2; keypad plain Text reopen; invent figurative `.` |
 | Execution | Grafted on `feature/timer-ring-figurative`; JVM source + domain lock in `TimerRingFigurativeDigitsTest`. **Device smoke 2026-12-03 (SM-S928B):** figurative ON ring shows label + lemur `00:00:00` + Dismiss; TalkBack desc `00:00:00`. Evidence: primary `tmp/timer-ring-figurative/` |
 
 ## Product locks (from amended plan)

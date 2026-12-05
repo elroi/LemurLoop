@@ -194,7 +194,9 @@ private fun StopwatchCard(
                 )
                 StopwatchDigits(
                     text = formatStopwatchElapsed(elapsed),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    figurativeHybrid = true,
+                    role = FigurativeDigitRole.TimerList
                 )
             }
             if (session.laps.isNotEmpty()) {
@@ -232,10 +234,13 @@ internal fun StopwatchDigits(
         fontWeight = FontWeight.Medium
     ),
     /**
-     * Option 2: detail/focus only. When true and figurative Settings ON, draw
-     * figurative `MM:SS` / `H:MM:SS` + plain Text `.cc`. List keeps default false.
+     * Option 2 hybrid: when true and figurative Settings ON, draw figurative
+     * `MM:SS` / `H:MM:SS` + plain Text `.cc`. Call sites: detail + list cards.
+     * Lap rows / shade / notification stay plain Text (do not pass true here).
      */
     figurativeHybrid: Boolean = false,
+    /** Size role when hybrid is on. Detail uses [StopwatchFocus]; list reuses [TimerList]. */
+    role: FigurativeDigitRole = FigurativeDigitRole.StopwatchFocus,
     modifier: Modifier = Modifier
 ) {
     val config = rememberFigurativeDigitsConfig()
@@ -267,7 +272,7 @@ internal fun StopwatchDigits(
                 val density = LocalDensity.current
                 BoxWithConstraints(modifier = modifier) {
                     val scaledSp = FigurativeDigitSizes.scaledSp(
-                        FigurativeDigitRole.StopwatchFocus,
+                        role,
                         config.sizeStep
                     )
                     val scaledHeightDp = scaledSp.sp.toDigitHeightDp()

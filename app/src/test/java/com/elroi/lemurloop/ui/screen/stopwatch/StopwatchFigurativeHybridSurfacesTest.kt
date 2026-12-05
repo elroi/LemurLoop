@@ -6,7 +6,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * JVM lock for Option 2 surfaces: detail uses figurative hybrid; list/laps stay plain.
+ * JVM lock for Option 2 surfaces: detail + list home cards use figurative hybrid;
+ * laps stay plain. List reuses TimerList (40.sp); detail keeps StopwatchFocus.
  */
 class StopwatchFigurativeHybridSurfacesTest {
 
@@ -31,13 +32,38 @@ class StopwatchFigurativeHybridSurfacesTest {
     }
 
     @Test
-    fun stopwatchListCard_doesNotEnableFigurativeHybrid() {
+    fun stopwatchListCard_enablesFigurativeHybridWithTimerListRole() {
         val list = read("StopwatchScreen.kt")
-        // Card elapsed StopwatchDigits must stay default/plain (no figurativeHybrid true).
-        assertFalse(
-            "List/home StopwatchScreen must not pass figurativeHybrid = true",
+        // Card elapsed must opt into hybrid (not rely on a flipped default that would
+        // also paint lap rows if they ever call StopwatchDigits).
+        assertTrue(
+            "List/home StopwatchCard must pass figurativeHybrid = true",
             list.contains("figurativeHybrid = true") ||
                 list.contains("figurativeHybrid=true")
+        )
+        assertTrue(
+            "List hybrid reuses TimerList (40.sp); no new StopwatchList role without OK",
+            list.contains("FigurativeDigitRole.TimerList")
+        )
+        assertFalse(
+            "Do not invent FigurativeDigitRole.StopwatchList without a new OK",
+            list.contains("FigurativeDigitRole.StopwatchList")
+        )
+        assertTrue(
+            "Detail-scale StopwatchFocus must remain available for figurativeHybrid callers",
+            list.contains("FigurativeDigitRole.StopwatchFocus")
+        )
+    }
+
+    @Test
+    fun stopwatchLapRows_stayPlainTextFormatter() {
+        val list = read("StopwatchScreen.kt")
+        // Lap summary / LapList use formatStopwatchElapsed via Text, not StopwatchDigits.
+        val lapListBlock = list.substringAfter("fun LapList", "")
+        assertTrue("LapList composable should exist", lapListBlock.isNotEmpty())
+        assertFalse(
+            "LapList must not call StopwatchDigits (laps stay plain)",
+            lapListBlock.contains("StopwatchDigits(")
         )
     }
 }
