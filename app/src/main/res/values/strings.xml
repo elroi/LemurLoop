@@ -772,7 +772,7 @@
     <string name="timer_pause">Pause</string>
     <string name="timer_play">Play</string>
     <string name="timer_add_minute">+1:00</string>
-    <string name="timer_refresh">Refresh</string>
+    <string name="timer_refresh">Reset</string>
     <string name="timer_rename">Rename</string>
     <string name="timer_duplicate">Duplicate</string>
     <string name="timer_delete">Delete</string>
