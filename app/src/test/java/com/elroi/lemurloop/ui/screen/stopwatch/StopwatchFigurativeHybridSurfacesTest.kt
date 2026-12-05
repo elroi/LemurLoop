@@ -66,4 +66,25 @@ class StopwatchFigurativeHybridSurfacesTest {
             lapListBlock.contains("StopwatchDigits(")
         )
     }
+
+    @Test
+    fun stopwatchHybrid_jointClampAndNoWrapOnCentiseconds() {
+        val list = read("StopwatchScreen.kt")
+        assertTrue(
+            "Hybrid must jointly clamp figurative + .cc (Large wrap on SM-S928B)",
+            list.contains("clampedStopwatchHybridHeightDp")
+        )
+        assertFalse(
+            "Do not reserve a fixed 0.78 glyph-only fraction (leaves .cc too wide)",
+            list.contains("* 0.78f") || list.contains("* 0.78")
+        )
+        assertTrue(
+            "Plain .cc must not soft-wrap into stacked digits",
+            list.contains("softWrap = false") || list.contains("softWrap=false")
+        )
+        assertTrue(
+            "Plain .cc must stay on one line",
+            list.contains("maxLines = 1") || list.contains("maxLines=1")
+        )
+    }
 }

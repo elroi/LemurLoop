@@ -42,6 +42,13 @@ data class FigurativeDigitsConfig(
 }
 
 object FigurativeDigitSizes {
+    /**
+     * Approximate em-width of one plain `Text` digit / `.` when `fontSize` matches
+     * figurative digit height. Used so hybrid stopwatch `.cc` shares the row budget
+     * (Large on SM-S928B wrapped when only a fixed 0.78 glyph fraction was reserved).
+     */
+    const val STOPWATCH_PLAIN_CHAR_WIDTH_EM: Float = 0.62f
+
     fun baselineSp(role: FigurativeDigitRole): Float = when (role) {
         FigurativeDigitRole.AlarmHourMinute -> 118f
         FigurativeDigitRole.AlarmSeconds -> 54f
@@ -70,5 +77,26 @@ object FigurativeDigitSizes {
         val maxHeightFromAdvance =
             maxWidthDp * (LemurGlyphMetrics.DIGIT_VIEWPORT_HEIGHT / advance)
         return minOf(scaledHeightDp, maxHeightFromAdvance)
+    }
+
+    /**
+     * Stopwatch Option 2 hybrid: clamp so figurative time **and** plain `.cc`
+     * (same visual height) fit [maxWidthDp] on one line.
+     */
+    fun clampedStopwatchHybridHeightDp(
+        scaledHeightDp: Float,
+        glyphs: List<LemurGlyphKind>,
+        maxWidthDp: Float,
+        centisecondTextLength: Int
+    ): Float {
+        if (glyphs.isEmpty() || maxWidthDp <= 0f) return scaledHeightDp
+        val advance = LemurGlyphMetrics.rowAdvance(glyphs)
+        if (advance <= 0f) return scaledHeightDp
+        val ccChars = centisecondTextLength.coerceAtLeast(0)
+        val widthPerHeight =
+            (advance / LemurGlyphMetrics.DIGIT_VIEWPORT_HEIGHT) +
+                (ccChars * STOPWATCH_PLAIN_CHAR_WIDTH_EM)
+        if (widthPerHeight <= 0f) return scaledHeightDp
+        return minOf(scaledHeightDp, maxWidthDp / widthPerHeight)
     }
 }
