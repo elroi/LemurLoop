@@ -318,6 +318,9 @@ fun AlarmDetailScreen(
                     wakeupCheckTimeoutSeconds = it.wakeupCheckTimeoutSeconds
                     briefingTimeoutSeconds = it.briefingTimeoutSeconds
                     soundUri       = it.soundUri
+                    // Must load before initialState snapshot / Save — omit → general defaults overwrite row.
+                    vibrationPattern = it.vibrationPattern
+                    vibrationCrescendoStartGapSeconds = it.vibrationCrescendoStartGapSeconds
                     
                     if (initialState == null) {
                         initialState = AlarmStateSnapshot(

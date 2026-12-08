@@ -8,8 +8,8 @@ Plan amended after Cursor+Gemini fan-out + meta; founder took meta defaults. Cor
 
 | Phase | Branch (intended) | Scope | Status |
 |-------|-------------------|--------|--------|
-| **PR0** | `fix/quick-alarm-pipeline-hygiene` | `AlarmDetailScreen` load vibration fields; `AlarmService` pass `aiPersona` into on-device `speak` | **Next** — starter prompt issued; not started in planning chat |
-| **PR1** | `feature/quick-alarm-defaults-sheet` | DataStore + sheet UX (label, duration, presets, gear) + factory/create path; duration seed/backspace fixes | Blocked on founder OK after PR0 |
+| **PR0** | `fix/quick-alarm-pipeline-hygiene` | `AlarmDetailScreen` load vibration fields; `AlarmService` pass `aiPersona` into on-device `speak` | **Done (smoke PASS 2026-12-08)** — vib load + on-device TTS persona; JVM + SM-S928B. PR1 unblocked. |
+| **PR1** | `feature/quick-alarm-defaults-sheet` | DataStore + sheet UX (label, duration, presets, gear) + factory/create path; duration seed/backspace fixes | **Next** after PR0 merges |
 | **PR2** | `feature/quick-alarm-defaults-ring` | Ring controls on Quick settings (AlarmDetail contract); no persona picker | After PR1 |
 
 Locked: create-row separate + global briefing content/prompts/name; no Quick persona UI; factory-fresh defaults; clear-to-Empty seed backspace; sheet gear; omit `briefingUserName`. Persona-keyed briefing cache **deferred**. Remove this entry when PR2 merges (or the thread is abandoned).
