@@ -150,7 +150,7 @@ class AlarmService : Service() {
                 Log.d("AlarmService", "Resuming TTS")
                 val text = (com.elroi.lemurloop.domain.manager.BriefingStateManager.briefingState.value as? com.elroi.lemurloop.domain.manager.BriefingState.Ready)?.text
                 if (!text.isNullOrBlank()) {
-                    serviceScope.launch { ttsManager.speak(text) }
+                    serviceScope.launch { ttsManager.speak(text, resolveOnDeviceTtsPersona()) }
                 }
                 return START_NOT_STICKY
             }
@@ -337,8 +337,7 @@ class AlarmService : Service() {
                 try {
                     val script = precomputedBriefing?.await() ?: briefingGenerator.generateBriefing(currentAlarmId)
                     val filtered = BriefingUtils.filterBriefingForTts(script)
-                    val persona = currentAlarmId?.let { repository.getAlarmById(it)?.aiPersona }
-                        ?: settingsManager.alarmDefaultsFlow.first().aiPersona
+                    val persona = resolveOnDeviceTtsPersona()
                     val uiLanguage = java.util.Locale.getDefault().language
                     cloudTtsEngine.synthesizeToFile(filtered, persona, uiLanguage)
                 } catch (e: Exception) {
@@ -523,11 +522,11 @@ class AlarmService : Service() {
                                     Log.w("TTS_DEBUG", "Failed to play cloud TTS audio, falling back to local: ${e.message}")
                                     cloudFile.delete()
                                     val filteredBriefing = BriefingUtils.filterBriefingForTts(briefing)
-                                    ttsManager.speak(filteredBriefing)
+                                    ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())
                                 }
                             } else {
                                 val filteredBriefing = BriefingUtils.filterBriefingForTts(briefing)
-                                ttsManager.speak(filteredBriefing)
+                                ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())
                             }
                         }
                     } else if (currentBriefingEnabled) {
@@ -893,6 +892,18 @@ class AlarmService : Service() {
         serviceScope.cancel()
         ttsManager.shutdown()
         accountabilityJob?.cancel()
+    }
+
+    /**
+     * Persona for briefing TTS (on-device and cloud precompute). Prefers the firing
+     * alarm's [Alarm.aiPersona]; falls back to general AlarmDefaults when the row
+     * has no override or cannot be loaded. Passing null into [TtsEngine.speak] would
+     * also fall back inside TextToSpeechManager — we resolve here so cloud + local share one path.
+     */
+    private suspend fun resolveOnDeviceTtsPersona(): String {
+        val alarmPersona = currentAlarmId?.let { repository.getAlarmById(it)?.aiPersona }
+        return alarmPersona
+            ?: settingsManager.alarmDefaultsFlow.first().aiPersona
     }
 
     // ──────────────────────────────────────────────────────────────────────────

@@ -86,7 +86,8 @@ FAB speed-dial → `QuickAlarmBottomSheet` (duration only today) → `AlarmViewM
 - Timer-style `repository.get()` then `update(copy)` races; text fields need atomic `dataStore.edit` transforms + commit-on-blur (not normalize-on-keystroke).
 - Seeding `QuickAlarmDuration` via presets/`withPresetTotalMinutes` activates backspace bugs (`00h 80m`, bad `digitCount`). Prefill plans must Modify `QuickAlarmDuration` + tests (clear-to-Empty from seed).
 - Settings: Help & System section id `"HELP"` ≠ `Screen.Help`; sub-screen nav lambdas must not default to `{}` (silent no-op); search needs title **and** description label branches.
-- `AlarmDetailScreen` load once omitted `vibrationPattern` / `vibrationCrescendoStartGapSeconds` — edit+save could overwrite Quick (or any) alarm vibration with general defaults (PR0).
+- `AlarmDetailScreen` edit load must assign `vibrationPattern` / `vibrationCrescendoStartGapSeconds` from the row (`AlarmDetailVibrationLoadTest`); omit → Save overwrites with general defaults (PR0 hygiene).
+- On-device briefing `ttsManager.speak` must pass alarm persona via `resolveOnDeviceTtsPersona()` (`AlarmServiceOnDeviceTtsPersonaTest`); one-arg speak falls back to general AlarmDefaults (PR0).
 
 ## Lemur chat (conversational alarm creation)
 
