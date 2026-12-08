@@ -854,4 +854,21 @@
     <string name="search_timer_voice_cue_last_ten_desc">Count down the final ten seconds aloud</string>
     <string name="search_timer_voice_announce_on_resume_title">Timer resume voice cue</string>
     <string name="search_timer_voice_announce_on_resume_desc">Announce when a paused timer resumes</string>
+
+    <!-- Alarms FAB speed-dial / Quick Alarm / Reminder stub -->
+    <string name="reminder_stub_title">Reminder</string>
+    <string name="alarms_fab_reminder">Reminder</string>
+    <string name="alarms_fab_quick_alarm">Quick Alarm</string>
+    <string name="alarms_fab_alarm">Alarm</string>
+    <string name="content_desc_close_add_menu">Close</string>
+    <string name="quick_alarm_sheet_title">Quick alarm</string>
+    <string name="quick_alarm_set">Set quick alarm</string>
+    <string name="quick_alarm_default_label">Quick alarm</string>
+    <string name="quick_alarm_preset_30m">30m</string>
+    <string name="quick_alarm_preset_2h">2h</string>
+    <string name="quick_alarm_preset_8h">8h</string>
+    <string name="quick_alarm_today">Today</string>
+    <string name="quick_alarm_tomorrow">Tomorrow</string>
+    <string name="quick_alarm_duration_hhmm">%1$02dh %2$02dm</string>
+    <string name="content_desc_quick_alarm_backspace">Backspace</string>
 </resources>

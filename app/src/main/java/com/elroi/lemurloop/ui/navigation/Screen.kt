@@ -38,4 +38,5 @@ sealed class Screen(val route: String) {
     object LemurChat : Screen("lemur_chat")
     object About : Screen("about")
     object DiagnosticLogs : Screen("diagnostic_logs")
+    object ReminderStub : Screen("reminder_stub")
 }
