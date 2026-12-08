@@ -826,6 +826,8 @@
     <string name="search_figurative_digit_size_desc">קומפקטי, ברירת מחדל או גדול כשמצב הספרות הפיגורטיביות פועל</string>
     <string name="search_timer_settings_title">טיימר</string>
     <string name="search_stopwatch_settings_title">סטופר</string>
+    <string name="search_quick_alarm_settings_title">שעון מהיר</string>
+    <string name="search_quick_alarm_settings_desc">תווית, משך וקיצורים ברירת מחדל לשעון מהיר</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
          English-gated); the on-screen labels are localized. -->
     <string name="voice_challenge_title">ענה בקול</string>
@@ -862,11 +864,19 @@
     <string name="quick_alarm_sheet_title">שעון מהיר</string>
     <string name="quick_alarm_set">הגדר שעון מהיר</string>
     <string name="quick_alarm_default_label">שעון מהיר</string>
-    <string name="quick_alarm_preset_30m">30 דק׳</string>
-    <string name="quick_alarm_preset_2h">2 ש׳</string>
-    <string name="quick_alarm_preset_8h">8 ש׳</string>
+    <string name="quick_alarm_preset_fmt_minutes">%1$d דק׳</string>
+    <string name="quick_alarm_preset_fmt_hours">%1$d ש׳</string>
+    <string name="quick_alarm_preset_fmt_hours_minutes">%1$d ש׳ %2$d דק׳</string>
     <string name="quick_alarm_today">היום</string>
     <string name="quick_alarm_tomorrow">מחר</string>
     <string name="quick_alarm_duration_hhmm">%1$02dש׳ %2$02dדק׳</string>
     <string name="content_desc_quick_alarm_backspace">מחיקה</string>
+    <string name="content_desc_quick_alarm_settings">הגדרות שעון מהיר</string>
+    <string name="quick_alarm_settings_title">שעון מהיר</string>
+    <string name="quick_alarm_settings_sheet_section">ברירות מחדל לגיליון</string>
+    <string name="quick_alarm_settings_default_label">תווית ברירת מחדל</string>
+    <string name="quick_alarm_settings_default_duration">משך ברירת מחדל</string>
+    <string name="quick_alarm_settings_preset_n">קיצור %1$d</string>
+    <string name="quick_alarm_settings_duration_empty">לוח ריק</string>
+    <string name="quick_alarm_settings_edit_duration">עריכת משך</string>
 </resources>

@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import com.elroi.lemurloop.R
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.elroi.lemurloop.domain.alarm.QuickAlarmSettings
 import com.elroi.lemurloop.domain.model.Alarm
 import com.elroi.lemurloop.ui.viewmodel.AlarmViewModel
 import java.time.format.DateTimeFormatter
@@ -58,6 +59,7 @@ fun AlarmListScreen(
     onNavigateToDetail: (String?) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToChat: () -> Unit,
+    onNavigateToQuickAlarmSettings: () -> Unit,
     onNavigateToReminder: () -> Unit = {},
     viewModel: AlarmViewModel = hiltViewModel()
 ) {
@@ -98,9 +100,11 @@ fun AlarmListScreen(
     }
 
     var addSurface by remember { mutableStateOf(AlarmsAddSurface.Closed) }
+    var quickSheetSettings by remember { mutableStateOf<QuickAlarmSettings?>(null) }
 
     BackHandler(enabled = addSurface != AlarmsAddSurface.Closed) {
         addSurface = AlarmsAddSurface.Closed
+        quickSheetSettings = null
     }
 
     Scaffold(
@@ -131,7 +135,10 @@ fun AlarmListScreen(
                             onNavigateToReminder()
                         },
                         onQuickAlarm = {
-                            addSurface = AlarmsAddSurface.QuickSheet
+                            coroutineScope.launch {
+                                quickSheetSettings = viewModel.getQuickAlarmSettings()
+                                addSurface = AlarmsAddSurface.QuickSheet
+                            }
                         },
                         onAlarm = {
                             viewModel.resetAlarmCreationSession()
@@ -378,14 +385,22 @@ fun AlarmListScreen(
         )
     }
 
-    if (addSurface == AlarmsAddSurface.QuickSheet) {
-        val quickLabel = stringResource(R.string.quick_alarm_default_label)
+    val loadedQuickSettings = quickSheetSettings
+    if (addSurface == AlarmsAddSurface.QuickSheet && loadedQuickSettings != null) {
+        val fallbackLabel = stringResource(R.string.quick_alarm_default_label)
         QuickAlarmBottomSheet(
-            onDismiss = { addSurface = AlarmsAddSurface.Closed },
-            onConfirm = { totalMinutes ->
-                viewModel.createQuickAlarm(totalMinutes, quickLabel)
+            settings = loadedQuickSettings,
+            onDismiss = {
                 addSurface = AlarmsAddSurface.Closed
+                quickSheetSettings = null
             },
+            onConfirm = { totalMinutes ->
+                val label = loadedQuickSettings.defaultLabel.trim().ifBlank { fallbackLabel }
+                viewModel.createQuickAlarm(totalMinutes, label)
+                addSurface = AlarmsAddSurface.Closed
+                quickSheetSettings = null
+            },
+            onNavigateToQuickAlarmSettings = onNavigateToQuickAlarmSettings,
         )
     }
 }

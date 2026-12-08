@@ -4,17 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elroi.lemurloop.domain.alarm.QuickAlarmDuration
 import com.elroi.lemurloop.domain.alarm.QuickAlarmFactory
+import com.elroi.lemurloop.domain.alarm.QuickAlarmSettings
 import com.elroi.lemurloop.domain.buddy.AlarmBuddyLifecycleNotifier
 import com.elroi.lemurloop.domain.creation.AlarmCreationSessionStore
 import com.elroi.lemurloop.domain.model.Alarm
 import com.elroi.lemurloop.domain.manager.SettingsManager
 import com.elroi.lemurloop.domain.manager.AlarmDefaults
 import com.elroi.lemurloop.domain.repository.AlarmRepository
+import com.elroi.lemurloop.domain.repository.QuickAlarmSettingsRepository
 import com.elroi.lemurloop.domain.scheduler.AlarmScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -25,6 +26,7 @@ class AlarmViewModel @Inject constructor(
     private val repository: AlarmRepository,
     private val scheduler: AlarmScheduler,
     private val settingsManager: SettingsManager,
+    private val quickAlarmSettingsRepository: QuickAlarmSettingsRepository,
     private val accountabilityManager: com.elroi.lemurloop.domain.manager.AccountabilityManager,
     private val buddyLifecycleNotifier: AlarmBuddyLifecycleNotifier,
     private val creationSession: AlarmCreationSessionStore
@@ -81,19 +83,23 @@ class AlarmViewModel @Inject constructor(
         }
     }
 
+    /** Suspend load for sheet open — never seed from a StateFlow initial value. */
+    suspend fun getQuickAlarmSettings(): QuickAlarmSettings = quickAlarmSettingsRepository.get()
+
     /**
      * Create a one-time Quick Alarm from a duration in minutes.
-     * Samples confirm-time once, resolves never-early fire time, maps fresh [AlarmDefaults].
+     * Samples confirm-time once, resolves never-early fire time, maps [QuickAlarmSettings].
+     * [label] must already be non-blank (UI falls back to R.string.quick_alarm_default_label).
      */
     fun createQuickAlarm(totalMinutes: Int, label: String) {
         viewModelScope.launch {
             val confirmNow = LocalDateTime.now()
             val resolved = QuickAlarmDuration.resolve(confirmNow, totalMinutes)
-            val defaults = settingsManager.alarmDefaultsFlow.first()
+            val settings = quickAlarmSettingsRepository.get()
             val alarm = QuickAlarmFactory.create(
                 resolvedTime = resolved.toLocalTime(),
                 label = label,
-                defaults = defaults,
+                settings = settings,
             )
             repository.insertAlarm(alarm)
             if (alarm.isEnabled) {

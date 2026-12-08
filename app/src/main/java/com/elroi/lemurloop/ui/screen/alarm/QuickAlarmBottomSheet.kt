@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.alarm.QuickAlarmDuration
+import com.elroi.lemurloop.domain.alarm.QuickAlarmSettings
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -40,15 +42,27 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickAlarmBottomSheet(
+    settings: QuickAlarmSettings,
     onDismiss: () -> Unit,
     onConfirm: (totalMinutes: Int) -> Unit,
+    onNavigateToQuickAlarmSettings: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var duration by remember { mutableStateOf(QuickAlarmDuration.Empty) }
+    // Seed once from the already-loaded settings parameter — never from a StateFlow initial.
+    var duration by remember(settings) {
+        mutableStateOf(
+            if (settings.defaultDurationMinutes > 0) {
+                QuickAlarmDuration.Empty.withSeededTotalMinutes(settings.defaultDurationMinutes)
+            } else {
+                QuickAlarmDuration.Empty
+            }
+        )
+    }
     var confirmConsumed by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val context = LocalContext.current
     val is24Hour = DateFormat.is24HourFormat(context)
+    val presets = settings.presetMinutes
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -77,13 +91,27 @@ fun QuickAlarmBottomSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.quick_alarm_sheet_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.quick_alarm_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = {
+                        onDismiss()
+                        onNavigateToQuickAlarmSettings()
+                    },
+                ) {
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.content_desc_quick_alarm_settings),
+                    )
+                }
+            }
             Text(
                 text = stringResource(
                     R.string.quick_alarm_duration_hhmm,
@@ -111,14 +139,10 @@ fun QuickAlarmBottomSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { duration = duration.withPresetTotalMinutes(30) }) {
-                    Text(stringResource(R.string.quick_alarm_preset_30m))
-                }
-                TextButton(onClick = { duration = duration.withPresetTotalMinutes(120) }) {
-                    Text(stringResource(R.string.quick_alarm_preset_2h))
-                }
-                TextButton(onClick = { duration = duration.withPresetTotalMinutes(480) }) {
-                    Text(stringResource(R.string.quick_alarm_preset_8h))
+                presets.forEach { minutes ->
+                    TextButton(onClick = { duration = duration.withPresetTotalMinutes(minutes) }) {
+                        Text(quickAlarmPresetLabel(minutes))
+                    }
                 }
             }
 
@@ -141,6 +165,17 @@ fun QuickAlarmBottomSheet(
             }
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+fun quickAlarmPresetLabel(totalMinutes: Int): String {
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours == 0 -> stringResource(R.string.quick_alarm_preset_fmt_minutes, minutes)
+        minutes == 0 -> stringResource(R.string.quick_alarm_preset_fmt_hours, hours)
+        else -> stringResource(R.string.quick_alarm_preset_fmt_hours_minutes, hours, minutes)
     }
 }
 
