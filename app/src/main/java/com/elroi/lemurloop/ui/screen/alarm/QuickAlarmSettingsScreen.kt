@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -907,8 +908,11 @@ private fun QuickAlarmSettingsDigitPad(
             TextButton(onClick = { onDigit(0) }, modifier = Modifier.weight(1f)) {
                 Text("0", style = MaterialTheme.typography.headlineSmall)
             }
-            TextButton(onClick = onBackspace, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.content_desc_quick_alarm_backspace))
+            IconButton(onClick = onBackspace, modifier = Modifier.weight(1f)) {
+                Icon(
+                    Icons.AutoMirrored.Filled.Backspace,
+                    contentDescription = stringResource(R.string.content_desc_quick_alarm_backspace),
+                )
             }
         }
     }
