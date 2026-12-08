@@ -829,7 +829,7 @@
     <string name="search_timer_settings_title">Timer</string>
     <string name="search_stopwatch_settings_title">Stopwatch</string>
     <string name="search_quick_alarm_settings_title">Quick Alarm</string>
-    <string name="search_quick_alarm_settings_desc">Default label, duration, and presets for Quick Alarm</string>
+    <string name="search_quick_alarm_settings_desc">Default label, duration, presets, and ring profile for Quick Alarm</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
          English-gated); the on-screen labels are localized. -->
     <string name="voice_challenge_title">Answer out loud</string>
@@ -881,4 +881,14 @@
     <string name="quick_alarm_settings_preset_n">Preset %1$d</string>
     <string name="quick_alarm_settings_duration_empty">Empty pad</string>
     <string name="quick_alarm_settings_edit_duration">Edit duration</string>
+    <string name="quick_alarm_settings_ring_section">Ring defaults</string>
+    <string name="quick_alarm_settings_ring_section_desc">Applied when you create a Quick Alarm. Does not change existing alarms.</string>
+    <string name="quick_alarm_settings_sound_on">Sound is on</string>
+    <string name="quick_alarm_settings_sound_off">Sound is off</string>
+    <string name="quick_alarm_settings_vibrate_on">Haptic feedback enabled</string>
+    <string name="quick_alarm_settings_vibrate_off">Silent wake</string>
+    <string name="quick_alarm_settings_crescendo_instant">Instant</string>
+    <string name="quick_alarm_settings_snooze_on">Allowed to rest more</string>
+    <string name="quick_alarm_settings_snooze_off">No snooze</string>
+    <string name="quick_alarm_settings_persona_fixed">Briefing persona stays Coach for Quick Alarm (v1).</string>
 </resources>
