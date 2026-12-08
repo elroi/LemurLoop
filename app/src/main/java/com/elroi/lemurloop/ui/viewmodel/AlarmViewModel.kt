@@ -2,6 +2,8 @@ package com.elroi.lemurloop.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.elroi.lemurloop.domain.alarm.QuickAlarmDuration
+import com.elroi.lemurloop.domain.alarm.QuickAlarmFactory
 import com.elroi.lemurloop.domain.buddy.AlarmBuddyLifecycleNotifier
 import com.elroi.lemurloop.domain.creation.AlarmCreationSessionStore
 import com.elroi.lemurloop.domain.model.Alarm
@@ -12,9 +14,10 @@ import com.elroi.lemurloop.domain.scheduler.AlarmScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalTime
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 @HiltViewModel
@@ -75,6 +78,28 @@ class AlarmViewModel @Inject constructor(
                 scheduler.schedule(alarm)
             }
             buddyLifecycleNotifier.onAlarmSaved(previous, alarm)
+        }
+    }
+
+    /**
+     * Create a one-time Quick Alarm from a duration in minutes.
+     * Samples confirm-time once, resolves never-early fire time, maps fresh [AlarmDefaults].
+     */
+    fun createQuickAlarm(totalMinutes: Int, label: String) {
+        viewModelScope.launch {
+            val confirmNow = LocalDateTime.now()
+            val resolved = QuickAlarmDuration.resolve(confirmNow, totalMinutes)
+            val defaults = settingsManager.alarmDefaultsFlow.first()
+            val alarm = QuickAlarmFactory.create(
+                resolvedTime = resolved.toLocalTime(),
+                label = label,
+                defaults = defaults,
+            )
+            repository.insertAlarm(alarm)
+            if (alarm.isEnabled) {
+                scheduler.schedule(alarm)
+            }
+            buddyLifecycleNotifier.onAlarmSaved(null, alarm)
         }
     }
 

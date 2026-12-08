@@ -72,8 +72,17 @@ fun LemurLoopNavGraph(
                         onNavigateToChat = {
                             navController.navigate(Screen.LemurChat.route)
                         },
+                        onNavigateToReminder = {
+                            navController.navigate(Screen.ReminderStub.route)
+                        },
                     )
                 },
+            )
+        }
+
+        composable(Screen.ReminderStub.route) {
+            com.elroi.lemurloop.ui.screen.alarm.ReminderStubScreen(
+                onNavigateUp = { navController.navigateUp() },
             )
         }
 

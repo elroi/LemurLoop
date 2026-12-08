@@ -852,4 +852,21 @@
     <string name="search_timer_voice_cue_last_ten_desc">ספירת עשר השניות האחרונות בקול</string>
     <string name="search_timer_voice_announce_on_resume_title">רמז קולי בחידוש טיימר</string>
     <string name="search_timer_voice_announce_on_resume_desc">הכרזה כאשר טיימר מושהה ממשיך</string>
+
+    <!-- Alarms FAB speed-dial / Quick Alarm / Reminder stub -->
+    <string name="reminder_stub_title">תזכורת</string>
+    <string name="alarms_fab_reminder">תזכורת</string>
+    <string name="alarms_fab_quick_alarm">שעון מהיר</string>
+    <string name="alarms_fab_alarm">שעון מעורר</string>
+    <string name="content_desc_close_add_menu">סגור</string>
+    <string name="quick_alarm_sheet_title">שעון מהיר</string>
+    <string name="quick_alarm_set">הגדר שעון מהיר</string>
+    <string name="quick_alarm_default_label">שעון מהיר</string>
+    <string name="quick_alarm_preset_30m">30 דק׳</string>
+    <string name="quick_alarm_preset_2h">2 ש׳</string>
+    <string name="quick_alarm_preset_8h">8 ש׳</string>
+    <string name="quick_alarm_today">היום</string>
+    <string name="quick_alarm_tomorrow">מחר</string>
+    <string name="quick_alarm_duration_hhmm">%1$02dש׳ %2$02dדק׳</string>
+    <string name="content_desc_quick_alarm_backspace">מחיקה</string>
 </resources>

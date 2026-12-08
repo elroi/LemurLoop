@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -39,14 +43,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import com.elroi.lemurloop.util.AlarmUtils
 import java.time.LocalDateTime
+
+private enum class AlarmsAddSurface {
+    Closed,
+    Dial,
+    QuickSheet,
+    AlarmSheet,
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AlarmListScreen(
     onNavigateToDetail: (String?) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToChat: () -> Unit,
+    onNavigateToReminder: () -> Unit = {},
     viewModel: AlarmViewModel = hiltViewModel()
 ) {
     val alarms by viewModel.alarms.collectAsState()
@@ -85,7 +97,11 @@ fun AlarmListScreen(
         )
     }
 
-    var showNewAlarmSheet by remember { mutableStateOf(false) }
+    var addSurface by remember { mutableStateOf(AlarmsAddSurface.Closed) }
+
+    BackHandler(enabled = addSurface != AlarmsAddSurface.Closed) {
+        addSurface = AlarmsAddSurface.Closed
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -103,16 +119,52 @@ fun AlarmListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = {
-                viewModel.resetAlarmCreationSession()
-                showNewAlarmSheet = true
-            }) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.content_desc_add_alarm))
+            Column(horizontalAlignment = Alignment.End) {
+                AnimatedVisibility(
+                    visible = addSurface == AlarmsAddSurface.Dial,
+                    enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+                    exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+                ) {
+                    AlarmsAddSpeedDial(
+                        onReminder = {
+                            addSurface = AlarmsAddSurface.Closed
+                            onNavigateToReminder()
+                        },
+                        onQuickAlarm = {
+                            addSurface = AlarmsAddSurface.QuickSheet
+                        },
+                        onAlarm = {
+                            viewModel.resetAlarmCreationSession()
+                            addSurface = AlarmsAddSurface.AlarmSheet
+                        },
+                    )
+                }
+                FloatingActionButton(onClick = {
+                    addSurface = when (addSurface) {
+                        AlarmsAddSurface.Closed -> AlarmsAddSurface.Dial
+                        AlarmsAddSurface.Dial -> AlarmsAddSurface.Closed
+                        AlarmsAddSurface.QuickSheet,
+                        AlarmsAddSurface.AlarmSheet -> AlarmsAddSurface.Closed
+                    }
+                }) {
+                    if (addSurface == AlarmsAddSurface.Dial) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.content_desc_close_add_menu),
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = stringResource(R.string.content_desc_add_alarm),
+                        )
+                    }
+                }
             }
         }
     ) { padding ->
+        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -292,23 +344,48 @@ fun AlarmListScreen(
                 }
             }
         }
+
+        if (addSurface == AlarmsAddSurface.Dial) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { addSurface = AlarmsAddSurface.Closed },
+                    ),
+            )
+        }
+        } // Box wrapping list + scrim
     }
 
-    if (showNewAlarmSheet) {
+    if (addSurface == AlarmsAddSurface.AlarmSheet) {
         NewAlarmBottomSheet(
-            onDismiss = { showNewAlarmSheet = false },
+            onDismiss = { addSurface = AlarmsAddSurface.Closed },
             onChat = {
-                showNewAlarmSheet = false
+                addSurface = AlarmsAddSurface.Closed
                 onNavigateToChat()
             },
             onWizard = {
-                showNewAlarmSheet = false
+                addSurface = AlarmsAddSurface.Closed
                 onNavigateToDetail("WIZARD")
             },
             onDetailed = {
-                showNewAlarmSheet = false
+                addSurface = AlarmsAddSurface.Closed
                 onNavigateToDetail(null)
             }
+        )
+    }
+
+    if (addSurface == AlarmsAddSurface.QuickSheet) {
+        val quickLabel = stringResource(R.string.quick_alarm_default_label)
+        QuickAlarmBottomSheet(
+            onDismiss = { addSurface = AlarmsAddSurface.Closed },
+            onConfirm = { totalMinutes ->
+                viewModel.createQuickAlarm(totalMinutes, quickLabel)
+                addSurface = AlarmsAddSurface.Closed
+            },
         )
     }
 }
@@ -367,19 +444,17 @@ fun AlarmItem(
                             currentTime = LocalDateTime.now()
                         }
                     }
-                    val nextOccurrence = remember(alarm, currentTime) { 
-                        AlarmUtils.calculateNextOccurrence(alarm, currentTime) 
+                    val subtitle = remember(alarm, currentTime) {
+                        AlarmListSubtitle.text(alarm, currentTime, context.resources)
                     }
-                    val isOneTimePast = remember(alarm, currentTime) {
-                        alarm.daysOfWeek.isEmpty() && 
-                        currentTime.toLocalTime().isAfter(alarm.time)
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
-                    Text(
-                        text = if (isOneTimePast) stringResource(R.string.wizard_once) else AlarmUtils.formatTimeUntil(context.resources, nextOccurrence, currentTime),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
                 }
             }
             Switch(
