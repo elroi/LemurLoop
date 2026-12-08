@@ -71,6 +71,23 @@ Multi-row elapsed stopwatches on the Stopwatch home tab (list + thin detail). Sp
 
 `domain/generator/BriefingGenerator` gathers weather + calendar and asks `GeminiManager` for the script, falling back to on-device `LocalLLMManager` (MediaPipe; model fetched by `ModelDownloader`) and to `BriefingScriptBuilder` templates. Playback goes through `TextToSpeechManager`, using `GoogleCloudTtsEngine` persona voices when enabled and a valid key exists, otherwise the Android on-device TTS.
 
+**Create-time ≠ ring-time “separate” defaults:** mapping fields onto an `Alarm` row in a factory does **not** make a profile separate if ring-time code still reads global `AlarmDefaults`. Verified leaks (2026-12-08 plan review): `BriefingGenerator` uses `alarmDefaultsFlow` for weather/calendar/fact flags, greeting name, and persona **prompt** text; `getCachedBriefing()` is a single unkeyed 2-hour script (no persona/alarm id); on-device `AlarmService` often calls `ttsManager.speak(text)` with no persona so `TextToSpeechManager` falls back to general `aiPersona`. Any “defaults for X” plan needs a **disposition table**: owned on the row / global by design / hard-off.
+
+**`AlarmDefaults()` ≠ unset `alarmDefaultsFlow`:** data-class default `mathProblemCount = 1`, flow fallback `?: 3`. Tests that assert against the constructor are a silent false green; pin **literal flow fallbacks** as the oracle.
+
+## Quick Alarm
+
+FAB speed-dial → `QuickAlarmBottomSheet` (duration only today) → `AlarmViewModel.createQuickAlarm` → `QuickAlarmFactory` → insert/schedule. Buddy and voice challenge stay hard-off.
+
+**Defaults work (in flight):** plan + fan-out corpus under [docs/product/research/quick-alarm-defaults/](../product/research/quick-alarm-defaults/). Gates locked 2026-12-08: dedicated DataStore (not `SettingsManager`); sheet UX + separate create-time ring profile; no Quick persona picker in v1; factory-fresh defaults; PR0 pipeline hygiene → PR1 sheet+store → PR2 ring UI. See OPEN-THREADS.
+
+**Gotchas when adding Quick defaults / seeding the pad:**
+- Do **not** clone Settings Wake-Up as the ring control template — it omits briefing/smart-wakeup and has snooze/`aiPersonaSurprise`/`PULSE`/Silent traps. Prefer **AlarmDetail / wizard**.
+- Timer-style `repository.get()` then `update(copy)` races; text fields need atomic `dataStore.edit` transforms + commit-on-blur (not normalize-on-keystroke).
+- Seeding `QuickAlarmDuration` via presets/`withPresetTotalMinutes` activates backspace bugs (`00h 80m`, bad `digitCount`). Prefill plans must Modify `QuickAlarmDuration` + tests (clear-to-Empty from seed).
+- Settings: Help & System section id `"HELP"` ≠ `Screen.Help`; sub-screen nav lambdas must not default to `{}` (silent no-op); search needs title **and** description label branches.
+- `AlarmDetailScreen` load once omitted `vibrationPattern` / `vibrationCrescendoStartGapSeconds` — edit+save could overwrite Quick (or any) alarm vibration with general defaults (PR0).
+
 ## Lemur chat (conversational alarm creation)
 
 `LemurChatViewModel` streams Gemini replies using prompts from `domain/chat/LemurChatPrompts`; `LemurChatParser` extracts visible text plus an `AlarmProposal` block from model output (with a repair turn on malformed output). The alarm draft lives in the singleton `domain/creation/AlarmCreationSessionStore`, shared across three creation entry points — Chat (`LemurChatScreen`), Wizard (`AlarmCreationWizard`) and Detailed (`AlarmDetailScreen`) — all reached from `NewAlarmBottomSheet`. Chat transcripts stay in the ViewModel. Design history: [.cursor/plans/](../../.cursor/plans/).
