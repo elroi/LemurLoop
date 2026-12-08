@@ -124,6 +124,65 @@ class QuickAlarmDurationTest {
     }
 
     @Test
+    fun backspace_fromPreset480_clearsToEmpty() {
+        // G5: clear-to-Empty — must not yield invalid 00h 80m from packed 800 / 10.
+        val after = QuickAlarmDuration.Empty.withPresetTotalMinutes(480).backspace()
+        assertEquals(QuickAlarmDuration.Empty, after)
+        assertEquals(0, after.totalMinutes)
+        assertTrue(after.minutes in 0..59)
+    }
+
+    @Test
+    fun backspace_fromPreset30_thenType130_buildsOneHourThirty() {
+        // G5: one backspace clears seed/preset; digitCount must be 0 so 1-3-0 is accepted.
+        val after = QuickAlarmDuration.Empty
+            .withPresetTotalMinutes(30)
+            .backspace()
+            .appendDigit(1)
+            .appendDigit(3)
+            .appendDigit(0)
+        assertEquals(1, after.hours)
+        assertEquals(30, after.minutes)
+        assertEquals(90, after.totalMinutes)
+    }
+
+    @Test
+    fun backspace_fromSeededDefault_clearsToEmpty() {
+        val seeded = QuickAlarmDuration.Empty.withSeededTotalMinutes(45)
+        assertEquals(45, seeded.totalMinutes)
+        assertEquals(QuickAlarmDuration.Empty, seeded.backspace())
+    }
+
+    @Test
+    fun backspace_whenPackedBecomesZero_digitCountIsZero() {
+        // Typed 0,0 leaves packed 0 with a non-zero digitCount today; must collapse to Empty.
+        val after = QuickAlarmDuration.Empty
+            .appendDigit(0)
+            .appendDigit(0)
+            .backspace()
+            .backspace()
+        assertEquals(QuickAlarmDuration.Empty, after)
+        val rebuilt = after.appendDigit(1).appendDigit(3).appendDigit(0).appendDigit(5)
+        assertEquals(13, rebuilt.hours)
+        assertEquals(5, rebuilt.minutes)
+    }
+
+    @Test
+    fun duration_neverExposesMinutesAbove59() {
+        // Even if someone walks intermediate packed values, minutes stay in 0..59.
+        var state = QuickAlarmDuration.Empty.withPresetTotalMinutes(480)
+        repeat(4) {
+            state = state.backspace()
+            assertTrue("minutes=${state.minutes} after backspace", state.minutes in 0..59)
+        }
+        state = QuickAlarmDuration.Empty
+        for (digit in listOf(5, 9, 9)) {
+            state = state.appendDigit(digit)
+            assertTrue("minutes=${state.minutes} after digit $digit", state.minutes in 0..59)
+        }
+    }
+
+    @Test
     fun canConfirm_falseAtZero_trueOtherwise() {
         assertFalse(QuickAlarmDuration.Empty.canConfirm)
         assertTrue(QuickAlarmDuration.Empty.withPresetTotalMinutes(1).canConfirm)

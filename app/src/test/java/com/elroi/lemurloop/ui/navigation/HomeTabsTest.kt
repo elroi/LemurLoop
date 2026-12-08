@@ -31,6 +31,7 @@ class HomeTabsTest {
         "timer_focus/7",
         Screen.TimerSettings.route,
         Screen.StopwatchSettings.route,
+        Screen.QuickAlarmSettings.route,
         Screen.ReminderStub.route,
     )
 

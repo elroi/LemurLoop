@@ -48,8 +48,18 @@ class SettingsSubScreenRoutesTest {
         assertEquals(ids.size, items.map { SettingsSearchLabels.descriptionRes(it.id) }.toSet().size)
     }
 
+    @Test
+    fun quickAlarmSettingsSearchItem_hasUniqueLabelsAndOpensQuickSettings() {
+        val item = SettingsSearchRegistry.allItems.single { it.id == "quick_alarm_settings" }
+        assertEquals(SettingSearchTarget.SubScreen("quick_alarm_settings"), item.target)
+        assertNotEquals(R.string.settings_screen_title, SettingsSearchLabels.titleRes(item.id))
+        assertNotEquals(R.string.settings_search_hint, SettingsSearchLabels.descriptionRes(item.id))
+        assertEquals(SettingsSubScreen.QuickAlarmSettings, settingsSubScreen("quick_alarm_settings"))
+    }
+
     private fun assertTrueHasTimer(routes: List<String>) {
         org.junit.Assert.assertTrue(routes.contains("timer_settings"))
         org.junit.Assert.assertTrue(routes.contains("stopwatch_settings"))
+        org.junit.Assert.assertTrue(routes.contains("quick_alarm_settings"))
     }
 }

@@ -72,6 +72,9 @@ fun LemurLoopNavGraph(
                         onNavigateToChat = {
                             navController.navigate(Screen.LemurChat.route)
                         },
+                        onNavigateToQuickAlarmSettings = {
+                            navController.navigate(Screen.QuickAlarmSettings.route)
+                        },
                         onNavigateToReminder = {
                             navController.navigate(Screen.ReminderStub.route)
                         },
@@ -159,6 +162,11 @@ fun LemurLoopNavGraph(
                 onBack = { navController.navigateUp() },
             )
         }
+        composable(Screen.QuickAlarmSettings.route) {
+            com.elroi.lemurloop.ui.screen.alarm.QuickAlarmSettingsScreen(
+                onBack = { navController.navigateUp() },
+            )
+        }
         composable(Screen.SleepTab.route) {
             HomeTabRoute(
                 route = Screen.SleepTab.route,
@@ -227,6 +235,7 @@ fun LemurLoopNavGraph(
                 onNavigateToLogs = { navController.navigate(Screen.DiagnosticLogs.route) },
                 onNavigateToTimerSettings = { navController.navigate(Screen.TimerSettings.route) },
                 onNavigateToStopwatchSettings = { navController.navigate(Screen.StopwatchSettings.route) },
+                onNavigateToQuickAlarmSettings = { navController.navigate(Screen.QuickAlarmSettings.route) },
             )
         }
 

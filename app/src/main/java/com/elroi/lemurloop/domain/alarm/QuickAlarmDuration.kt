@@ -5,11 +5,15 @@ import java.time.LocalDateTime
 /**
  * Digit-entry state for Quick Alarm: up to four HHMM digits, shifted in from the right.
  * Invalid candidates (minute pair > 59, hours > 23, total > 23h59m) are refused unchanged.
+ *
+ * Preset chips and default-duration seed mark [clearOnBackspace] so the first Backspace
+ * returns [Empty] (G5) instead of shifting into invalid minutes (e.g. 480 → 00h 80m).
  */
 data class QuickAlarmDuration(
     val hours: Int = 0,
     val minutes: Int = 0,
     private val digitCount: Int = 0,
+    private val clearOnBackspace: Boolean = false,
 ) {
     val totalMinutes: Int get() = hours * 60 + minutes
 
@@ -23,16 +27,19 @@ data class QuickAlarmDuration(
         val nextHours = nextPacked / 100
         val nextMinutes = nextPacked % 100
         if (!isValid(nextHours, nextMinutes)) return this
-        return QuickAlarmDuration(nextHours, nextMinutes, digitCount + 1)
+        return QuickAlarmDuration(nextHours, nextMinutes, digitCount + 1, clearOnBackspace = false)
     }
 
     fun backspace(): QuickAlarmDuration {
         if (digitCount == 0) return Empty
+        if (clearOnBackspace) return Empty
         val currentPacked = hours * 100 + minutes
         val nextPacked = currentPacked / 10
+        if (nextPacked == 0) return Empty
         val nextHours = nextPacked / 100
         val nextMinutes = nextPacked % 100
-        return QuickAlarmDuration(nextHours, nextMinutes, digitCount - 1)
+        if (!isValid(nextHours, nextMinutes)) return Empty
+        return QuickAlarmDuration(nextHours, nextMinutes, digitCount - 1, clearOnBackspace = false)
     }
 
     fun withPresetTotalMinutes(total: Int): QuickAlarmDuration {
@@ -45,8 +52,11 @@ data class QuickAlarmDuration(
             total == 0 -> 0
             else -> 4
         }
-        return QuickAlarmDuration(h, m, count)
+        return QuickAlarmDuration(h, m, count, clearOnBackspace = total > 0)
     }
+
+    /** Same clear-to-Empty semantics as a preset; used when seeding from default duration. */
+    fun withSeededTotalMinutes(total: Int): QuickAlarmDuration = withPresetTotalMinutes(total)
 
     companion object {
         const val MAX_TOTAL_MINUTES: Int = 23 * 60 + 59

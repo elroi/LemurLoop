@@ -828,6 +828,8 @@
     <string name="search_figurative_digit_size_desc">Compact, default, or large lemur digits when figurative mode is on</string>
     <string name="search_timer_settings_title">Timer</string>
     <string name="search_stopwatch_settings_title">Stopwatch</string>
+    <string name="search_quick_alarm_settings_title">Quick Alarm</string>
+    <string name="search_quick_alarm_settings_desc">Default label, duration, and presets for Quick Alarm</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
          English-gated); the on-screen labels are localized. -->
     <string name="voice_challenge_title">Answer out loud</string>
@@ -864,11 +866,19 @@
     <string name="quick_alarm_sheet_title">Quick alarm</string>
     <string name="quick_alarm_set">Set quick alarm</string>
     <string name="quick_alarm_default_label">Quick alarm</string>
-    <string name="quick_alarm_preset_30m">30m</string>
-    <string name="quick_alarm_preset_2h">2h</string>
-    <string name="quick_alarm_preset_8h">8h</string>
+    <string name="quick_alarm_preset_fmt_minutes">%1$dm</string>
+    <string name="quick_alarm_preset_fmt_hours">%1$dh</string>
+    <string name="quick_alarm_preset_fmt_hours_minutes">%1$dh %2$dm</string>
     <string name="quick_alarm_today">Today</string>
     <string name="quick_alarm_tomorrow">Tomorrow</string>
     <string name="quick_alarm_duration_hhmm">%1$02dh %2$02dm</string>
     <string name="content_desc_quick_alarm_backspace">Backspace</string>
+    <string name="content_desc_quick_alarm_settings">Quick Alarm settings</string>
+    <string name="quick_alarm_settings_title">Quick Alarm</string>
+    <string name="quick_alarm_settings_sheet_section">Sheet defaults</string>
+    <string name="quick_alarm_settings_default_label">Default label</string>
+    <string name="quick_alarm_settings_default_duration">Default duration</string>
+    <string name="quick_alarm_settings_preset_n">Preset %1$d</string>
+    <string name="quick_alarm_settings_duration_empty">Empty pad</string>
+    <string name="quick_alarm_settings_edit_duration">Edit duration</string>
 </resources>

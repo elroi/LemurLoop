@@ -7,7 +7,8 @@ enum class SettingsSubScreen {
     Onboarding,
     Logs,
     TimerSettings,
-    StopwatchSettings
+    StopwatchSettings,
+    QuickAlarmSettings,
 }
 
 fun settingsSubScreen(route: String): SettingsSubScreen? {
@@ -17,6 +18,7 @@ fun settingsSubScreen(route: String): SettingsSubScreen? {
         "logs" -> SettingsSubScreen.Logs
         "timer_settings" -> SettingsSubScreen.TimerSettings
         "stopwatch_settings" -> SettingsSubScreen.StopwatchSettings
+        "quick_alarm_settings" -> SettingsSubScreen.QuickAlarmSettings
         else -> null
     }
 }
@@ -48,6 +50,7 @@ object SettingsSearchLabels {
         "figurative_digit_size" -> R.string.search_figurative_digit_size_title
         "timer_settings" -> R.string.search_timer_settings_title
         "stopwatch_settings" -> R.string.search_stopwatch_settings_title
+        "quick_alarm_settings" -> R.string.search_quick_alarm_settings_title
         "timer_voice_cues" -> R.string.search_timer_voice_cues_title
         "timer_voice_cue_start" -> R.string.search_timer_voice_cue_start_title
         "timer_voice_cue_mid_remaining" -> R.string.search_timer_voice_cue_mid_remaining_title
@@ -82,6 +85,7 @@ object SettingsSearchLabels {
         "figurative_digit_size" -> R.string.search_figurative_digit_size_desc
         "timer_settings" -> R.string.search_timer_settings_desc
         "stopwatch_settings" -> R.string.stopwatch_settings_search_desc
+        "quick_alarm_settings" -> R.string.search_quick_alarm_settings_desc
         "timer_voice_cues" -> R.string.search_timer_voice_cues_desc
         "timer_voice_cue_start" -> R.string.search_timer_voice_cue_start_desc
         "timer_voice_cue_mid_remaining" -> R.string.search_timer_voice_cue_mid_remaining_desc

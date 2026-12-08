@@ -192,6 +192,13 @@ object SettingsSearchRegistry {
             target = SettingSearchTarget.SubScreen("stopwatch_settings")
         ),
         SettingSearchItem(
+            id = "quick_alarm_settings",
+            title = "Quick Alarm",
+            description = "Default label, duration, and presets for Quick Alarm",
+            section = "Help & System",
+            target = SettingSearchTarget.SubScreen("quick_alarm_settings")
+        ),
+        SettingSearchItem(
             id = "timer_voice_cues",
             title = "Timer voice cues",
             description = "Turn spoken timer progress on or off",

@@ -13,6 +13,7 @@ sealed class Screen(val route: String) {
         fun createRoute(stopwatchId: Long) = "stopwatch/$stopwatchId"
     }
     object StopwatchSettings : Screen("stopwatch_settings")
+    object QuickAlarmSettings : Screen("quick_alarm_settings")
     object SleepTab : Screen("sleep")
     object AlarmDetail : Screen("alarm_detail?alarmId={alarmId}") {
         fun createRoute(alarmId: String) = "alarm_detail?alarmId=$alarmId"

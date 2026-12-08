@@ -8,6 +8,7 @@ import com.elroi.lemurloop.data.local.dao.DiagnosticLogDao
 import com.elroi.lemurloop.data.repository.AlarmRepositoryImpl
 import com.elroi.lemurloop.data.repository.AppDataRepositoryImpl
 import com.elroi.lemurloop.data.repository.DiagnosticLogRepositoryImpl
+import com.elroi.lemurloop.data.repository.quickAlarmSettingsDataStore
 import com.elroi.lemurloop.data.repository.stopwatchSettingsDataStore
 import com.elroi.lemurloop.data.repository.timerSettingsDataStore
 import com.elroi.lemurloop.domain.repository.AlarmRepository
@@ -318,13 +319,39 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideQuickAlarmSettingsRepository(
+        app: Application
+    ): com.elroi.lemurloop.domain.repository.QuickAlarmSettingsRepository {
+        return com.elroi.lemurloop.data.repository.QuickAlarmSettingsRepositoryImpl(
+            app.quickAlarmSettingsDataStore
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideQuickAlarmDataWiper(
+        settingsRepository: com.elroi.lemurloop.domain.repository.QuickAlarmSettingsRepository
+    ): com.elroi.lemurloop.data.repository.QuickAlarmDataWiper {
+        return com.elroi.lemurloop.data.repository.QuickAlarmDataWiper(settingsRepository)
+    }
+
+    @Provides
+    @Singleton
     fun provideAppDataRepository(
         appDatabase: AppDatabase,
         settingsManager: com.elroi.lemurloop.domain.manager.SettingsManager,
         timerDataWiper: com.elroi.lemurloop.data.repository.TimerDataWiper,
-        stopwatchDataWiper: com.elroi.lemurloop.data.repository.StopwatchDataWiper
+        stopwatchDataWiper: com.elroi.lemurloop.data.repository.StopwatchDataWiper,
+        quickAlarmDataWiper: com.elroi.lemurloop.data.repository.QuickAlarmDataWiper,
     ): AppDataRepository {
-        return AppDataRepositoryImpl(appDatabase, settingsManager, timerDataWiper, stopwatchDataWiper)
+        // Dual construction: Hilt also @Inject-constructs AppDataRepositoryImpl; keep args in sync.
+        return AppDataRepositoryImpl(
+            appDatabase,
+            settingsManager,
+            timerDataWiper,
+            stopwatchDataWiper,
+            quickAlarmDataWiper,
+        )
     }
 
     @Provides
