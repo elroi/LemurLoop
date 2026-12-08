@@ -2,6 +2,18 @@
 
 Work in progress across agent sessions: handoffs, pending decisions, and fixes waiting on verification. Any agent may add, update or remove entries. Date each entry, and remove it once it's resolved (git history keeps the record).
 
+## Quick Alarm defaults — PR0 → PR1 → PR2 (2026-12-08)
+
+Plan amended after Cursor+Gemini fan-out + meta; founder took meta defaults. Corpus: [docs/product/research/quick-alarm-defaults/](../product/research/quick-alarm-defaults/). Plan: `~/.cursor/plans/quick_alarm_defaults_2fcebd6b.plan.md` (mirror `artifact-plan.md` in that folder).
+
+| Phase | Branch (intended) | Scope | Status |
+|-------|-------------------|--------|--------|
+| **PR0** | `fix/quick-alarm-pipeline-hygiene` | `AlarmDetailScreen` load vibration fields; `AlarmService` pass `aiPersona` into on-device `speak` | **Next** — starter prompt issued; not started in planning chat |
+| **PR1** | `feature/quick-alarm-defaults-sheet` | DataStore + sheet UX (label, duration, presets, gear) + factory/create path; duration seed/backspace fixes | Blocked on founder OK after PR0 |
+| **PR2** | `feature/quick-alarm-defaults-ring` | Ring controls on Quick settings (AlarmDetail contract); no persona picker | After PR1 |
+
+Locked: create-row separate + global briefing content/prompts/name; no Quick persona UI; factory-fresh defaults; clear-to-Empty seed backspace; sheet gear; omit `briefingUserName`. Persona-keyed briefing cache **deferred**. Remove this entry when PR2 merges (or the thread is abandoned).
+
 ## `feature/per-alarm-persona` — revive or abandon? (2026-09-17)
 
 The last remaining old remote branch. It has two unmerged commits not in `main`: `f9a0c92` (three-tier AI intelligence UI with a Local AI toggle) and `7d71682` (API key UX with a stacked verify button and status chip). It was never opened as a PR. The decision is pending on whether it overlaps with the current Intelligence Health and API Credentials settings. **Don't delete it** until that's decided.
