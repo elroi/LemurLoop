@@ -20,6 +20,8 @@ Layers under `app/src/main/java/com/elroi/lemurloop/` and the known Android-awar
 
 Touches all of: `domain/model/Alarm`, `data/local/entity/AlarmEntity` + a new Room migration, the extra constant in `service/AlarmIntentExtras`, `AndroidAlarmScheduler` (put), `AlarmReceiver` (forward — easy to miss), and `AlarmService`/`AlarmActivity` (read). Mismatched extra keys fail silently (see BUG-2 in [known_bugs.md](../../known_bugs.md)); `AlarmServiceExtrasTest` pins the key constants but does not check that every hop forwards them.
 
+Also consider **Quick Alarm create-time defaults**: if the option is mapped in `QuickAlarmFactory` / owned by `QuickAlarmSettings`, update `QuickAlarmSettings` (+ DataStore keys) and the ring section of `QuickAlarmSettingsScreen` (AlarmDetail/wizard contract — not Settings Wake-Up). Buddy / voice challenge stay hard-off on Quick; `briefingUserName` and persona picker are omitted (G2/G7).
+
 ### Creation-UI save builders are a common miss
 
 `AlarmDetailScreen` builds an `Alarm` in three places (the checkmark FAB `copy(...)`, and the Save button's `copy(...) ?: Alarm(...)`) plus the load block and `AlarmStateSnapshot`; `AlarmCreationWizard` has one in `handleNext()`. A `copy()` omitting a field silently keeps the stored value (the FAB once dropped `isVoiceChallengeEnabled`, so checkmark saves wrote the old value), so grep every `copy(`/`Alarm(` in both screens when adding one. No Robolectric test guards them.
@@ -79,7 +81,7 @@ Multi-row elapsed stopwatches on the Stopwatch home tab (list + thin detail). Sp
 
 FAB speed-dial → `QuickAlarmBottomSheet` (duration only today) → `AlarmViewModel.createQuickAlarm` → `QuickAlarmFactory` → insert/schedule. Buddy and voice challenge stay hard-off.
 
-**Defaults work (in flight):** plan + fan-out corpus under [docs/product/research/quick-alarm-defaults/](../product/research/quick-alarm-defaults/). Gates locked 2026-12-08: dedicated DataStore (not `SettingsManager`); sheet UX + separate create-time ring profile; no Quick persona picker in v1; factory-fresh defaults; PR0 pipeline hygiene → PR1 sheet+store → PR2 ring UI. See OPEN-THREADS.
+**Defaults work:** plan + fan-out corpus under [docs/product/research/quick-alarm-defaults/](../product/research/quick-alarm-defaults/). Gates locked 2026-12-08: dedicated DataStore (not `SettingsManager`); sheet UX + separate create-time ring profile; no Quick persona picker in v1; factory-fresh defaults. PR0 (#68), PR1 (#69), and PR2 (ring UI on `QuickAlarmSettingsScreen`) shipped.
 
 **Gotchas when adding Quick defaults / seeding the pad:**
 - Do **not** clone Settings Wake-Up as the ring control template — it omits briefing/smart-wakeup and has snooze/`aiPersonaSurprise`/`PULSE`/Silent traps. Prefer **AlarmDetail / wizard**.

@@ -54,6 +54,10 @@ data class QuickAlarmSettings(
             "STACCATO" -> "STACCATO"
             else -> "BASIC"
         }
+        // Smile + MATH fallback with difficulty 0 skips every challenge at ring time.
+        val clampedMathDifficulty = mathDifficulty.coerceIn(0, 3).let { difficulty ->
+            if (smileToDismiss && smileFallback == "MATH" && difficulty == 0) 1 else difficulty
+        }
         return copy(
             defaultDurationMinutes = defaultDurationMinutes.coerceIn(0, maxDuration),
             preset0Minutes = preset0Minutes.coerceIn(0, maxDuration),
@@ -61,7 +65,7 @@ data class QuickAlarmSettings(
             preset2Minutes = preset2Minutes.coerceIn(0, maxDuration),
             snoozeDurationMinutes = snoozeDurationMinutes.coerceIn(0, 60),
             crescendoDurationMinutes = crescendoDurationMinutes.coerceIn(0, 20),
-            mathDifficulty = mathDifficulty.coerceIn(0, 3),
+            mathDifficulty = clampedMathDifficulty,
             mathProblemCount = mathProblemCount.coerceIn(1, 10),
             smileFallbackMethod = smileFallback,
             evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving.coerceIn(0, 5),

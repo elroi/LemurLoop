@@ -827,7 +827,7 @@
     <string name="search_timer_settings_title">טיימר</string>
     <string name="search_stopwatch_settings_title">סטופר</string>
     <string name="search_quick_alarm_settings_title">שעון מהיר</string>
-    <string name="search_quick_alarm_settings_desc">תווית, משך וקיצורים ברירת מחדל לשעון מהיר</string>
+    <string name="search_quick_alarm_settings_desc">תווית, משך, קיצורים ופרופיל צלצול ברירת מחדל לשעון מהיר</string>
     <!-- Voice challenge (Stage 1). Greeting/reprompt/confirm are spoken in English only (voice is
          English-gated); the on-screen labels are localized. -->
     <string name="voice_challenge_title">ענה בקול</string>
@@ -879,4 +879,14 @@
     <string name="quick_alarm_settings_preset_n">קיצור %1$d</string>
     <string name="quick_alarm_settings_duration_empty">לוח ריק</string>
     <string name="quick_alarm_settings_edit_duration">עריכת משך</string>
+    <string name="quick_alarm_settings_ring_section">ברירות מחדל לצלצול</string>
+    <string name="quick_alarm_settings_ring_section_desc">חלות בעת יצירת שעון מהיר. לא משנות שעונים קיימים.</string>
+    <string name="quick_alarm_settings_sound_on">צליל פעיל</string>
+    <string name="quick_alarm_settings_sound_off">צליל כבוי</string>
+    <string name="quick_alarm_settings_vibrate_on">רטט מופעל</string>
+    <string name="quick_alarm_settings_vibrate_off">התעוררות שקטה</string>
+    <string name="quick_alarm_settings_crescendo_instant">מיידי</string>
+    <string name="quick_alarm_settings_snooze_on">מותר לנוח עוד</string>
+    <string name="quick_alarm_settings_snooze_off">בלי נודניק</string>
+    <string name="quick_alarm_settings_persona_fixed">פרסונת התדריך נשארת מאמן לשעון מהיר (גרסה 1).</string>
 </resources>

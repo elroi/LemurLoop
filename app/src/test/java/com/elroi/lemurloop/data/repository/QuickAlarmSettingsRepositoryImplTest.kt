@@ -51,6 +51,64 @@ class QuickAlarmSettingsRepositoryImplTest {
         }
     }
 
+    @Test
+    fun update_ringProfileFields_roundTrip() = runBlocking {
+        withRepository { repository ->
+            repository.update {
+                it.copy(
+                    isSoundEnabled = false,
+                    isVibrate = true,
+                    defaultSoundUri = "content://media/alarm/7",
+                    isGentleWake = true,
+                    crescendoDurationMinutes = 4,
+                    vibrationPattern = "PULSE",
+                    vibrationCrescendoStartGapSeconds = 12,
+                    isSmoothFadeOut = false,
+                    isSnoozeEnabled = false,
+                    snoozeDurationMinutes = 8,
+                    isEvasiveSnooze = true,
+                    evasiveSnoozesBeforeMoving = 2,
+                    mathDifficulty = 2,
+                    mathProblemCount = 5,
+                    mathGraduallyIncreaseDifficulty = true,
+                    smileToDismiss = true,
+                    smileFallbackMethod = "NONE",
+                    isSmartWakeupEnabled = true,
+                    wakeupCheckDelayMinutes = 4,
+                    wakeupCheckTimeoutSeconds = 45,
+                    isBriefingEnabled = false,
+                    isTtsEnabled = false,
+                    briefingTimeoutSeconds = 40,
+                )
+            }
+            val stored = repository.get()
+            assertEquals(false, stored.isSoundEnabled)
+            assertEquals(true, stored.isVibrate)
+            assertEquals("content://media/alarm/7", stored.defaultSoundUri)
+            assertEquals(true, stored.isGentleWake)
+            assertEquals(4, stored.crescendoDurationMinutes)
+            assertEquals("RAPID_PULSE", stored.vibrationPattern)
+            assertEquals(12, stored.vibrationCrescendoStartGapSeconds)
+            assertEquals(false, stored.isSmoothFadeOut)
+            assertEquals(false, stored.isSnoozeEnabled)
+            assertEquals(8, stored.snoozeDurationMinutes)
+            assertEquals(true, stored.isEvasiveSnooze)
+            assertEquals(2, stored.evasiveSnoozesBeforeMoving)
+            assertEquals(2, stored.mathDifficulty)
+            assertEquals(5, stored.mathProblemCount)
+            assertEquals(true, stored.mathGraduallyIncreaseDifficulty)
+            assertEquals(true, stored.smileToDismiss)
+            assertEquals("NONE", stored.smileFallbackMethod)
+            assertEquals(true, stored.isSmartWakeupEnabled)
+            assertEquals(4, stored.wakeupCheckDelayMinutes)
+            assertEquals(45, stored.wakeupCheckTimeoutSeconds)
+            assertEquals(false, stored.isBriefingEnabled)
+            assertEquals(false, stored.isTtsEnabled)
+            assertEquals(40, stored.briefingTimeoutSeconds)
+            assertEquals("COACH", stored.aiPersona)
+        }
+    }
+
     private suspend fun withRepository(
         block: suspend (QuickAlarmSettingsRepositoryImpl) -> Unit
     ) {

@@ -94,4 +94,63 @@ class QuickAlarmSettingsTest {
         ).normalized()
         assertEquals(listOf(15, 15, 90), settings.presetMinutes)
     }
+
+    @Test
+    fun normalized_mapsPulseAliasToRapidPulse() {
+        assertEquals(
+            "RAPID_PULSE",
+            QuickAlarmSettings(vibrationPattern = "PULSE").normalized().vibrationPattern,
+        )
+        assertEquals(
+            "RAPID_PULSE",
+            QuickAlarmSettings(vibrationPattern = "rapid_pulse").normalized().vibrationPattern,
+        )
+        assertEquals(
+            "BASIC",
+            QuickAlarmSettings(vibrationPattern = "UNKNOWN").normalized().vibrationPattern,
+        )
+    }
+
+    @Test
+    fun normalized_smileWithMathFallback_bumpsZeroMathDifficulty() {
+        val normalized = QuickAlarmSettings(
+            smileToDismiss = true,
+            smileFallbackMethod = "MATH",
+            mathDifficulty = 0,
+        ).normalized()
+
+        assertTrue(normalized.smileToDismiss)
+        assertEquals("MATH", normalized.smileFallbackMethod)
+        assertEquals(1, normalized.mathDifficulty)
+    }
+
+    @Test
+    fun normalized_smileWithNoneFallback_keepsZeroMathDifficulty() {
+        val normalized = QuickAlarmSettings(
+            smileToDismiss = true,
+            smileFallbackMethod = "NONE",
+            mathDifficulty = 0,
+        ).normalized()
+
+        assertEquals("NONE", normalized.smileFallbackMethod)
+        assertEquals(0, normalized.mathDifficulty)
+    }
+
+    @Test
+    fun normalized_keepsSnoozeEnabledIndependentOfDuration() {
+        val disabled = QuickAlarmSettings(
+            isSnoozeEnabled = false,
+            snoozeDurationMinutes = 5,
+        ).normalized()
+        assertFalse(disabled.isSnoozeEnabled)
+        assertEquals(5, disabled.snoozeDurationMinutes)
+
+        val enabledZeroDuration = QuickAlarmSettings(
+            isSnoozeEnabled = true,
+            snoozeDurationMinutes = 0,
+        ).normalized()
+        assertTrue(enabledZeroDuration.isSnoozeEnabled)
+        // Clamp keeps the field; UI uses isSnoozeEnabled (not duration==0) to disable snooze.
+        assertEquals(0, enabledZeroDuration.snoozeDurationMinutes)
+    }
 }
