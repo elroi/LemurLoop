@@ -11,12 +11,14 @@ class AppDataRepositoryImpl @Inject constructor(
     private val timerDataWiper: TimerDataWiper,
     private val stopwatchDataWiper: StopwatchDataWiper,
     private val quickAlarmDataWiper: QuickAlarmDataWiper,
+    private val reminderDataWiper: ReminderDataWiper,
 ) : AppDataRepository {
 
     override suspend fun wipeAll() {
         timerDataWiper.wipe()
         stopwatchDataWiper.wipe()
         quickAlarmDataWiper.wipe()
+        reminderDataWiper.wipe()
         appDatabase.alarmDao().deleteAllAlarms()
         appDatabase.sleepRecordDao().deleteAllRecords()
         settingsManager.clearAll()

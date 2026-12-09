@@ -6,8 +6,10 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.elroi.lemurloop.data.local.dao.AlarmDao
+import com.elroi.lemurloop.data.local.dao.ReminderDao
 import com.elroi.lemurloop.data.local.dao.TimerDao
 import com.elroi.lemurloop.data.local.entity.AlarmEntity
+import com.elroi.lemurloop.data.local.entity.ReminderEntity
 import com.elroi.lemurloop.data.local.entity.TimerEntity
 
 val MIGRATION_6_7 = object : Migration(6, 7) {
@@ -237,13 +239,47 @@ val MIGRATION_29_30 = object : Migration(29, 30) {
     }
 }
 
+/** Adds the reminders table (ACX-shaped Reminder subsystem). */
+val MIGRATION_30_31 = object : Migration(30, 31) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `reminders` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `title` TEXT NOT NULL,
+                `iconId` TEXT NOT NULL,
+                `isEnabled` INTEGER NOT NULL,
+                `priority` TEXT NOT NULL,
+                `soundUri` TEXT,
+                `isSoundEnabled` INTEGER NOT NULL,
+                `isVibrate` INTEGER NOT NULL,
+                `repeatMode` TEXT NOT NULL,
+                `timeOfDayHour` INTEGER,
+                `timeOfDayMinute` INTEGER,
+                `daysOfWeek` TEXT NOT NULL,
+                `dayOfMonth` INTEGER,
+                `monthOfYear` INTEGER,
+                `intervalHours` INTEGER,
+                `nHoursAnchorEpochMillis` INTEGER,
+                `dailyTimes` TEXT NOT NULL,
+                `activeFromEpochMillis` INTEGER,
+                `activeTillEpochMillis` INTEGER,
+                `createdAtEpochMillis` INTEGER NOT NULL,
+                `updatedAtEpochMillis` INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Database(entities = [
     AlarmEntity::class,
     com.elroi.lemurloop.data.local.entity.SleepRecordEntity::class,
     com.elroi.lemurloop.data.local.entity.DiagnosticLogEntity::class,
     TimerEntity::class,
-    com.elroi.lemurloop.data.local.entity.StopwatchSessionEntity::class
-], version = 30, exportSchema = false)
+    com.elroi.lemurloop.data.local.entity.StopwatchSessionEntity::class,
+    ReminderEntity::class
+], version = 31, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao
@@ -251,4 +287,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun diagnosticLogDao(): com.elroi.lemurloop.data.local.dao.DiagnosticLogDao
     abstract fun timerDao(): TimerDao
     abstract fun stopwatchSessionDao(): com.elroi.lemurloop.data.local.dao.StopwatchSessionDao
+    abstract fun reminderDao(): ReminderDao
 }
