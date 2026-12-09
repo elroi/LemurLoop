@@ -1,0 +1,58 @@
+package com.elroi.lemurloop.data.repository
+
+import com.elroi.lemurloop.domain.reminder.Reminder
+import com.elroi.lemurloop.domain.repository.ReminderRepository
+import com.elroi.lemurloop.domain.scheduler.ReminderScheduler
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ReminderDataWiperTest {
+
+    @Test
+    fun wipe_cancelsEachThenDeletesAll() = runBlocking {
+        val events = mutableListOf<String>()
+        val wiper = ReminderDataWiper(
+            reminderRepository = RecordingReminders(events),
+            reminderScheduler = RecordingScheduler(events)
+        )
+
+        wiper.wipe()
+
+        assertEquals(
+            listOf("getAll", "cancel:4", "cancel:9", "deleteAll"),
+            events
+        )
+    }
+
+    private class RecordingReminders(
+        private val events: MutableList<String>
+    ) : ReminderRepository {
+        override fun observeAll(): Flow<List<Reminder>> = flowOf(emptyList())
+        override suspend fun getAll(): List<Reminder> {
+            events += "getAll"
+            return listOf(
+                Reminder(id = 4L, title = "a"),
+                Reminder(id = 9L, title = "b")
+            )
+        }
+        override suspend fun getById(id: Long): Reminder? = null
+        override suspend fun upsert(reminder: Reminder): Long = reminder.id
+        override suspend fun delete(id: Long) = Unit
+        override suspend fun deleteAll() {
+            events += "deleteAll"
+        }
+        override suspend fun count(): Int = 2
+    }
+
+    private class RecordingScheduler(
+        private val events: MutableList<String>
+    ) : ReminderScheduler {
+        override fun schedule(reminderId: Long, triggerAtEpochMillis: Long) = Unit
+        override fun cancel(reminderId: Long) {
+            events += "cancel:$reminderId"
+        }
+    }
+}

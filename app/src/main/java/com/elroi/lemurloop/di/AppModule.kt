@@ -56,7 +56,8 @@ object AppModule {
                 com.elroi.lemurloop.data.local.MIGRATION_26_27,
                 com.elroi.lemurloop.data.local.MIGRATION_27_28,
                 com.elroi.lemurloop.data.local.MIGRATION_28_29,
-                com.elroi.lemurloop.data.local.MIGRATION_29_30
+                com.elroi.lemurloop.data.local.MIGRATION_29_30,
+                com.elroi.lemurloop.data.local.MIGRATION_30_31
             )
             .build()
     }
@@ -99,6 +100,39 @@ object AppModule {
         dao: com.elroi.lemurloop.data.local.dao.TimerDao
     ): com.elroi.lemurloop.domain.repository.TimerRepository {
         return com.elroi.lemurloop.data.repository.TimerRepositoryImpl(dao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderDao(db: AppDatabase): com.elroi.lemurloop.data.local.dao.ReminderDao {
+        return db.reminderDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderRepository(
+        dao: com.elroi.lemurloop.data.local.dao.ReminderDao
+    ): com.elroi.lemurloop.domain.repository.ReminderRepository {
+        return com.elroi.lemurloop.data.repository.ReminderRepositoryImpl(dao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderScheduler(): com.elroi.lemurloop.domain.scheduler.ReminderScheduler {
+        // PR1: no AlarmManager fire path yet. PR2 replaces with AndroidReminderScheduler.
+        return com.elroi.lemurloop.data.scheduler.NoOpReminderScheduler()
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderDataWiper(
+        reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
+        reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler
+    ): com.elroi.lemurloop.data.repository.ReminderDataWiper {
+        return com.elroi.lemurloop.data.repository.ReminderDataWiper(
+            reminderRepository = reminderRepository,
+            reminderScheduler = reminderScheduler
+        )
     }
 
     @Provides
@@ -343,6 +377,7 @@ object AppModule {
         timerDataWiper: com.elroi.lemurloop.data.repository.TimerDataWiper,
         stopwatchDataWiper: com.elroi.lemurloop.data.repository.StopwatchDataWiper,
         quickAlarmDataWiper: com.elroi.lemurloop.data.repository.QuickAlarmDataWiper,
+        reminderDataWiper: com.elroi.lemurloop.data.repository.ReminderDataWiper,
     ): AppDataRepository {
         // Dual construction: Hilt also @Inject-constructs AppDataRepositoryImpl; keep args in sync.
         return AppDataRepositoryImpl(
@@ -351,6 +386,7 @@ object AppModule {
             timerDataWiper,
             stopwatchDataWiper,
             quickAlarmDataWiper,
+            reminderDataWiper,
         )
     }
 
