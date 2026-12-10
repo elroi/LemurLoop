@@ -22,12 +22,13 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * Debug-only Room seed for Low reminder device smoke.
+ * Debug-only Room seed for reminder device smoke. Default priority is Low.
  *
  * adb shell am broadcast -a com.elroi.lemurloop.action.DEBUG_SEED_LOW_REMINDER \
- *   -n com.elroi.lemurloop/.receiver.ReminderDebugSeedReceiver
+ *   -n com.elroi.lemurloop/.receiver.ReminderDebugSeedReceiver \
+ *   --es priority MEDIUM --es title "Medium smoke" --ei delay_seconds 20
  *
- * Optional extras: delay_seconds (default 60), title.
+ * priority: LOW, MEDIUM, or HIGH. Optional extras: delay_seconds (default 60), title.
  *
  * Arms AlarmManager at now+delay directly (does not rely on minute-rounded timeOfDay).
  */
@@ -49,7 +50,12 @@ class ReminderDebugSeedReceiver : BroadcastReceiver() {
         }
 
         val delaySeconds = intent.getIntExtra(EXTRA_DELAY_SECONDS, 60).coerceIn(5, 3600)
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Low smoke"
+        val priority = when (intent.getStringExtra(EXTRA_PRIORITY)?.uppercase()) {
+            "MEDIUM" -> ReminderPriority.MEDIUM
+            "HIGH" -> ReminderPriority.HIGH
+            else -> ReminderPriority.LOW
+        }
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: "${priority.name} smoke"
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -64,7 +70,7 @@ class ReminderDebugSeedReceiver : BroadcastReceiver() {
                 val reminder = Reminder(
                     title = title,
                     isEnabled = true,
-                    priority = ReminderPriority.LOW,
+                    priority = priority,
                     repeatMode = ReminderRepeatMode.NONE,
                     timeOfDay = LocalTime.of(local.hour, local.minute),
                     createdAtEpochMillis = now.toEpochMilli(),
@@ -79,7 +85,7 @@ class ReminderDebugSeedReceiver : BroadcastReceiver() {
                         updatedAtEpochMillis = now.toEpochMilli()
                     )
                 )
-                Log.i(TAG, "Seeded Low reminder id=$id triggerAt=$trigger (delay=${delaySeconds}s)")
+                Log.i(TAG, "Seeded ${priority.name} reminder id=$id triggerAt=$trigger (delay=${delaySeconds}s)")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to seed Low reminder", e)
             } finally {
@@ -92,6 +98,7 @@ class ReminderDebugSeedReceiver : BroadcastReceiver() {
         const val ACTION = "com.elroi.lemurloop.action.DEBUG_SEED_LOW_REMINDER"
         const val EXTRA_DELAY_SECONDS = "delay_seconds"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_PRIORITY = "priority"
         private const val TAG = "ReminderDebugSeed"
     }
 }

@@ -124,7 +124,9 @@ class ReminderReconcilerTest {
         val missed = mutableListOf<Long>()
         override fun presentLow(reminder: Reminder) { low += reminder.id }
         override fun presentQuietMissed(reminder: Reminder) { missed += reminder.id }
+        override fun presentAlert(reminder: Reminder, plan: com.elroi.lemurloop.domain.reminder.ReminderAlertPlan) = Unit
         override fun cancelShade(reminderId: Long) = Unit
         override fun cancelMissed(reminderId: Long) = Unit
+        override fun cancelAlert(reminderId: Long) = Unit
     }
 }

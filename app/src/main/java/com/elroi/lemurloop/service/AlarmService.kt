@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.alarm.AlarmRingSession
 import com.elroi.lemurloop.receiver.AlarmReceiver
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -158,6 +159,7 @@ class AlarmService : Service() {
 
         val alarmId =
             intent?.getStringExtra(AlarmIntentExtras.EXTRA_ALARM_ID) ?: return START_NOT_STICKY
+        AlarmRingSession.setRunning(true)
         val alarmLabel =
             intent.getStringExtra(AlarmIntentExtras.EXTRA_ALARM_LABEL) ?: "Alarm"
         val mathDifficulty =
@@ -876,6 +878,7 @@ class AlarmService : Service() {
     }
 
     override fun onDestroy() {
+        AlarmRingSession.setRunning(false)
         super.onDestroy()
         stopVibration()
         ringtone?.stop()

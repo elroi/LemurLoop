@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.reminder.Reminder
+import com.elroi.lemurloop.domain.reminder.ReminderAlertPlan
 import com.elroi.lemurloop.domain.reminder.ReminderIntents
 import com.elroi.lemurloop.domain.reminder.ReminderNotification
 import com.elroi.lemurloop.domain.reminder.ReminderPresenter
@@ -45,6 +46,13 @@ class AndroidReminderPresenter(
         )
     }
 
+    override fun presentAlert(reminder: Reminder, plan: ReminderAlertPlan) {
+        val title = reminder.title.ifBlank {
+            context.getString(R.string.reminder_notification_default_title)
+        }
+        ReminderAlertNotifications.post(context, reminder.id, title, plan)
+    }
+
     override fun presentQuietMissed(reminder: Reminder) {
         ensureMissedChannel()
         val title = reminder.title.ifBlank {
@@ -72,6 +80,10 @@ class AndroidReminderPresenter(
 
     override fun cancelMissed(reminderId: Long) {
         manager.cancel(ReminderNotification.missedTag(reminderId), ReminderNotification.MISSED_ID)
+    }
+
+    override fun cancelAlert(reminderId: Long) {
+        ReminderAlertNotifications.cancel(context, reminderId)
     }
 
     private fun ensureLowChannel() {

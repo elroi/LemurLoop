@@ -81,6 +81,26 @@
             android:launchMode="singleInstance"
             android:taskAffinity=".timer"
             android:theme="@style/Theme.LemurLoop" />
+
+        <activity
+            android:name=".ui.activity.ReminderAlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity=".reminder"
+            android:theme="@style/Theme.LemurLoop.ReminderBanner" />
+
+        <activity
+            android:name=".ui.activity.ReminderFullscreenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity=".reminder"
+            android:theme="@style/Theme.LemurLoop" />
         
         <!-- Receiver -->
         <receiver
@@ -111,7 +131,13 @@
         <receiver
             android:name=".receiver.ReminderReceiver"
             android:enabled="true"
-            android:exported="false" />
+            android:exported="false">
+            <!-- Shell smoke on this phone only delivers when the action is declared.
+                 Debug builds set exported=true so adb can send DISMISS_REMINDER. -->
+            <intent-filter>
+                <action android:name="com.elroi.lemurloop.action.DISMISS_REMINDER" />
+            </intent-filter>
+        </receiver>
 
         <!-- exported for adb Room-seed smoke on debug installs; gated by BuildConfig.DEBUG -->
         <receiver
@@ -148,6 +174,12 @@
 
         <service
             android:name=".service.TimerRingService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".service.ReminderRingService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

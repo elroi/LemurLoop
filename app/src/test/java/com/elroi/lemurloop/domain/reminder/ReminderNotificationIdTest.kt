@@ -21,6 +21,8 @@ class ReminderNotificationIdTest {
         }
         assertTrue(ReminderNotification.shadeTag(7L).contains("7"))
         assertTrue(ReminderNotification.missedTag(7L).contains("7"))
+        assertTrue(ReminderNotification.alertTag(7L).contains("7"))
         assertFalse(ReminderNotification.shadeTag(1L) == ReminderNotification.shadeTag(2L))
+        assertFalse(ReminderNotification.alertTag(1L) == ReminderNotification.shadeTag(1L))
     }
 }

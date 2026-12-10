@@ -730,6 +730,8 @@
     <string name="timer_ring_dismiss">כבה</string>
 
     <string name="reminder_low_channel_name">תזכורות</string>
+    <string name="reminder_alert_channel_name">התראות תזכורת</string>
+    <string name="reminder_alert_quiet_channel_name">הודעות תזכורת שקטות</string>
     <string name="reminder_missed_channel_name">תזכורות שפוספסו</string>
     <string name="reminder_notification_default_title">תזכורת</string>
     <string name="reminder_notification_tap_body">הקש לפתיחה</string>
