@@ -2,9 +2,17 @@
 
 Gotchas from walking checklists on a real phone. Keep this short; product rules stay in specs.
 
+## Wireless debugging: empty device list
+
+Check three things, in order, before calling the phone flaky or the build broken. Seen 2026-12-10 on the Samsung SM-S928B: multicast DNS (mDNS) stayed empty, and the phone still connected once the right server and port were used.
+
+1. **One server.** `Address already in use` from `adb start-server` means something already listens on `127.0.0.1:5037`. Run `lsof -nP -iTCP:5037 -sTCP:LISTEN` and read that process's working directory before stopping it. Another chat's `adb fork-server` is machine-wide, including after launchd adopts it. Leave exactly one server.
+2. **The server opens the LAN socket.** Clients only talk to `127.0.0.1:5037`. If ping and a raw TCP connect to the phone's wireless-debugging port succeed, and `adb connect` fails immediately with `Operation not permitted` (server log: `network.cpp` … `Operation not permitted`), that server cannot open the local network. Stop it and start one server from a shell that can already open that port. A sandboxed shell can print the same words for a different reason; when an unsandboxed TCP connect already reached the phone, restart the server.
+3. **The phone's connect port.** `adb mdns services` can stay empty while the phone is reachable. Read the connect `IP:port` from Developer options → Wireless debugging. The pairing dialog has a different port and a 6-digit code; ask for those only when connect fails for a protocol reason. A phone that was paired earlier can `adb connect` straight to `device`. Run `adb devices -l` again a few seconds later. The row must say `device`. It may show `ip:port` rather than the USB serial. The port changes when wireless debugging restarts.
+
 ## After reboot
 
-- Wireless `adb` often drops. Wait for unlock **and** `adb devices` before treating “no device” as a product failure.
+- Wireless debugging often drops across reboot. Wait for unlock, then follow [Wireless debugging: empty device list](#wireless-debugging-empty-device-list) before treating “no device” as a product failure.
 - Timer (and alarm) restore runs on `BOOT_COMPLETED`, which is after first unlock — not at the wall-clock end time while the lock screen is still up.
 - Overdue lateness is measured at reconcile after unlock. A “+10s” unlock that actually lands after 60s correctly takes the quiet finished path.
 

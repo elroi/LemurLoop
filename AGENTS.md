@@ -27,6 +27,7 @@ CI runs the first command.
 - `.signing.properties` + `lemurloop.jks`: release signing.
 - **Google Play developer verification:** `com.elroi.lemurloop` and its signing key are registered (verified March 2026, for the 2026-09-30 deadline). The Android developer verification page, showing Registered, is the source of truth. Console inbox items do not auto-dismiss. Register separately only for APKs outside Play.
 - Gemini and Cloud TTS use **separate keys, often in separate Google Cloud projects**. A TTS 403 `BILLING_DISABLED` names the project number that actually received the call — compare it to the billed project. The "AI Voice ok" chip in Intelligence Health mirrors the AI Brain status and does not prove TTS works. See [docs/GOOGLE-GEMINI-AND-TTS-API-KEYS.md](docs/GOOGLE-GEMINI-AND-TTS-API-KEYS.md).
+- **Wireless Android Debug Bridge (adb):** an empty `adb devices` list is the server on port 5037, that server's permission to open the LAN, then the connect port on the phone. Multicast DNS (mDNS) can be empty. See [docs/agents/MANUAL-DEVICE-QA.md](docs/agents/MANUAL-DEVICE-QA.md).
 
 ## Architecture
 
