@@ -179,6 +179,14 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideReminderNotificationStatus(
+        app: Application
+    ): com.elroi.lemurloop.domain.reminder.ReminderNotificationStatus {
+        return com.elroi.lemurloop.data.reminder.AndroidReminderNotificationStatus(app)
+    }
+
+    @Provides
+    @Singleton
     fun provideReminderArming(
         reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
         reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler

@@ -32,7 +32,10 @@ class HomeTabsTest {
         Screen.TimerSettings.route,
         Screen.StopwatchSettings.route,
         Screen.QuickAlarmSettings.route,
-        Screen.ReminderStub.route,
+        Screen.Reminders.route,
+        Screen.ReminderNew.route,
+        Screen.ReminderEdit.createRoute(7L),
+        Screen.ReminderAboutPriority.route,
     )
 
     @Test

@@ -39,5 +39,16 @@ sealed class Screen(val route: String) {
     object LemurChat : Screen("lemur_chat")
     object About : Screen("about")
     object DiagnosticLogs : Screen("diagnostic_logs")
-    object ReminderStub : Screen("reminder_stub")
+    object Reminders : Screen("reminders")
+    object ReminderNew : Screen("reminder_new")
+    /** Non-null [androidx.navigation.NavType.LongType]. Never a nullable Long. */
+    object ReminderEdit : Screen("reminder_edit/{id}") {
+        fun createRoute(id: Long) = "reminder_edit/$id"
+        val arguments = listOf(
+            androidx.navigation.navArgument("id") {
+                type = androidx.navigation.NavType.LongType
+            }
+        )
+    }
+    object ReminderAboutPriority : Screen("reminder_about_priority")
 }
