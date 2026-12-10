@@ -76,16 +76,38 @@ fun LemurLoopNavGraph(
                             navController.navigate(Screen.QuickAlarmSettings.route)
                         },
                         onNavigateToReminder = {
-                            navController.navigate(Screen.ReminderStub.route)
+                            navController.navigate(Screen.Reminders.route)
                         },
                     )
                 },
             )
         }
 
-        composable(Screen.ReminderStub.route) {
-            com.elroi.lemurloop.ui.screen.alarm.ReminderStubScreen(
-                onNavigateUp = { navController.navigateUp() },
+        composable(Screen.Reminders.route) {
+            com.elroi.lemurloop.ui.screen.reminder.ReminderListScreen(
+                onBack = { navController.navigateUp() },
+                onAdd = { navController.navigate(Screen.ReminderNew.route) },
+                onOpen = { id -> navController.navigate(Screen.ReminderEdit.createRoute(id)) },
+            )
+        }
+        composable(Screen.ReminderNew.route) {
+            com.elroi.lemurloop.ui.screen.reminder.ReminderEditorScreen(
+                onBack = { navController.navigateUp() },
+                onAboutPriority = { navController.navigate(Screen.ReminderAboutPriority.route) },
+            )
+        }
+        composable(
+            route = Screen.ReminderEdit.route,
+            arguments = Screen.ReminderEdit.arguments,
+        ) {
+            com.elroi.lemurloop.ui.screen.reminder.ReminderEditorScreen(
+                onBack = { navController.navigateUp() },
+                onAboutPriority = { navController.navigate(Screen.ReminderAboutPriority.route) },
+            )
+        }
+        composable(Screen.ReminderAboutPriority.route) {
+            com.elroi.lemurloop.ui.screen.reminder.ReminderAboutPriorityScreen(
+                onBack = { navController.navigateUp() },
             )
         }
 

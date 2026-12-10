@@ -60,7 +60,7 @@ fun AlarmListScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToChat: () -> Unit,
     onNavigateToQuickAlarmSettings: () -> Unit,
-    onNavigateToReminder: () -> Unit = {},
+    onNavigateToReminder: () -> Unit,
     viewModel: AlarmViewModel = hiltViewModel()
 ) {
     val alarms by viewModel.alarms.collectAsState()

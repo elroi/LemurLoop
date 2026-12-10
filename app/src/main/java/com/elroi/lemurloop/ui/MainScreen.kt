@@ -83,7 +83,7 @@ fun MainScreen(
 
     LaunchedEffect(openRemindersNonce, isOnboardingComplete) {
         if (openRemindersNonce > 0 && isOnboardingComplete == true) {
-            navController.navigate(Screen.ReminderStub.route) {
+            navController.navigate(Screen.Reminders.route) {
                 launchSingleTop = true
             }
         }
