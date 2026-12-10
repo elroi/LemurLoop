@@ -1,6 +1,7 @@
 package com.elroi.lemurloop.data.repository
 
 import com.elroi.lemurloop.domain.reminder.Reminder
+import com.elroi.lemurloop.domain.reminder.ReminderPresenter
 import com.elroi.lemurloop.domain.repository.ReminderRepository
 import com.elroi.lemurloop.domain.scheduler.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
@@ -16,13 +17,19 @@ class ReminderDataWiperTest {
         val events = mutableListOf<String>()
         val wiper = ReminderDataWiper(
             reminderRepository = RecordingReminders(events),
-            reminderScheduler = RecordingScheduler(events)
+            reminderScheduler = RecordingScheduler(events),
+            reminderPresenter = RecordingPresenter(events)
         )
 
         wiper.wipe()
 
         assertEquals(
-            listOf("getAll", "cancel:4", "cancel:9", "deleteAll"),
+            listOf(
+                "getAll",
+                "cancel:4", "cancelShade:4", "cancelMissed:4",
+                "cancel:9", "cancelShade:9", "cancelMissed:9",
+                "deleteAll"
+            ),
             events
         )
     }
@@ -53,6 +60,19 @@ class ReminderDataWiperTest {
         override fun schedule(reminderId: Long, triggerAtEpochMillis: Long) = Unit
         override fun cancel(reminderId: Long) {
             events += "cancel:$reminderId"
+        }
+    }
+
+    private class RecordingPresenter(
+        private val events: MutableList<String>
+    ) : ReminderPresenter {
+        override fun presentLow(reminder: Reminder) = Unit
+        override fun presentQuietMissed(reminder: Reminder) = Unit
+        override fun cancelShade(reminderId: Long) {
+            events += "cancelShade:$reminderId"
+        }
+        override fun cancelMissed(reminderId: Long) {
+            events += "cancelMissed:$reminderId"
         }
     }
 }

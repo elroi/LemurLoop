@@ -728,6 +728,14 @@
     <string name="timer_ring_title">טיימר</string>
     <string name="timer_ring_body">לחצו לכיבוי</string>
     <string name="timer_ring_dismiss">כבה</string>
+
+    <string name="reminder_low_channel_name">תזכורות</string>
+    <string name="reminder_missed_channel_name">תזכורות שפוספסו</string>
+    <string name="reminder_notification_default_title">תזכורת</string>
+    <string name="reminder_notification_tap_body">הקש לפתיחה</string>
+    <string name="reminder_notification_dismiss">סגור</string>
+    <string name="reminder_missed_title">תזכורת שפוספסה</string>
+
     <string name="stopwatch_notification_channel_name">סטופר</string>
     <string name="stopwatch_notification_title">סטופר</string>
     <string name="stopwatch_notification_running">רץ</string>

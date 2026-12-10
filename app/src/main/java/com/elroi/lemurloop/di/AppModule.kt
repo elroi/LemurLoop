@@ -57,7 +57,8 @@ object AppModule {
                 com.elroi.lemurloop.data.local.MIGRATION_27_28,
                 com.elroi.lemurloop.data.local.MIGRATION_28_29,
                 com.elroi.lemurloop.data.local.MIGRATION_29_30,
-                com.elroi.lemurloop.data.local.MIGRATION_30_31
+                com.elroi.lemurloop.data.local.MIGRATION_30_31,
+                com.elroi.lemurloop.data.local.MIGRATION_31_32
             )
             .build()
     }
@@ -118,20 +119,74 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideReminderScheduler(): com.elroi.lemurloop.domain.scheduler.ReminderScheduler {
-        // PR1: no AlarmManager fire path yet. PR2 replaces with AndroidReminderScheduler.
-        return com.elroi.lemurloop.data.scheduler.NoOpReminderScheduler()
+    fun provideReminderScheduler(
+        app: Application
+    ): com.elroi.lemurloop.domain.scheduler.ReminderScheduler {
+        return com.elroi.lemurloop.data.scheduler.AndroidReminderScheduler(app)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderPresenter(
+        app: Application
+    ): com.elroi.lemurloop.domain.reminder.ReminderPresenter {
+        return com.elroi.lemurloop.data.reminder.AndroidReminderPresenter(app)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderFireHandler(
+        reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
+        reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler,
+        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter
+    ): com.elroi.lemurloop.domain.reminder.ReminderFireHandler {
+        return com.elroi.lemurloop.domain.reminder.ReminderFireHandler(
+            repository = reminderRepository,
+            scheduler = reminderScheduler,
+            presenter = reminderPresenter
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderReconciler(
+        reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
+        reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler,
+        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter
+    ): com.elroi.lemurloop.domain.reminder.ReminderReconciler {
+        return com.elroi.lemurloop.domain.reminder.ReminderReconciler(
+            repository = reminderRepository,
+            scheduler = reminderScheduler,
+            presenter = reminderPresenter,
+            onRowError = { id, error ->
+                android.util.Log.e("ReminderReconciler", "row id=$id failed", error)
+            }
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideReminderArming(
+        reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
+        reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler
+    ): com.elroi.lemurloop.domain.reminder.ReminderArming {
+        return com.elroi.lemurloop.domain.reminder.ReminderArming(
+            repository = reminderRepository,
+            scheduler = reminderScheduler
+        )
     }
 
     @Provides
     @Singleton
     fun provideReminderDataWiper(
         reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
-        reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler
+        reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler,
+        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter
     ): com.elroi.lemurloop.data.repository.ReminderDataWiper {
         return com.elroi.lemurloop.data.repository.ReminderDataWiper(
             reminderRepository = reminderRepository,
-            reminderScheduler = reminderScheduler
+            reminderScheduler = reminderScheduler,
+            reminderPresenter = reminderPresenter
         )
     }
 

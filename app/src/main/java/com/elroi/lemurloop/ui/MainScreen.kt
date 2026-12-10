@@ -33,6 +33,7 @@ import com.elroi.lemurloop.ui.viewmodel.OnboardingViewModel
 fun MainScreen(
     openTimerNonce: Int = 0,
     openStopwatchNonce: Int = 0,
+    openRemindersNonce: Int = 0,
     onboardingViewModel: OnboardingViewModel = hiltViewModel()
 ) {
     val isOnboardingComplete by onboardingViewModel.isOnboardingComplete.collectAsStateWithLifecycle()
@@ -76,6 +77,14 @@ fun MainScreen(
                 popUpTo(Screen.AlarmList.route) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
+            }
+        }
+    }
+
+    LaunchedEffect(openRemindersNonce, isOnboardingComplete) {
+        if (openRemindersNonce > 0 && isOnboardingComplete == true) {
+            navController.navigate(Screen.ReminderStub.route) {
+                launchSingleTop = true
             }
         }
     }

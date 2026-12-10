@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.Configuration
 import com.google.firebase.FirebaseApp
 import com.elroi.lemurloop.domain.manager.SettingsManager
+import com.elroi.lemurloop.domain.reminder.ReminderReconciler
 import androidx.hilt.work.HiltWorkerFactory
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -18,8 +19,11 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /** Same store name as SettingsManager so we read the app's chosen language before Hilt is available. */
@@ -35,6 +39,11 @@ class LemurLoopApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var settingsManager: SettingsManager
+
+    @Inject
+    lateinit var reminderReconciler: ReminderReconciler
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -71,6 +80,11 @@ class LemurLoopApp : Application(), Configuration.Provider {
         seedDevApiKeysFromBuildConfig()
         FirebaseApp.initializeApp(this)
         setupCrashHandler()
+        appScope.launch {
+            runCatching {
+                reminderReconciler.reconcile(System.currentTimeMillis())
+            }
+        }
     }
 
     /**

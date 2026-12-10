@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.os.LocaleListCompat
 import com.elroi.lemurloop.domain.manager.SettingsManager
+import com.elroi.lemurloop.domain.reminder.ReminderIntents
 import com.elroi.lemurloop.domain.stopwatch.StopwatchIntents
 import com.elroi.lemurloop.domain.timer.TimerAlarmIntents
 import com.elroi.lemurloop.ui.theme.LemurLoopTheme
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity() {
 
     private val openTimerNonce = mutableIntStateOf(0)
     private val openStopwatchNonce = mutableIntStateOf(0)
+    private val openRemindersNonce = mutableIntStateOf(0)
 
     /**
      * When set in attachBaseContext, getResources() returns resources with this configuration
@@ -181,6 +183,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         noteTimerTabRequest(intent)
         noteStopwatchTabRequest(intent)
+        noteRemindersRequest(intent)
 
         debugLog(
             this,
@@ -219,7 +222,8 @@ class MainActivity : AppCompatActivity() {
                     ) {
                         com.elroi.lemurloop.ui.MainScreen(
                             openTimerNonce = openTimerNonce.intValue,
-                            openStopwatchNonce = openStopwatchNonce.intValue
+                            openStopwatchNonce = openStopwatchNonce.intValue,
+                            openRemindersNonce = openRemindersNonce.intValue
                         )
                     }
                 }
@@ -232,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         noteTimerTabRequest(intent)
         noteStopwatchTabRequest(intent)
+        noteRemindersRequest(intent)
     }
 
     private fun noteTimerTabRequest(intent: Intent?) {
@@ -251,6 +256,16 @@ class MainActivity : AppCompatActivity() {
             )
         ) {
             openStopwatchNonce.intValue += 1
+        }
+    }
+
+    private fun noteRemindersRequest(intent: Intent?) {
+        if (intent != null && ReminderIntents.wantsReminders(
+                intent.action,
+                intent.getBooleanExtra(ReminderIntents.EXTRA_OPEN_REMINDERS, false)
+            )
+        ) {
+            openRemindersNonce.intValue += 1
         }
     }
 

@@ -27,6 +27,21 @@ class ReminderIntentsTest {
     }
 
     @Test
+    fun dismiss_usesReceiverComponentAndDistinctAction() {
+        val dismiss = ReminderIntents.dismiss(3L)
+        assertEquals(ReminderIntents.DISMISS_ACTION, dismiss.action)
+        assertEquals(ReminderIntents.FIRE_COMPONENT, dismiss.componentClassName)
+        assertEquals("lemurloop://reminder/3", dismiss.dataUri)
+    }
+
+    @Test
+    fun wantsReminders_matchesShowActionOrExtra() {
+        assertEquals(true, ReminderIntents.wantsReminders(ReminderIntents.SHOW_ACTION, false))
+        assertEquals(true, ReminderIntents.wantsReminders(null, true))
+        assertEquals(false, ReminderIntents.wantsReminders(ReminderIntents.FIRE_ACTION, false))
+    }
+
+    @Test
     fun reminderScheduleMode_neverUsesSetAlarmClock() {
         assertEquals(
             ReminderScheduleMode.SetExactAndAllowWhileIdle,
