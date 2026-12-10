@@ -26,6 +26,7 @@ class BootReceiver : BroadcastReceiver() {
         fun alarmRepository(): AlarmRepository
         fun alarmScheduler(): AlarmScheduler
         fun timerBootReconciler(): com.elroi.lemurloop.domain.timer.TimerBootReconciler
+        fun reminderReconciler(): com.elroi.lemurloop.domain.reminder.ReminderReconciler
         fun stopwatchController(): com.elroi.lemurloop.domain.stopwatch.StopwatchController
         fun stopwatchBootClearCoordinator(): StopwatchBootClearCoordinator
     }
@@ -33,11 +34,12 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val restoreAlarms = intent.action == Intent.ACTION_BOOT_COMPLETED
         val reconcileTimers = com.elroi.lemurloop.domain.timer.TimerClockEvents.reconciles(intent.action)
+        val reconcileReminders = com.elroi.lemurloop.domain.timer.TimerClockEvents.reconciles(intent.action)
         val clearStopwatch = intent.action == Intent.ACTION_BOOT_COMPLETED
         // Same action string as TimerClockEvents.TIME_SET (not Intent.ACTION_TIME_CHANGED).
         val refreshStopwatchWhen =
             intent.action == com.elroi.lemurloop.domain.timer.TimerClockEvents.TIME_SET
-        if (!restoreAlarms && !reconcileTimers && !clearStopwatch && !refreshStopwatchWhen) return
+        if (!restoreAlarms && !reconcileTimers && !reconcileReminders && !clearStopwatch && !refreshStopwatchWhen) return
 
         Log.d("BootReceiver", "Restoring scheduled work for ${intent.action}")
 
@@ -68,6 +70,13 @@ class BootReceiver : BroadcastReceiver() {
                         entryPoint.timerBootReconciler().reconcile(System.currentTimeMillis())
                     } catch (e: Exception) {
                         Log.e("BootReceiver", "Failed to reconcile timers", e)
+                    }
+                }
+                if (reconcileReminders) {
+                    try {
+                        entryPoint.reminderReconciler().reconcile(System.currentTimeMillis())
+                    } catch (e: Exception) {
+                        Log.e("BootReceiver", "Failed to reconcile reminders", e)
                     }
                 }
                 // Stopwatch: clear at most once per BOOT_COUNT (never on TIME_SET).

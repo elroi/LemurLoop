@@ -50,6 +50,8 @@ data class Reminder(
     val dailyTimes: List<LocalTime> = emptyList(),
     val activeFromEpochMillis: Long? = null,
     val activeTillEpochMillis: Long? = null,
+    /** Last AlarmManager trigger armed for this row; used by reconcile missed-fire. */
+    val lastScheduledEpochMillis: Long? = null,
     val createdAtEpochMillis: Long = 0L,
     val updatedAtEpochMillis: Long = 0L
 )

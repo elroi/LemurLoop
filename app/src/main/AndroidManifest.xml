@@ -109,6 +109,21 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.ReminderReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- exported for adb Room-seed smoke on debug installs; gated by BuildConfig.DEBUG -->
+        <receiver
+            android:name=".receiver.ReminderDebugSeedReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.elroi.lemurloop.action.DEBUG_SEED_LOW_REMINDER" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".receiver.TimerVoiceCueReceiver"
             android:enabled="true"
             android:exported="false" />

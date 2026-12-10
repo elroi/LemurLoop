@@ -272,6 +272,15 @@ val MIGRATION_30_31 = object : Migration(30, 31) {
     }
 }
 
+/** Persists last armed AlarmManager trigger for missed-fire reconcile (PR2). */
+val MIGRATION_31_32 = object : Migration(31, 32) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `reminders` ADD COLUMN `lastScheduledEpochMillis` INTEGER"
+        )
+    }
+}
+
 @Database(entities = [
     AlarmEntity::class,
     com.elroi.lemurloop.data.local.entity.SleepRecordEntity::class,
@@ -279,7 +288,7 @@ val MIGRATION_30_31 = object : Migration(30, 31) {
     TimerEntity::class,
     com.elroi.lemurloop.data.local.entity.StopwatchSessionEntity::class,
     ReminderEntity::class
-], version = 31, exportSchema = false)
+], version = 32, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao

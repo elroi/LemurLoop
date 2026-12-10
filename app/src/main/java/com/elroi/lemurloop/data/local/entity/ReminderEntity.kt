@@ -30,6 +30,7 @@ data class ReminderEntity(
     val dailyTimes: String,
     val activeFromEpochMillis: Long?,
     val activeTillEpochMillis: Long?,
+    val lastScheduledEpochMillis: Long?,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
 ) {
@@ -60,6 +61,7 @@ data class ReminderEntity(
             dailyTimes = parseDailyTimes(dailyTimes),
             activeFromEpochMillis = activeFromEpochMillis,
             activeTillEpochMillis = activeTillEpochMillis,
+            lastScheduledEpochMillis = lastScheduledEpochMillis,
             createdAtEpochMillis = createdAtEpochMillis,
             updatedAtEpochMillis = updatedAtEpochMillis
         )
@@ -90,6 +92,7 @@ data class ReminderEntity(
                     .joinToString(",") { "%02d:%02d".format(it.hour, it.minute) },
                 activeFromEpochMillis = reminder.activeFromEpochMillis,
                 activeTillEpochMillis = reminder.activeTillEpochMillis,
+                lastScheduledEpochMillis = reminder.lastScheduledEpochMillis,
                 createdAtEpochMillis = reminder.createdAtEpochMillis,
                 updatedAtEpochMillis = reminder.updatedAtEpochMillis
             )
