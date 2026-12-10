@@ -1,7 +1,9 @@
 package com.elroi.lemurloop.data.repository
 
 import com.elroi.lemurloop.domain.reminder.Reminder
+import com.elroi.lemurloop.domain.reminder.ReminderAlertPlan
 import com.elroi.lemurloop.domain.reminder.ReminderPresenter
+import com.elroi.lemurloop.domain.reminder.ReminderRing
 import com.elroi.lemurloop.domain.repository.ReminderRepository
 import com.elroi.lemurloop.domain.scheduler.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +20,8 @@ class ReminderDataWiperTest {
         val wiper = ReminderDataWiper(
             reminderRepository = RecordingReminders(events),
             reminderScheduler = RecordingScheduler(events),
-            reminderPresenter = RecordingPresenter(events)
+            reminderPresenter = RecordingPresenter(events),
+            ring = RecordingRing(events)
         )
 
         wiper.wipe()
@@ -26,8 +29,8 @@ class ReminderDataWiperTest {
         assertEquals(
             listOf(
                 "getAll",
-                "cancel:4", "cancelShade:4", "cancelMissed:4",
-                "cancel:9", "cancelShade:9", "cancelMissed:9",
+                "cancel:4", "cancelShade:4", "cancelMissed:4", "cancelAlert:4", "stopRing:4",
+                "cancel:9", "cancelShade:9", "cancelMissed:9", "cancelAlert:9", "stopRing:9",
                 "deleteAll"
             ),
             events
@@ -68,11 +71,24 @@ class ReminderDataWiperTest {
     ) : ReminderPresenter {
         override fun presentLow(reminder: Reminder) = Unit
         override fun presentQuietMissed(reminder: Reminder) = Unit
+        override fun presentAlert(reminder: Reminder, plan: com.elroi.lemurloop.domain.reminder.ReminderAlertPlan) = Unit
         override fun cancelShade(reminderId: Long) {
             events += "cancelShade:$reminderId"
         }
         override fun cancelMissed(reminderId: Long) {
             events += "cancelMissed:$reminderId"
+        }
+        override fun cancelAlert(reminderId: Long) {
+            events += "cancelAlert:$reminderId"
+        }
+    }
+
+    private class RecordingRing(
+        private val events: MutableList<String>
+    ) : ReminderRing {
+        override fun start(reminderId: Long, plan: ReminderAlertPlan) = Unit
+        override fun stop(reminderId: Long) {
+            events += "stopRing:$reminderId"
         }
     }
 }

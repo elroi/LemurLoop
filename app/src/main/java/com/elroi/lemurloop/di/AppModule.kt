@@ -135,15 +135,28 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideReminderRing(
+        app: Application
+    ): com.elroi.lemurloop.domain.reminder.ReminderRing {
+        return com.elroi.lemurloop.data.reminder.AndroidReminderRing(app)
+    }
+
+    @Provides
+    @Singleton
     fun provideReminderFireHandler(
+        app: Application,
         reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
         reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler,
-        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter
+        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter,
+        reminderRing: com.elroi.lemurloop.domain.reminder.ReminderRing
     ): com.elroi.lemurloop.domain.reminder.ReminderFireHandler {
+        val deviceState = com.elroi.lemurloop.data.reminder.AndroidReminderDeviceState(app)
         return com.elroi.lemurloop.domain.reminder.ReminderFireHandler(
             repository = reminderRepository,
             scheduler = reminderScheduler,
-            presenter = reminderPresenter
+            presenter = reminderPresenter,
+            ring = reminderRing,
+            deviceState = { deviceState.current() }
         )
     }
 
@@ -181,12 +194,14 @@ object AppModule {
     fun provideReminderDataWiper(
         reminderRepository: com.elroi.lemurloop.domain.repository.ReminderRepository,
         reminderScheduler: com.elroi.lemurloop.domain.scheduler.ReminderScheduler,
-        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter
+        reminderPresenter: com.elroi.lemurloop.domain.reminder.ReminderPresenter,
+        reminderRing: com.elroi.lemurloop.domain.reminder.ReminderRing
     ): com.elroi.lemurloop.data.repository.ReminderDataWiper {
         return com.elroi.lemurloop.data.repository.ReminderDataWiper(
             reminderRepository = reminderRepository,
             reminderScheduler = reminderScheduler,
-            reminderPresenter = reminderPresenter
+            reminderPresenter = reminderPresenter,
+            ring = reminderRing
         )
     }
 

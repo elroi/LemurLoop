@@ -35,6 +35,14 @@ class ReminderIntentsTest {
     }
 
     @Test
+    fun reminderIdOf_usesExtraThenDataUri() {
+        assertEquals(8L, ReminderIntents.reminderIdOf(8L, null))
+        assertEquals(8L, ReminderIntents.reminderIdOf(-1L, "lemurloop://reminder/8"))
+        assertEquals(null, ReminderIntents.reminderIdOf(-1L, null))
+        assertEquals(null, ReminderIntents.reminderIdOf(-1L, "lemurloop://reminder/nope"))
+    }
+
+    @Test
     fun wantsReminders_matchesShowActionOrExtra() {
         assertEquals(true, ReminderIntents.wantsReminders(ReminderIntents.SHOW_ACTION, false))
         assertEquals(true, ReminderIntents.wantsReminders(null, true))

@@ -13,6 +13,18 @@ class ReminderFireHandler(
     private val repository: ReminderRepository,
     private val scheduler: ReminderScheduler,
     private val presenter: ReminderPresenter,
+    private val ring: ReminderRing = object : ReminderRing {
+        override fun start(reminderId: Long, plan: ReminderAlertPlan) = Unit
+        override fun stop(reminderId: Long) = Unit
+    },
+    private val deviceState: () -> ReminderDeviceState = {
+        ReminderDeviceState(
+            notificationsEnabled = true,
+            inUse = false,
+            fullScreenIntentAllowed = true,
+            competingRingActive = false
+        )
+    },
     private val zoneId: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
     suspend fun onFired(reminderId: Long, nowEpochMillis: Long) {
@@ -63,7 +75,13 @@ class ReminderFireHandler(
             }
         }
 
-        // PR2: Low shade path (Medium/High Activities land in PR3).
-        presenter.presentLow(reminder)
+        val plan = ReminderAlertPlanner.plan(reminder, deviceState())
+        when {
+            plan.surface == ReminderSurface.NONE -> Unit
+            plan.launch == ReminderLaunch.NOTIFICATION_ONLY -> presenter.presentAlert(reminder, plan)
+            plan.surface == ReminderSurface.LOW_SHADE -> presenter.presentLow(reminder)
+            plan.startRingService -> ring.start(reminder.id, plan)
+            else -> presenter.presentAlert(reminder, plan)
+        }
     }
 }

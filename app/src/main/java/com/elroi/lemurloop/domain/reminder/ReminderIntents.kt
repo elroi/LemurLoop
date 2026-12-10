@@ -18,6 +18,8 @@ object ReminderIntents {
     const val EXTRA_OPEN_REMINDERS = "com.elroi.lemurloop.extra.OPEN_REMINDERS"
     const val FIRE_COMPONENT = "com.elroi.lemurloop.receiver.ReminderReceiver"
     const val SHOW_COMPONENT = "com.elroi.lemurloop.MainActivity"
+    const val BANNER_COMPONENT = "com.elroi.lemurloop.ui.activity.ReminderAlertActivity"
+    const val FULLSCREEN_COMPONENT = "com.elroi.lemurloop.ui.activity.ReminderFullscreenActivity"
     const val REQUEST_CODE = 0
     private const val DATA_PREFIX = "lemurloop://reminder/"
 
@@ -50,6 +52,12 @@ object ReminderIntents {
     fun reminderId(uri: String?): Long? {
         if (uri == null || !uri.startsWith(DATA_PREFIX)) return null
         return uri.removePrefix(DATA_PREFIX).toLongOrNull()
+    }
+
+    /** Extra when it is present, otherwise the `lemurloop://reminder/{id}` data URI. */
+    fun reminderIdOf(extraId: Long, dataUri: String?): Long? {
+        if (extraId >= 0L) return extraId
+        return reminderId(dataUri)
     }
 
     private fun spec(

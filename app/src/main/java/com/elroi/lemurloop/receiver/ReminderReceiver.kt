@@ -4,9 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.elroi.lemurloop.domain.reminder.ReminderDismissHandler
 import com.elroi.lemurloop.domain.reminder.ReminderFireHandler
 import com.elroi.lemurloop.domain.reminder.ReminderIntents
-import com.elroi.lemurloop.domain.reminder.ReminderPresenter
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -25,15 +25,15 @@ class ReminderReceiver : BroadcastReceiver() {
     @InstallIn(SingletonComponent::class)
     interface ReminderReceiverEntryPoint {
         fun reminderFireHandler(): ReminderFireHandler
-        fun reminderPresenter(): ReminderPresenter
+        fun reminderDismissHandler(): ReminderDismissHandler
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent == null) return
-        val reminderId = intent.getLongExtra(ReminderIntents.EXTRA_REMINDER_ID, -1L)
-            .takeIf { it >= 0L }
-            ?: ReminderIntents.reminderId(intent.dataString)
-            ?: return
+        val reminderId = ReminderIntents.reminderIdOf(
+            intent.getLongExtra(ReminderIntents.EXTRA_REMINDER_ID, -1L),
+            intent.dataString
+        ) ?: return
 
         when (intent.action) {
             ReminderIntents.DISMISS_ACTION -> {
@@ -41,7 +41,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     context.applicationContext,
                     ReminderReceiverEntryPoint::class.java
                 )
-                entryPoint.reminderPresenter().cancelShade(reminderId)
+                entryPoint.reminderDismissHandler().dismiss(reminderId)
             }
             ReminderIntents.FIRE_ACTION -> {
                 val pending = goAsync()
