@@ -32,7 +32,35 @@ Also consider **Quick Alarm create-time defaults**: if the option is mapped in `
 
 ## Database
 
-Room `AppDatabase` (currently version 29, `exportSchema = false`). Migrations are `MIGRATION_x_y` vals in `data/local/AppDatabase.kt`, registered in `di/AppModule.kt` `addMigrations(...)`. Bump the version, add the migration, and register it — all three. Trust this version number only after checking the `@Database` annotation; the line has gone stale before. Two branches each adding a migration can collide on the same number (timer cues and voice challenge both used 27, crashing on-device with an identity-hash mismatch); on merge, renumber one to the next free version rather than redefining the taken one.
+Room `AppDatabase` (currently version 32, `exportSchema = false`). `MIGRATION_30_31` creates the `reminders` table; `MIGRATION_31_32` adds `lastScheduledEpochMillis`. Migrations are `MIGRATION_x_y` vals in `data/local/AppDatabase.kt`, registered in `di/AppModule.kt` `addMigrations(...)`. Bump the version, add the migration, and register it — all three. Trust this version number only after checking the `@Database` annotation; the line has gone stale before. Two branches each adding a migration can collide on the same number (timer cues and voice challenge both used 27, crashing on-device with an identity-hash mismatch); on merge, renumber one to the next free version rather than redefining the taken one.
+
+## Reminders
+
+Not alarm rows. No `AlarmService`, and the scheduler never calls `setAlarmClock`. Spec: [docs/superpowers/specs/2026-12-09-reminder-design.md](../superpowers/specs/2026-12-09-reminder-design.md).
+
+**Save and arm.** Editor save runs `ReminderEditorSave.prepare`, then `ReminderArming.saveAndArm`. Prepare clears repeat fields the current mode does not use and resets the every-N-hours anchor. The occurrence calculator ignores leftover fields either way. Room upsert runs first; `AndroidReminderScheduler.schedule` runs only after Room returns the id. If the reminder is disabled, or there is no next occurrence, arming cancels the trigger and clears `lastScheduledEpochMillis`.
+
+**Scheduler.** `setExactAndAllowWhileIdle` when exact alarms are allowed, otherwise `setAndAllowWhileIdle`. The PendingIntent targets `ReminderReceiver` with data `lemurloop://reminder/<id>`. Extras carry the id only; the receiver loads the row.
+
+**Receiver.** `ReminderReceiver` is not exported. On fire, `ReminderFireHandler` reschedules first (a one-shot is disabled) and then presents. `ReminderReconciler` runs on boot, time change, and app start, and does not start the ring service.
+
+**Surfaces.** `ReminderAlertPlanner`: Low is a shade notification (`presentLow`; channel-default sound, and a per-reminder `soundUri` is ignored). Medium is the banner activity (`ReminderAlertActivity`). High is the fullscreen activity (`ReminderFullscreenActivity`). Medium and High play a short one-shot through `ReminderRingService` (not exported, and not an alarm-length loop). Notifications off means no surface. An alarm or timer already ringing means shade only, with no audio.
+
+**List and editor.** Routes in `Screen.kt`: `reminders`, `reminder_new`, `reminder_edit/{id}` with a non-null `Long`, and `reminder_about_priority`. Entry is the Alarms add speed dial (**Reminder**), not a More tab. The list is ordered by `createdAtEpochMillis` descending.
+
+### Device smoke (list and editor)
+
+`ReminderReceiver`, `ReminderRingService`, `ReminderAlertActivity`, and `ReminderFullscreenActivity` are **non-exported**. Do not start them from `adb`.
+
+1. Alarms tab → **Add Alarm** → **Reminder**. The title is Reminders.
+2. **Add reminder** → set a title → change **Repeat** (for example Weekly) → **Save reminder**.
+3. The new row is at the top. If the list restored a lower scroll position, scroll up. The summary matches the mode you saved.
+4. Open that row. Edit reminder still shows the title and the repeat mode.
+5. **About priority**, then **Back**. Back returns to the editor. Low is shade, Medium is a banner, High is fullscreen.
+6. If notifications are already off, the list and the editor show "Won't alert — notifications are off". Do not turn notifications off just to see that line.
+7. If a Low row titled **Probe** is in the list, leave it.
+
+**Seen (SM-S928B, 2026-12-10, `installDebug` of `85f6f71`):** steps 1–5 with title DocsWalk and Repeat Weekly. The row read "Weekly at 9:00 AM". Notifications were granted, so the won't-alert line was absent. Probe stayed ("Once at 5:10 PM"). Samsung still mutes notification-stream playback while the app is backgrounded; leave that alone. This walk does not fire a reminder.
 
 ## Timers
 
