@@ -3,6 +3,7 @@ package com.elroi.lemurloop.ui.navigation
 import androidx.navigation.NavType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReminderRoutesTest {
@@ -28,8 +29,8 @@ class ReminderRoutesTest {
     }
 
     @Test
-    fun showsHomeBar_falseForReminderRoutes() {
-        assertFalse(showsHomeBar(Screen.Reminders.route))
+    fun showsHomeBar_listTrueEditorFalse() {
+        assertTrue(showsHomeBar(Screen.Reminders.route))
         assertFalse(showsHomeBar(Screen.ReminderNew.route))
         assertFalse(showsHomeBar(Screen.ReminderEdit.createRoute(7L)))
         assertFalse(showsHomeBar(Screen.ReminderAboutPriority.route))

@@ -57,6 +57,7 @@ fun ReminderListScreen(
     onBack: () -> Unit,
     onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
+    showBack: Boolean = true,
     viewModel: ReminderListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -90,11 +91,13 @@ fun ReminderListScreen(
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.reminder_list_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
-                        )
+                    if (showBack) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.btn_back),
+                            )
+                        }
                     }
                 },
             )
