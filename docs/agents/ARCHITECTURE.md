@@ -62,6 +62,8 @@ Not alarm rows. No `AlarmService`, and the scheduler never calls `setAlarmClock`
 
 **Seen (SM-S928B, 2026-12-10, `installDebug` of `85f6f71`):** steps 1–5 with title DocsWalk and Repeat Weekly. The row read "Weekly at 9:00 AM". Notifications were granted, so the won't-alert line was absent. Probe stayed ("Once at 5:10 PM"). Samsung still mutes notification-stream playback while the app is backgrounded; leave that alone. This walk does not fire a reminder.
 
+**Seen (SM-S928B, 2026-12-13):** Locked High. A High once-reminder fired while the keyguard was locked, and `ReminderFullscreenActivity` showed over the lock screen. The founder confirmed the full-screen alert. Record the focused window while that activity is still resumed. A screenshot after it closes shows the lock screen. A UI dump on the lock screen can tap the activity closed and then dismiss the keyguard.
+
 ## Timers
 
 Not alarm rows; no `AlarmService`. Spec: [docs/superpowers/specs/2026-11-12-timer-design.md](../superpowers/specs/2026-11-12-timer-design.md). Device QA: [docs/agents/MANUAL-DEVICE-QA.md](MANUAL-DEVICE-QA.md).
