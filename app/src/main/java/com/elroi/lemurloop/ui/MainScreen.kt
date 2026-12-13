@@ -84,7 +84,9 @@ fun MainScreen(
     LaunchedEffect(openRemindersNonce, isOnboardingComplete) {
         if (openRemindersNonce > 0 && isOnboardingComplete == true) {
             navController.navigate(Screen.Reminders.route) {
+                popUpTo(Screen.AlarmList.route) { saveState = true }
                 launchSingleTop = true
+                restoreState = true
             }
         }
     }

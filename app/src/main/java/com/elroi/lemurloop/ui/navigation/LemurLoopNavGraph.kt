@@ -5,7 +5,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.elroi.lemurloop.ui.screen.alarm.AlarmListScreen
-import com.elroi.lemurloop.ui.screen.home.FeatureUnavailableScreen
 import com.elroi.lemurloop.ui.screen.onboarding.OnboardingScreen
 
 @Composable
@@ -55,8 +54,7 @@ fun LemurLoopNavGraph(
         composable(Screen.AlarmList.route) {
             HomeTabRoute(
                 route = Screen.AlarmList.route,
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                // Named: a trailing lambda would bind to `timer` and leave Alarms blank.
+                // Named: a trailing lambda binds to alarmList, the last slot.
                 alarmList = {
                     AlarmListScreen(
                         onNavigateToDetail = { alarmId ->
@@ -76,7 +74,11 @@ fun LemurLoopNavGraph(
                             navController.navigate(Screen.QuickAlarmSettings.route)
                         },
                         onNavigateToReminder = {
-                            navController.navigate(Screen.Reminders.route)
+                            navController.navigate(Screen.Reminders.route) {
+                                popUpTo(Screen.AlarmList.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         },
                     )
                 },
@@ -84,10 +86,16 @@ fun LemurLoopNavGraph(
         }
 
         composable(Screen.Reminders.route) {
-            com.elroi.lemurloop.ui.screen.reminder.ReminderListScreen(
-                onBack = { navController.navigateUp() },
-                onAdd = { navController.navigate(Screen.ReminderNew.route) },
-                onOpen = { id -> navController.navigate(Screen.ReminderEdit.createRoute(id)) },
+            HomeTabRoute(
+                route = Screen.Reminders.route,
+                reminders = {
+                    com.elroi.lemurloop.ui.screen.reminder.ReminderListScreen(
+                        onBack = { navController.navigateUp() },
+                        showBack = false,
+                        onAdd = { navController.navigate(Screen.ReminderNew.route) },
+                        onOpen = { id -> navController.navigate(Screen.ReminderEdit.createRoute(id)) },
+                    )
+                },
             )
         }
         composable(Screen.ReminderNew.route) {
@@ -114,7 +122,6 @@ fun LemurLoopNavGraph(
         composable(Screen.Timer.route) {
             HomeTabRoute(
                 route = Screen.Timer.route,
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                 timer = {
                     com.elroi.lemurloop.ui.screen.timer.TimerScreen(
                         onAdd = { navController.navigate(Screen.TimerNew.route) },
@@ -154,7 +161,6 @@ fun LemurLoopNavGraph(
         composable(Screen.Stopwatch.route) {
             HomeTabRoute(
                 route = Screen.Stopwatch.route,
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                 stopwatch = {
                     com.elroi.lemurloop.ui.screen.stopwatch.StopwatchScreen(
                         onOpenSettings = { navController.navigate(Screen.StopwatchSettings.route) },
@@ -189,14 +195,6 @@ fun LemurLoopNavGraph(
                 onBack = { navController.navigateUp() },
             )
         }
-        composable(Screen.SleepTab.route) {
-            HomeTabRoute(
-                route = Screen.SleepTab.route,
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                alarmList = {},
-            )
-        }
-
         composable(Screen.LemurChat.route) {
             com.elroi.lemurloop.ui.screen.alarm.LemurChatScreen(
                 onNavigateUp = { navController.navigateUp() },
@@ -282,9 +280,9 @@ fun LemurLoopNavGraph(
 @Composable
 private fun HomeTabRoute(
     route: String,
-    onNavigateToSettings: () -> Unit,
     timer: @Composable () -> Unit = {},
     stopwatch: @Composable () -> Unit = {},
+    reminders: @Composable () -> Unit = {},
     // Last lambda param so a trailing lambda on the Alarms route cannot bind to earlier slots.
     alarmList: @Composable () -> Unit = {},
 ) {
@@ -293,10 +291,7 @@ private fun HomeTabRoute(
         HomeTabBody.AlarmList -> alarmList()
         HomeTabBody.Timer -> timer()
         HomeTabBody.Stopwatch -> stopwatch()
-        HomeTabBody.Unavailable -> FeatureUnavailableScreen(
-            titleRes = tab.labelRes,
-            onNavigateToSettings = onNavigateToSettings,
-        )
+        HomeTabBody.Reminders -> reminders()
     }
 }
 
