@@ -1,5 +1,6 @@
 package com.elroi.lemurloop.service
 
+import android.app.ActivityManager
 import android.app.Service
 import android.content.Intent
 import android.media.AudioAttributes
@@ -16,6 +17,7 @@ import android.os.VibratorManager
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.data.reminder.ReminderAlertNotifications
 import com.elroi.lemurloop.domain.reminder.ReminderAlertPlan
+import com.elroi.lemurloop.domain.reminder.ReminderAlertPlanner
 import com.elroi.lemurloop.domain.reminder.ReminderIntents
 import com.elroi.lemurloop.domain.reminder.ReminderLaunch
 import com.elroi.lemurloop.domain.reminder.ReminderNotification
@@ -72,6 +74,9 @@ class ReminderRingService : Service() {
         activePlan = plan
         activeTitle = getString(R.string.reminder_notification_default_title)
         startInForeground(reminderId, activeTitle, plan)
+        if (ReminderAlertPlanner.openBannerWhileUiInFront(plan, uiInForeground())) {
+            openBanner(reminderId, plan)
+        }
         controller.start(reminderId, plan)
         scope.launch {
             val loaded = repository.getById(reminderId)?.title?.takeIf { it.isNotBlank() } ?: return@launch
@@ -174,14 +179,12 @@ class ReminderRingService : Service() {
             foregroundStarted = false
         }
         if (id != null && plan != null) {
-            val lingering = plan.copy(
-                launch = ReminderLaunch.NOTIFICATION_ONLY,
-                startRingService = false,
-                playSound = false,
-                vibrate = false,
-                looping = false
+            ReminderAlertNotifications.post(
+                this,
+                id,
+                title,
+                ReminderAlertPlanner.lingerAfterCue(plan)
             )
-            ReminderAlertNotifications.post(this, id, title, lingering)
         }
         stopSelf()
     }
@@ -214,6 +217,30 @@ class ReminderRingService : Service() {
         player = null
         vibrator?.cancel()
         vibrator = null
+    }
+
+    private fun uiInForeground(): Boolean {
+        val state = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(state)
+        return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
+
+    private fun openBanner(reminderId: Long, plan: ReminderAlertPlan) {
+        val className = plan.activityClassName ?: return
+        val intent = Intent(ReminderIntents.SHOW_ACTION).apply {
+            setClassName(this@ReminderRingService, className)
+            data = Uri.parse(ReminderIntents.dataUri(reminderId))
+            putExtra(ReminderIntents.EXTRA_REMINDER_ID, reminderId)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+            )
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+        }
     }
 
     private fun planFrom(intent: Intent): ReminderAlertPlan {

@@ -169,6 +169,65 @@ class ReminderAlertPlannerTest {
     }
 
     @Test
+    fun lingerAfterCue_unlockedMedium_staysHeadsUp() {
+        val fired = ReminderAlertPlanner.plan(
+            reminder(ReminderPriority.MEDIUM),
+            ready(inUse = true)
+        )
+
+        val lingered = ReminderAlertPlanner.lingerAfterCue(fired)
+
+        assertEquals(ReminderLaunch.HEADS_UP_TAP, lingered.launch)
+        assertEquals(ReminderSurface.MEDIUM_BANNER, lingered.surface)
+        assertEquals(ReminderIntents.BANNER_COMPONENT, lingered.activityClassName)
+        assertFalse(lingered.startRingService)
+        assertFalse(lingered.playSound)
+        assertNull(lingered.soundUri)
+        assertFalse(lingered.vibrate)
+        assertFalse(lingered.looping)
+    }
+
+    @Test
+    fun lingerAfterCue_fullScreen_doesNotRefireFullScreenOrGoQuiet() {
+        val fired = ReminderAlertPlanner.plan(
+            reminder(ReminderPriority.MEDIUM),
+            ready(inUse = false, fullScreenIntentAllowed = true)
+        )
+
+        val lingered = ReminderAlertPlanner.lingerAfterCue(fired)
+
+        assertEquals(ReminderLaunch.HEADS_UP_TAP, lingered.launch)
+        assertEquals(ReminderSurface.MEDIUM_BANNER, lingered.surface)
+        assertFalse(lingered.startRingService)
+    }
+
+    @Test
+    fun openBannerWhileUiInFront_mediumHeadsUp_opensOnlyWhenUiIsInFront() {
+        val headsUp = ReminderAlertPlanner.plan(
+            reminder(ReminderPriority.MEDIUM),
+            ready(inUse = true)
+        )
+
+        assertTrue(ReminderAlertPlanner.openBannerWhileUiInFront(headsUp, uiInForeground = true))
+        assertFalse(ReminderAlertPlanner.openBannerWhileUiInFront(headsUp, uiInForeground = false))
+    }
+
+    @Test
+    fun openBannerWhileUiInFront_highAndCompeting_stayClosed() {
+        val high = ReminderAlertPlanner.plan(
+            reminder(ReminderPriority.HIGH),
+            ready(inUse = true)
+        )
+        val competing = ReminderAlertPlanner.plan(
+            reminder(ReminderPriority.MEDIUM),
+            ready(competingRingActive = true, inUse = true)
+        )
+
+        assertFalse(ReminderAlertPlanner.openBannerWhileUiInFront(high, uiInForeground = true))
+        assertFalse(ReminderAlertPlanner.openBannerWhileUiInFront(competing, uiInForeground = true))
+    }
+
+    @Test
     fun reminderCapabilityWarnings_flagsDeniedSurfacesForMediumAndHigh() {
         val denied = reminderCapabilityWarnings(
             notificationsEnabled = false,

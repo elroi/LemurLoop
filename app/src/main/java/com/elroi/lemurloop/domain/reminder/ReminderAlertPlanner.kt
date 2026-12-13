@@ -97,6 +97,38 @@ object ReminderAlertPlanner {
         )
     }
 
+    /**
+     * Notification left after the one-shot cue. Stays a heads-up.
+     * [ReminderLaunch.NOTIFICATION_ONLY] is the competing alarm/timer path and never starts this cue.
+     * A full-screen intent is not repeated: posting it again would relaunch the activity.
+     */
+    fun lingerAfterCue(plan: ReminderAlertPlan): ReminderAlertPlan {
+        val launch = when (plan.launch) {
+            ReminderLaunch.HEADS_UP_TAP,
+            ReminderLaunch.FULL_SCREEN_INTENT -> ReminderLaunch.HEADS_UP_TAP
+            else -> plan.launch
+        }
+        return plan.copy(
+            launch = launch,
+            startRingService = false,
+            playSound = false,
+            soundUri = null,
+            vibrate = false,
+            looping = false
+        )
+    }
+
+    /**
+     * A system heads-up does not peek while this app's UI is already in front.
+     * Open the Medium banner then. Do not cover another app, and do not open High from here.
+     */
+    fun openBannerWhileUiInFront(plan: ReminderAlertPlan, uiInForeground: Boolean): Boolean {
+        return uiInForeground &&
+            plan.launch == ReminderLaunch.HEADS_UP_TAP &&
+            plan.surface == ReminderSurface.MEDIUM_BANNER &&
+            !plan.activityClassName.isNullOrBlank()
+    }
+
     private fun surfaceFor(priority: ReminderPriority): ReminderSurface {
         return when (priority) {
             ReminderPriority.LOW -> ReminderSurface.LOW_SHADE
