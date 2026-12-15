@@ -71,6 +71,7 @@ fun StopwatchDetailScreen(
     BackHandler(onBack = onBack)
 
     var renameOpen by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -85,7 +86,7 @@ fun StopwatchDetailScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_cancel)
+                            contentDescription = stringResource(R.string.btn_back)
                         )
                     }
                 },
@@ -107,12 +108,32 @@ fun StopwatchDetailScreen(
                 onPause = { viewModel.pause(session.id) },
                 onLap = { viewModel.lap(session.id) },
                 onReset = { viewModel.reset(session.id) },
-                onDelete = {
-                    viewModel.delete(session.id)
-                    onBack()
-                }
+                onDelete = { showDeleteConfirm = true }
             )
         }
+    }
+
+    if (showDeleteConfirm && session != null) {
+        val sessionId = session.id
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.stopwatch_delete_title)) },
+            text = { Text(stringResource(R.string.stopwatch_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    viewModel.deleteFromEditor(sessionId)
+                    onBack()
+                }) {
+                    Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
     }
 
     if (renameOpen && session != null) {

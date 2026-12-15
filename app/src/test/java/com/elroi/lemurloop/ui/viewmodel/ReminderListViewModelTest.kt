@@ -15,7 +15,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -69,6 +71,37 @@ class ReminderListViewModelTest {
 
         assertEquals(listOf("cancel:8", "delete:8"), events)
         assertEquals(emptyList<Reminder>(), viewModel.uiState.value.reminders)
+    }
+
+    @Test
+    fun undo_reArmsTheSameId_andASecondDeleteDropsTheFirst() = runTest {
+        val events = mutableListOf<String>()
+        val repository = ListFakeReminderRepository(events)
+        val first = Reminder(id = 8L, title = "Pills", timeOfDay = LocalTime.of(9, 0))
+        val second = Reminder(id = 9L, title = "Water", timeOfDay = LocalTime.of(10, 0))
+        repository.upsert(first)
+        repository.upsert(second)
+        val scheduler = ListRecordingScheduler(events)
+        val viewModel = ReminderListViewModel(
+            repository = repository,
+            arming = ReminderArming(repository, scheduler),
+            scheduler = scheduler,
+            notifications = ReminderNotificationStatus { true },
+        )
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.delete(8L)
+        viewModel.delete(9L)
+        viewModel.clearUndo(8L)
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.undo()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(repository.getById(8L))
+        assertEquals(9L, repository.getById(9L)?.id)
+        assertTrue(events.contains("schedule:9"))
+        assertTrue(events.none { it == "schedule:8" })
     }
 }
 

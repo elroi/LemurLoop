@@ -36,6 +36,10 @@ class StopwatchRepositoryImpl(
         dao.ensureSeeded()
     }
 
+    override suspend fun delete(id: Long) {
+        dao.delete(id)
+    }
+
     override suspend fun deleteAndReseedIfLast(id: Long) {
         dao.deleteAndReseedIfLast(id)
     }

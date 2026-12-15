@@ -1,9 +1,9 @@
 package com.elroi.lemurloop.ui.screen.alarm
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import com.elroi.lemurloop.ui.components.ListSwipeToDelete
+import com.elroi.lemurloop.ui.components.showDeleteUndo
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,8 +37,8 @@ import com.elroi.lemurloop.domain.model.Alarm
 import com.elroi.lemurloop.ui.viewmodel.AlarmViewModel
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.text.font.FontWeight
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -60,7 +60,6 @@ fun AlarmListScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToChat: () -> Unit,
     onNavigateToQuickAlarmSettings: () -> Unit,
-    onNavigateToReminder: () -> Unit,
     viewModel: AlarmViewModel = hiltViewModel()
 ) {
     val alarms by viewModel.alarms.collectAsState()
@@ -74,30 +73,8 @@ fun AlarmListScreen(
         alarms.filter { !it.isEnabled }.sortedWith(compareBy({ it.time.hour }, { it.time.minute }))
     }
     
-    var alarmToDelete by remember { mutableStateOf<Alarm?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-
-    if (alarmToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { alarmToDelete = null },
-            title = { Text(stringResource(R.string.dialog_delete_alarm_title)) },
-            text = { Text(stringResource(R.string.dialog_delete_alarm_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteAlarm(alarmToDelete!!)
-                    alarmToDelete = null
-                }) {
-                    Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { alarmToDelete = null }) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
-            }
-        )
-    }
 
     var addSurface by remember { mutableStateOf(AlarmsAddSurface.Closed) }
     var quickSheetSettings by remember { mutableStateOf<QuickAlarmSettings?>(null) }
@@ -114,7 +91,7 @@ fun AlarmListScreen(
             // CenterAlignedTopAppBar keeps the app name centered in both LTR and RTL,
             // avoiding the awkward "title on far right" look when the app is in Hebrew.
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.alarm_list_title)) },
+                title = { Text(stringResource(R.string.home_tab_alarms)) },
                 actions = {
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.content_desc_settings))
@@ -130,10 +107,6 @@ fun AlarmListScreen(
                     exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
                 ) {
                     AlarmsAddSpeedDial(
-                        onReminder = {
-                            addSurface = AlarmsAddSurface.Closed
-                            onNavigateToReminder()
-                        },
                         onQuickAlarm = {
                             coroutineScope.launch {
                                 quickSheetSettings = viewModel.getQuickAlarmSettings()
@@ -172,7 +145,7 @@ fun AlarmListScreen(
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // -- Active Alarms --
@@ -190,66 +163,24 @@ fun AlarmListScreen(
                     items = activeAlarms,
                     key = { it.id }
                 ) { alarm ->
-                    var isVisible by remember { mutableStateOf(true) }
-
-                    AnimatedVisibility(
-                        visible = isVisible,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
-                        modifier = Modifier.animateItem()
-                    ) {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { dismissValue ->
-                                if (dismissValue == SwipeToDismissBoxValue.StartToEnd || dismissValue == SwipeToDismissBoxValue.EndToStart) {
-                                    isVisible = false
-                                    coroutineScope.launch {
-                                        delay(300)
-                                        viewModel.deleteAlarm(alarm)
-                                        val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-                                        val pattern = if (is24Hour) "HH:mm" else "h:mm a"
-                                        val alarmTimeStr = alarm.time.format(DateTimeFormatter.ofPattern(pattern))
-                                        val titleSuffix = if (!alarm.label.isNullOrBlank()) " (${alarm.label})" else ""
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = context.getString(R.string.alarm_list_deleted, alarmTimeStr, titleSuffix),
-                                            actionLabel = context.getString(R.string.alarm_list_undo),
-                                            duration = SnackbarDuration.Short
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            viewModel.addAlarm(alarm)
-                                        }
-                                    }
-                                    true
-                                } else {
-                                    false
-                                }
-                            }
-                        )
-                        
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            backgroundContent = {
-                                val color by animateColorAsState(if (dismissState.targetValue == SwipeToDismissBoxValue.Settled) Color.Transparent else MaterialTheme.colorScheme.error, label = "dismissColor")
-                                val alignment = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(color, MaterialTheme.shapes.medium)
-                                        .padding(horizontal = 20.dp),
-                                    contentAlignment = alignment
-                                ) {
-                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.content_desc_delete), tint = MaterialTheme.colorScheme.onError)
-                                }
-                            },
-                            content = {
-                                AlarmItem(
-                                    alarm = alarm,
-                                    onToggle = { isEnabled -> viewModel.toggleAlarm(alarm, isEnabled) },
-                                    onClick = { onNavigateToDetail(alarm.id) },
-                                    onLongClick = { alarmToDelete = alarm }
+                    SwipeAlarmRow(
+                        alarm = alarm,
+                        isDimmed = false,
+                        modifier = Modifier.animateItem(),
+                        onToggle = { enabled -> viewModel.toggleAlarm(alarm, enabled) },
+                        onClick = { onNavigateToDetail(alarm.id) },
+                        onDelete = {
+                            viewModel.deleteFromList(alarm)
+                            coroutineScope.launch {
+                                snackbarHostState.showDeleteUndo(
+                                    message = deletedAlarmMessage(context, alarm),
+                                    actionLabel = context.getString(R.string.alarm_list_undo),
+                                    onUndo = { viewModel.undoDelete() },
+                                    onDismissed = { viewModel.clearListUndo(alarm.id) },
                                 )
                             }
-                        )
-                    }
+                        },
+                    )
                 }
             }
 
@@ -270,67 +201,24 @@ fun AlarmListScreen(
                     items = inactiveAlarms,
                     key = { it.id }
                 ) { alarm ->
-                    var isVisible by remember { mutableStateOf(true) }
-
-                    AnimatedVisibility(
-                        visible = isVisible,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
-                        modifier = Modifier.animateItem()
-                    ) {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { dismissValue ->
-                                if (dismissValue == SwipeToDismissBoxValue.StartToEnd || dismissValue == SwipeToDismissBoxValue.EndToStart) {
-                                    isVisible = false
-                                    coroutineScope.launch {
-                                        delay(300)
-                                        viewModel.deleteAlarm(alarm)
-                                        val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-                                        val pattern = if (is24Hour) "HH:mm" else "h:mm a"
-                                        val alarmTimeStr = alarm.time.format(DateTimeFormatter.ofPattern(pattern))
-                                        val titleSuffix = if (!alarm.label.isNullOrBlank()) " (${alarm.label})" else ""
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = context.getString(R.string.alarm_list_deleted, alarmTimeStr, titleSuffix),
-                                            actionLabel = context.getString(R.string.alarm_list_undo),
-                                            duration = SnackbarDuration.Short
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            viewModel.addAlarm(alarm)
-                                        }
-                                    }
-                                    true
-                                } else {
-                                    false
-                                }
-                            }
-                        )
-                        
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            backgroundContent = {
-                                val color by animateColorAsState(if (dismissState.targetValue == SwipeToDismissBoxValue.Settled) Color.Transparent else MaterialTheme.colorScheme.error, label = "dismissColor")
-                                val alignment = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(color, MaterialTheme.shapes.medium)
-                                        .padding(horizontal = 20.dp),
-                                    contentAlignment = alignment
-                                ) {
-                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.content_desc_delete), tint = MaterialTheme.colorScheme.onError)
-                                }
-                            },
-                            content = {
-                                AlarmItem(
-                                    alarm = alarm,
-                                    onToggle = { isEnabled -> viewModel.toggleAlarm(alarm, isEnabled) },
-                                    onClick = { onNavigateToDetail(alarm.id) },
-                                    onLongClick = { alarmToDelete = alarm },
-                                    isDimmed = true
+                    SwipeAlarmRow(
+                        alarm = alarm,
+                        isDimmed = true,
+                        modifier = Modifier.animateItem(),
+                        onToggle = { enabled -> viewModel.toggleAlarm(alarm, enabled) },
+                        onClick = { onNavigateToDetail(alarm.id) },
+                        onDelete = {
+                            viewModel.deleteFromList(alarm)
+                            coroutineScope.launch {
+                                snackbarHostState.showDeleteUndo(
+                                    message = deletedAlarmMessage(context, alarm),
+                                    actionLabel = context.getString(R.string.alarm_list_undo),
+                                    onUndo = { viewModel.undoDelete() },
+                                    onDismissed = { viewModel.clearListUndo(alarm.id) },
                                 )
                             }
-                        )
-                    }
+                        },
+                    )
                 }
             }
             
@@ -405,23 +293,44 @@ fun AlarmListScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SwipeAlarmRow(
+    alarm: Alarm,
+    isDimmed: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ListSwipeToDelete(onDelete = onDelete, modifier = modifier) {
+        AlarmItem(
+            alarm = alarm,
+            onToggle = onToggle,
+            onClick = onClick,
+            isDimmed = isDimmed,
+        )
+    }
+}
+
+private fun deletedAlarmMessage(context: android.content.Context, alarm: Alarm): String {
+    val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+    val alarmTimeStr = alarm.time.format(DateTimeFormatter.ofPattern(pattern))
+    val titleSuffix = if (!alarm.label.isNullOrBlank()) " (${alarm.label})" else ""
+    return context.getString(R.string.alarm_list_deleted, alarmTimeStr, titleSuffix)
+}
+
 @Composable
 fun AlarmItem(
     modifier: Modifier = Modifier,
     alarm: Alarm,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
     isDimmed: Boolean = false
 ) {
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            ),
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         colors = if (isDimmed) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) 
                  else CardDefaults.cardColors()
     ) {

@@ -20,6 +20,7 @@ class StopwatchController(
     private val nowElapsedRealtime: () -> Long
 ) {
     private val mutex = Mutex()
+    private var pendingUndo: PendingDelete? = null
 
     fun observeAll(): Flow<List<StopwatchSession>> = repository.observeAll()
 
@@ -47,10 +48,37 @@ class StopwatchController(
     }
 
     suspend fun delete(id: Long): StopwatchCommandResult = mutex.withLock {
-        if (repository.get(id) == null) return@withLock StopwatchCommandResult.Refused
+        val current = repository.get(id) ?: return@withLock StopwatchCommandResult.Refused
+        val wasLast = repository.getAll().size == 1
+        repository.deleteAndReseedIfLast(id)
+        val seedId = if (wasLast) repository.getAll().singleOrNull()?.id else null
+        pendingUndo = PendingDelete(current, seedId)
+        shade.sync(repository.getAll())
+        StopwatchCommandResult.Applied
+    }
+
+    suspend fun deleteFromEditor(id: Long): StopwatchCommandResult = mutex.withLock {
+        if (pendingUndo?.session?.id == id) pendingUndo = null
+        if (repository.get(id) == null) return@withLock StopwatchCommandResult.Applied
         repository.deleteAndReseedIfLast(id)
         shade.sync(repository.getAll())
         StopwatchCommandResult.Applied
+    }
+
+    suspend fun undo(): StopwatchCommandResult = mutex.withLock {
+        val pending = pendingUndo ?: return@withLock StopwatchCommandResult.Refused
+        pendingUndo = null
+        repository.upsert(pending.session)
+        val seed = pending.seedId?.let { repository.get(it) }
+        if (seed != null && isUntouchedIdleSeed(seed)) {
+            repository.delete(seed.id)
+        }
+        shade.sync(repository.getAll())
+        StopwatchCommandResult.Applied
+    }
+
+    fun clearUndo(id: Long) {
+        if (pendingUndo?.session?.id == id) pendingUndo = null
     }
 
     suspend fun setLabel(id: Long, label: String?): StopwatchCommandResult = mutex.withLock {
@@ -88,6 +116,16 @@ class StopwatchController(
         if (sessions.any { it.phase == StopwatchPhase.Running }) {
             shade.sync(sessions)
         }
+    }
+
+    private data class PendingDelete(val session: StopwatchSession, val seedId: Long?)
+
+    private fun isUntouchedIdleSeed(session: StopwatchSession): Boolean {
+        return session.label == null &&
+            session.phase == StopwatchPhase.Idle &&
+            session.accumulatedMillis == 0L &&
+            session.runStartedElapsedRealtime == null &&
+            session.laps.isEmpty()
     }
 
     private suspend fun mutate(

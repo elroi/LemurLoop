@@ -91,6 +91,20 @@ class TimerListControllerTest {
     }
 
     @Test
+    fun delete_secondReplacesTheSnapshot_undoRestoresOnlyTheSecond() = runBlocking {
+        val rig = Rig(now = 1_000L)
+        rig.repository.rows[4L] = running(4L, endsAt = 8_000L)
+        rig.repository.rows[5L] = running(5L, endsAt = 12_000L)
+        rig.controller.delete(4L)
+        rig.controller.delete(5L)
+        rig.controller.clearUndo(4L)
+
+        assertEquals(TimerCommandResult.Applied, rig.controller.undo())
+        assertNull(rig.repository.rows[4L])
+        assertEquals(12_000L, rig.repository.rows[5L]?.endsAtEpochMillis)
+    }
+
+    @Test
     fun undo_afterFiveSeconds_expires() = runBlocking {
         val rig = Rig(now = 1_000L)
         rig.repository.rows[4L] = running(4L)

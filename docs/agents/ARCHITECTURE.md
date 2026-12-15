@@ -46,13 +46,13 @@ Not alarm rows. No `AlarmService`, and the scheduler never calls `setAlarmClock`
 
 **Surfaces.** `ReminderAlertPlanner`: Low is a shade notification (`presentLow`; channel-default sound, and a per-reminder `soundUri` is ignored). Medium is the banner activity (`ReminderAlertActivity`). High is the fullscreen activity (`ReminderFullscreenActivity`). Medium and High play a short one-shot through `ReminderRingService` (not exported, and not an alarm-length loop). When that one-shot ends, the leftover notification stays a heads-up (`lingerAfterCue`). `reminder_alert_quiet` is only the competing alarm/timer launch, not the end of a normal cue. While LemurLoop's own UI is in front, the system does not peek that heads-up, so Medium opens the banner activity in that case only. Notifications off means no surface. An alarm or timer already ringing means shade only, with no audio.
 
-**List and editor.** Routes in `Screen.kt`: `reminders`, `reminder_new`, `reminder_edit/{id}` with a non-null `Long`, and `reminder_about_priority`. Entry is the Alarms add speed dial (**Reminder**), not a More tab. The list is ordered by `createdAtEpochMillis` descending.
+**List and editor.** Routes in `Screen.kt`: `reminders`, `reminder_new`, `reminder_edit/{id}` with a non-null `Long`, and `reminder_about_priority`. Entry is the Reminders tab add button. The Alarms speed dial creates alarms only. The list is ordered by `createdAtEpochMillis` descending.
 
 ### Device smoke (list and editor)
 
 `ReminderReceiver`, `ReminderRingService`, `ReminderAlertActivity`, and `ReminderFullscreenActivity` are **non-exported**. Do not start them from `adb`.
 
-1. Alarms tab → **Add Alarm** → **Reminder**. The title is Reminders.
+1. Open the Reminders tab. The title is Reminders. The add button opens a new reminder.
 2. **Add reminder** → set a title → change **Repeat** (for example Weekly) → **Save reminder**.
 3. The new row is at the top. If the list restored a lower scroll position, scroll up. The summary matches the mode you saved.
 4. Open that row. Edit reminder still shows the title and the repeat mode.

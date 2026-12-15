@@ -216,6 +216,11 @@ class StopwatchViewModelTest {
             }
         }
 
+        override suspend fun delete(id: Long) {
+            sessions = sessions.filterNot { it.id == id }
+            flow.value = sessions
+        }
+
         override suspend fun deleteAndReseedIfLast(id: Long) {
             sessions = sessions.filterNot { it.id == id }
             flow.value = sessions

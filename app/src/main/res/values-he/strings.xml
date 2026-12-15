@@ -415,6 +415,8 @@
 
     <!-- Alarm Detail screen -->
     <string name="alarm_detail_guided_wizard">אשף מודרך</string>
+    <string name="alarm_detail_title_new">שעון חדש</string>
+    <string name="alarm_detail_title_edit">עריכת שעון</string>
     <string name="alarm_detail_label_optional">תווית (אופציונלי)</string>
     <string name="alarm_detail_select_sound">בחר צליל</string>
     <string name="alarm_detail_gentle_wake_desc">הגברת עוצמה בהדרגה</string>
@@ -754,6 +756,10 @@
     <string name="stopwatch_unnamed">ללא שם</string>
     <string name="stopwatch_rename">שינוי שם</string>
     <string name="stopwatch_delete">מחיקה</string>
+    <string name="stopwatch_deleted">הסטופר נמחק</string>
+    <string name="stopwatch_undo">החזר</string>
+    <string name="stopwatch_delete_title">למחוק את הסטופר?</string>
+    <string name="stopwatch_delete_message">הסטופר הזה יימחק.</string>
     <string name="stopwatch_label_hint">תווית</string>
     <string name="stopwatch_laps_count">%1$d הקפות</string>
     <string name="stopwatch_laps_summary">%1$d הקפות · אחרונה %2$s</string>
@@ -772,7 +778,8 @@
     <string name="timer_voice_cue_seconds_left">נותרו %1$d שניות</string>
     <string name="timer_voice_cue_digit">%1$d</string>
     <string name="timer_title">טיימר</string>
-    <string name="timer_empty">אין טיימרים</string>
+    <string name="timer_empty">אין עדיין טיימרים</string>
+    <string name="timer_deleted">הטיימר נמחק</string>
     <string name="timer_add">הוספת טיימר</string>
     <string name="timer_settings">הגדרות טיימר</string>
     <string name="timer_limit_reached">הגעת למגבלת הטיימרים</string>
@@ -917,6 +924,8 @@
     <string name="reminder_enabled">פעיל</string>
     <string name="reminder_save">שמירת תזכורת</string>
     <string name="reminder_delete">מחיקת תזכורת</string>
+    <string name="reminder_deleted">התזכורת נמחקה</string>
+    <string name="reminder_undo">החזר</string>
     <string name="reminder_delete_confirm">למחוק את התזכורת?</string>
     <string name="reminder_missing">התזכורת הזו כבר לא קיימת.</string>
     <string name="reminder_summary_none">פעם אחת ב-%1$s</string>

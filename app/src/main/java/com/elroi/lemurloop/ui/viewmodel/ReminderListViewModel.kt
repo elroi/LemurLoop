@@ -56,10 +56,26 @@ class ReminderListViewModel @Inject constructor(
         }
     }
 
+    private var pendingUndo: Reminder? = null
+
     fun delete(id: Long) {
         viewModelScope.launch {
+            val row = repository.getById(id) ?: return@launch
             scheduler.cancel(id)
             repository.delete(id)
+            pendingUndo = row
         }
+    }
+
+    fun undo() {
+        viewModelScope.launch {
+            val row = pendingUndo ?: return@launch
+            pendingUndo = null
+            arming.saveAndArm(row, System.currentTimeMillis())
+        }
+    }
+
+    fun clearUndo(id: Long) {
+        if (pendingUndo?.id == id) pendingUndo = null
     }
 }

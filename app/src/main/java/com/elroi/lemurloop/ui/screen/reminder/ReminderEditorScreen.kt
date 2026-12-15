@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,12 +89,37 @@ fun ReminderEditorScreen(
     val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
     var picker by remember { mutableStateOf(EditorPicker.None) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     var showRepeat by remember { mutableStateOf(false) }
     var timeState by remember { mutableStateOf<TimePickerState?>(null) }
     RefreshNotificationsOnResume(viewModel::refreshNotifications)
 
     LaunchedEffect(state.savedId) {
         if (state.savedId != null) onBack()
+    }
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) onBack()
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.reminder_delete)) },
+            text = { Text(stringResource(R.string.reminder_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    viewModel.delete()
+                }) {
+                    Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
     }
 
     val ringtonePicker = rememberLauncherForActivityResult(
@@ -138,6 +164,14 @@ fun ReminderEditorScreen(
                     }
                 },
                 actions = {
+                    if (state.editingExisting && !state.loading && !state.missing) {
+                        IconButton(onClick = { showDeleteConfirm = true }) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = stringResource(R.string.reminder_delete),
+                            )
+                        }
+                    }
                     if (!state.loading && !state.missing) {
                         TextButton(onClick = viewModel::save, enabled = !state.saving) {
                             Text(stringResource(R.string.reminder_save))

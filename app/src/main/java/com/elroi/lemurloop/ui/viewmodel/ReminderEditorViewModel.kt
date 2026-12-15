@@ -11,6 +11,7 @@ import com.elroi.lemurloop.domain.reminder.ReminderNotificationStatus
 import com.elroi.lemurloop.domain.reminder.ReminderPriority
 import com.elroi.lemurloop.domain.reminder.ReminderRepeatMode
 import com.elroi.lemurloop.domain.repository.ReminderRepository
+import com.elroi.lemurloop.domain.scheduler.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalTime
 import java.time.ZoneId
@@ -29,12 +30,14 @@ data class ReminderEditorUiState(
     val notificationsDenied: Boolean = false,
     val savedId: Long? = null,
     val missing: Boolean = false,
+    val deleted: Boolean = false,
 )
 
 @HiltViewModel
 class ReminderEditorViewModel @Inject constructor(
     private val repository: ReminderRepository,
     private val arming: ReminderArming,
+    private val scheduler: ReminderScheduler,
     private val notifications: ReminderNotificationStatus,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -140,6 +143,17 @@ class ReminderEditorViewModel @Inject constructor(
     fun onVibrate(enabled: Boolean) = updateDraft { it.copy(isVibrate = enabled) }
 
     fun onEnabled(enabled: Boolean) = updateDraft { it.copy(isEnabled = enabled) }
+
+    fun delete() {
+        val id = reminderId ?: return
+        val snapshot = _uiState.value
+        if (snapshot.loading || snapshot.missing || snapshot.deleted) return
+        viewModelScope.launch {
+            scheduler.cancel(id)
+            repository.delete(id)
+            _uiState.update { it.copy(deleted = true) }
+        }
+    }
 
     fun save() {
         val snapshot = _uiState.value

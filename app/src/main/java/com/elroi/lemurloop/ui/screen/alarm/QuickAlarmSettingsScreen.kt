@@ -146,7 +146,7 @@ fun QuickAlarmSettingsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_cancel),
+                            contentDescription = stringResource(R.string.btn_back),
                         )
                     }
                 },

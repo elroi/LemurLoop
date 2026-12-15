@@ -11,33 +11,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,7 +46,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.reminder.Reminder
 import com.elroi.lemurloop.domain.reminder.ReminderRepeatMode
+import com.elroi.lemurloop.ui.components.ListSwipeToDelete
+import com.elroi.lemurloop.ui.components.showDeleteUndo
 import com.elroi.lemurloop.ui.viewmodel.ReminderListViewModel
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -61,32 +64,21 @@ fun ReminderListScreen(
     viewModel: ReminderListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingDelete by remember { mutableStateOf<Reminder?>(null) }
-    RefreshNotificationsOnResume(viewModel::refreshNotifications)
-
-    pendingDelete?.let { reminder ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.reminder_delete)) },
-            text = { Text(stringResource(R.string.reminder_delete_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.delete(reminder.id)
-                    pendingDelete = null
-                }) {
-                    Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
-            },
-        )
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    var revealId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(state.reminders, revealId) {
+        val index = reminderIndexToReveal(state.reminders, revealId) ?: return@LaunchedEffect
+        listState.animateScrollToItem(index)
+        revealId = null
     }
+    RefreshNotificationsOnResume(viewModel::refreshNotifications)
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.reminder_list_title)) },
@@ -131,22 +123,46 @@ fun ReminderListScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(vertical = 8.dp),
+                    state = listState,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(state.reminders, key = { it.id }) { reminder ->
-                        ReminderRow(
-                            reminder = reminder,
-                            showWontAlert = state.notificationsDenied,
-                            onOpen = { onOpen(reminder.id) },
-                            onEnabled = { enabled -> viewModel.setEnabled(reminder.id, enabled) },
-                            onDelete = { pendingDelete = reminder },
-                        )
+                    items(
+                        items = state.reminders,
+                        key = { it.id },
+                    ) { reminder ->
+                        ListSwipeToDelete(onDelete = {
+                            viewModel.delete(reminder.id)
+                            coroutineScope.launch {
+                                snackbarHostState.showDeleteUndo(
+                                    message = context.getString(R.string.reminder_deleted),
+                                    actionLabel = context.getString(R.string.reminder_undo),
+                                    onUndo = {
+                                        revealId = reminder.id
+                                        viewModel.undo()
+                                    },
+                                    onDismissed = { viewModel.clearUndo(reminder.id) },
+                                )
+                            }
+                        }) {
+                            ReminderRow(
+                                reminder = reminder,
+                                showWontAlert = state.notificationsDenied,
+                                onOpen = { onOpen(reminder.id) },
+                                onEnabled = { enabled -> viewModel.setEnabled(reminder.id, enabled) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+internal fun reminderIndexToReveal(reminders: List<Reminder>, id: Long?): Int? {
+    if (id == null) return null
+    val index = reminders.indexOfFirst { it.id == id }
+    return index.takeIf { it >= 0 }
 }
 
 @Composable
@@ -155,9 +171,7 @@ private fun ReminderRow(
     showWontAlert: Boolean,
     onOpen: () -> Unit,
     onEnabled: (Boolean) -> Unit,
-    onDelete: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     val title = reminder.title.ifBlank { stringResource(R.string.reminder_untitled) }
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -191,26 +205,6 @@ private fun ReminderRow(
                 checked = reminder.isEnabled,
                 onCheckedChange = onEnabled,
             )
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.reminder_row_menu),
-                    )
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reminder_delete)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Delete, contentDescription = null)
-                        },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
         }
     }
 }

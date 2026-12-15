@@ -16,24 +16,29 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +72,10 @@ import com.elroi.lemurloop.domain.lemurdigits.LemurGlyphParseResult
 import com.elroi.lemurloop.domain.stopwatch.splitStopwatchFigurativeDisplay
 import com.elroi.lemurloop.ui.lemurdigits.LemurTimeRow
 import com.elroi.lemurloop.ui.lemurdigits.constraintWidthDp
+import com.elroi.lemurloop.ui.components.ListSwipeToDelete
+import com.elroi.lemurloop.ui.components.showDeleteUndo
 import com.elroi.lemurloop.ui.lemurdigits.rememberFigurativeDigitsConfig
+import kotlinx.coroutines.launch
 import com.elroi.lemurloop.ui.lemurdigits.toDigitHeightDp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +91,11 @@ fun StopwatchScreen(
         onOpenSettings = onOpenSettings,
         onOpenDetail = onOpenDetail,
         onAdd = viewModel::create,
+        onDelete = { id ->
+            viewModel.delete(id)
+        },
+        onUndo = viewModel::undo,
+        onClearUndo = viewModel::clearUndo,
         onPlay = viewModel::play,
         onPause = viewModel::pause,
         onLap = viewModel::lap,
@@ -97,11 +110,17 @@ private fun StopwatchListContent(
     onOpenSettings: () -> Unit,
     onOpenDetail: (Long) -> Unit,
     onAdd: () -> Unit,
+    onDelete: (Long) -> Unit,
+    onUndo: () -> Unit,
+    onClearUndo: (Long) -> Unit,
     onPlay: (Long) -> Unit,
     onPause: (Long) -> Unit,
     onLap: (Long) -> Unit,
     onReset: (Long) -> Unit
 ) {
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     val anyRunning = state.sessions.any { it.phase == StopwatchPhase.Running }
     var nowElapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
@@ -120,16 +139,11 @@ private fun StopwatchListContent(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.home_tab_stopwatch)) },
                 actions = {
-                    IconButton(onClick = onAdd) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = stringResource(R.string.content_desc_add_stopwatch)
-                        )
-                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             Icons.Default.Settings,
@@ -138,6 +152,14 @@ private fun StopwatchListContent(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAdd) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(R.string.content_desc_add_stopwatch)
+                )
+            }
         }
     ) { padding ->
         KeepTimerScreenOn(state.keepScreenOn)
@@ -149,20 +171,32 @@ private fun StopwatchListContent(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(state.sessions, key = { it.id }) { session ->
-                StopwatchCard(
-                    session = session,
-                    nowElapsed = nowElapsed,
-                    canLap = state.canLap(session),
-                    onOpen = { onOpenDetail(session.id) },
-                    onPlay = { onPlay(session.id) },
-                    onPause = { onPause(session.id) },
-                    onLap = { onLap(session.id) },
-                    onReset = { onReset(session.id) }
-                )
+                ListSwipeToDelete(onDelete = {
+                    onDelete(session.id)
+                    coroutineScope.launch {
+                        snackbarHostState.showDeleteUndo(
+                            message = context.getString(R.string.stopwatch_deleted),
+                            actionLabel = context.getString(R.string.stopwatch_undo),
+                            onUndo = onUndo,
+                            onDismissed = { onClearUndo(session.id) },
+                        )
+                    }
+                }) {
+                    StopwatchCard(
+                        session = session,
+                        nowElapsed = nowElapsed,
+                        canLap = state.canLap(session),
+                        onOpen = { onOpenDetail(session.id) },
+                        onPlay = { onPlay(session.id) },
+                        onPause = { onPause(session.id) },
+                        onLap = { onLap(session.id) },
+                        onReset = { onReset(session.id) }
+                    )
+                }
             }
         }
     }
@@ -407,6 +441,9 @@ private fun StopwatchListPreview() {
             ),
             onOpenSettings = {},
             onOpenDetail = {},
+            onDelete = {},
+            onUndo = {},
+            onClearUndo = {},
             onAdd = {},
             onPlay = {},
             onPause = {},
