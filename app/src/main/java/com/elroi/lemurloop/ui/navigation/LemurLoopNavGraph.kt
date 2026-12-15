@@ -73,13 +73,6 @@ fun LemurLoopNavGraph(
                         onNavigateToQuickAlarmSettings = {
                             navController.navigate(Screen.QuickAlarmSettings.route)
                         },
-                        onNavigateToReminder = {
-                            navController.navigate(Screen.Reminders.route) {
-                                popUpTo(Screen.AlarmList.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
                     )
                 },
             )

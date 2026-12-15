@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -23,7 +22,6 @@ import com.elroi.lemurloop.R
 
 @Composable
 fun AlarmsAddSpeedDial(
-    onReminder: () -> Unit,
     onQuickAlarm: () -> Unit,
     onAlarm: () -> Unit,
     modifier: Modifier = Modifier,
@@ -33,11 +31,6 @@ fun AlarmsAddSpeedDial(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SpeedDialAction(
-            label = stringResource(R.string.alarms_fab_reminder),
-            onClick = onReminder,
-            icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-        )
         SpeedDialAction(
             label = stringResource(R.string.alarms_fab_quick_alarm),
             onClick = onQuickAlarm,

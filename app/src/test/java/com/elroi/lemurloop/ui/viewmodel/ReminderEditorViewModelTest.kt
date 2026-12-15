@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,14 +28,16 @@ import org.junit.Test
 class ReminderEditorViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
+    private val events = mutableListOf<String>()
     private lateinit var repository: FakeReminderRepository
     private lateinit var scheduler: RecordingReminderScheduler
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        repository = FakeReminderRepository()
-        scheduler = RecordingReminderScheduler()
+        events.clear()
+        scheduler = RecordingReminderScheduler(events)
+        repository = FakeReminderRepository(events)
     }
 
     @After
@@ -96,6 +99,30 @@ class ReminderEditorViewModelTest {
         assertTrue(viewModel.uiState.value.notificationsDenied)
     }
 
+    @Test
+    fun delete_cancelsThenRemovesThenSignalsPop() = runTest {
+        repository.upsert(Reminder(id = 4L, title = "Pills", timeOfDay = LocalTime.of(8, 0)))
+        val viewModel = viewModel(id = 4L, notificationsEnabled = true)
+
+        viewModel.delete()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("cancel:4", "delete:4"), scheduler.events)
+        assertNull(repository.getById(4L))
+        assertTrue(viewModel.uiState.value.deleted)
+    }
+
+    @Test
+    fun delete_newReminder_doesNothing() = runTest {
+        val viewModel = viewModel(id = null, notificationsEnabled = true)
+
+        viewModel.delete()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(scheduler.events.isEmpty())
+        assertFalse(viewModel.uiState.value.deleted)
+    }
+
     private fun viewModel(id: Long?, notificationsEnabled: Boolean): ReminderEditorViewModel {
         val handle = if (id == null) {
             SavedStateHandle()
@@ -105,22 +132,30 @@ class ReminderEditorViewModelTest {
         return ReminderEditorViewModel(
             repository = repository,
             arming = ReminderArming(repository, scheduler),
+            scheduler = scheduler,
             notifications = ReminderNotificationStatus { notificationsEnabled },
             savedStateHandle = handle,
         )
     }
 }
 
-private class RecordingReminderScheduler : ReminderScheduler {
+private class RecordingReminderScheduler(
+    val events: MutableList<String> = mutableListOf(),
+) : ReminderScheduler {
     val scheduled = mutableListOf<Pair<Long, Long>>()
     override fun schedule(reminderId: Long, triggerAtEpochMillis: Long) {
         scheduled += reminderId to triggerAtEpochMillis
+        events += "schedule:$reminderId"
     }
 
-    override fun cancel(reminderId: Long) = Unit
+    override fun cancel(reminderId: Long) {
+        events += "cancel:$reminderId"
+    }
 }
 
-private class FakeReminderRepository : ReminderRepository {
+private class FakeReminderRepository(
+    private val events: MutableList<String> = mutableListOf(),
+) : ReminderRepository {
     private val rows = linkedMapOf<Long, Reminder>()
     private val flow = MutableStateFlow<List<Reminder>>(emptyList())
     private var nextId = 1L
@@ -139,6 +174,7 @@ private class FakeReminderRepository : ReminderRepository {
     }
 
     override suspend fun delete(id: Long) {
+        events += "delete:$id"
         rows.remove(id)
         publish()
     }

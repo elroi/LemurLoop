@@ -8,18 +8,6 @@ import org.junit.Test
 class TimerLayoutRulesTest {
 
     @Test
-    fun swipeTowardEnd_english_isRightward() {
-        assertTrue(deletesWhenSwipingTowardEnd(isRtl = false, deltaX = 12f))
-        assertFalse(deletesWhenSwipingTowardEnd(isRtl = false, deltaX = -12f))
-    }
-
-    @Test
-    fun swipeTowardEnd_hebrew_isLeftward() {
-        assertTrue(deletesWhenSwipingTowardEnd(isRtl = true, deltaX = -12f))
-        assertFalse(deletesWhenSwipingTowardEnd(isRtl = true, deltaX = 12f))
-    }
-
-    @Test
     fun keepTimerScreenOn_requiresSettingAndRunning() {
         val running = CountdownTimer(
             id = 1L,

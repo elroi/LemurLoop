@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.elroi.lemurloop.domain.alarm.AlarmEditorDraft
+import com.elroi.lemurloop.domain.alarm.AlarmEditorSave
 import com.elroi.lemurloop.domain.model.Alarm
 import com.elroi.lemurloop.ui.viewmodel.AlarmViewModel
 import com.elroi.lemurloop.domain.manager.AlarmDefaults
@@ -140,7 +142,8 @@ fun AlarmDetailScreen(
     val weekendDays    = defaultSettings.weekendDays
     var currentAlarm   by remember { mutableStateOf<Alarm?>(null) }
     var initialState by remember { mutableStateOf<AlarmStateSnapshot?>(null) }
-    var showDiscardDialog by remember { mutableStateOf<Boolean>(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     var draftAppliedFromSession by remember(alarmId) { mutableStateOf(false) }
 
     val hasChanges = remember(
@@ -193,6 +196,28 @@ fun AlarmDetailScreen(
 
     BackHandler(enabled = hasChanges) {
         showDiscardDialog = true
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.dialog_delete_alarm_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_alarm_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    currentAlarm?.let { viewModel.deleteAlarm(it) }
+                    onNavigateUp()
+                }) {
+                    Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
     }
 
     if (showDiscardDialog) {
@@ -421,93 +446,101 @@ fun AlarmDetailScreen(
         }
     }
 
+    val saveAlarm = {
+        viewModel.addAlarm(
+            AlarmEditorSave.build(
+                currentAlarm,
+                AlarmEditorDraft(
+                    time = time,
+                    label = label,
+                    isGentleWake = isGentleWake,
+                    crescendoDurationMinutes = crescendoDuration,
+                    buddyEnabled = buddyEnabled,
+                    buddyPhone = buddyPhone,
+                    buddyName = buddyName,
+                    buddyUserName = buddyUserName,
+                    buddyMessage = buddyMessage,
+                    buddyLifecycleSetMessage = buddyLifecycleSetMessage,
+                    buddyLifecycleScheduleChangedMessage = buddyLifecycleScheduleChangedMessage,
+                    buddyLifecycleDismissedMessage = buddyLifecycleDismissedMessage,
+                    buddyAlertDelayMinutes = buddyAlertDelay,
+                    notifyBuddyOnSet = notifyBuddyOnSet,
+                    notifyBuddyOnChangeOrDismiss = notifyBuddyOnChangeOrDismiss,
+                    daysOfWeek = daysOfWeek,
+                    mathDifficulty = mathDifficulty,
+                    mathProblemCount = mathProblemCount,
+                    mathGraduallyIncreaseDifficulty = mathGraduallyIncreaseDifficulty,
+                    smileToDismiss = smileToDismiss,
+                    smileFallbackMethod = smileFallbackMethod,
+                    snoozeDurationMinutes = snoozeDuration,
+                    isSnoozeEnabled = isSnoozeEnabled,
+                    isTtsEnabled = isTtsEnabled,
+                    isBriefingEnabled = isBriefingEnabled,
+                    aiPersona = aiPersona,
+                    isEvasiveSnooze = isEvasiveSnooze,
+                    evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving,
+                    isSmoothFadeOut = isSmoothFadeOut,
+                    isVibrate = isVibrate,
+                    isSoundEnabled = isSoundEnabled,
+                    soundUri = soundUri,
+                    isSmartWakeupEnabled = isSmartWakeupEnabled,
+                    isVoiceChallengeEnabled = isVoiceChallengeEnabled,
+                    wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
+                    wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
+                    briefingTimeoutSeconds = briefingTimeoutSeconds,
+                    vibrationPattern = vibrationPattern,
+                    vibrationCrescendoStartGapSeconds = vibrationCrescendoStartGapSeconds,
+                ),
+            ),
+        )
+        onNavigateUp()
+    }
+    val requestBack = {
+        if (hasChanges) showDiscardDialog = true else onNavigateUp()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (alarmId.isNullOrBlank()) "New Alarm" else "Edit Alarm") },
+                title = {
+                    Text(
+                        stringResource(
+                            if (alarmId.isNullOrBlank()) {
+                                R.string.alarm_detail_title_new
+                            } else {
+                                R.string.alarm_detail_title_edit
+                            },
+                        ),
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
+                    IconButton(onClick = requestBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.btn_back))
                     }
                 },
                 actions = {
-                    TextButton(
-                        onClick = {
-                            viewModel.updateAlarmCreationStyle("WIZARD")
-                            onSwitchToWizard()
+                    if (alarmId.isNullOrBlank()) {
+                        TextButton(
+                            onClick = {
+                                viewModel.updateAlarmCreationStyle("WIZARD")
+                                onSwitchToWizard()
+                            }
+                        ) {
+                            Text(stringResource(R.string.alarm_detail_guided_wizard), color = MaterialTheme.colorScheme.primary)
                         }
-                    ) {
-                        Text(stringResource(R.string.alarm_detail_guided_wizard), color = MaterialTheme.colorScheme.primary)
                     }
-                    if (alarmId != null) {
-                        IconButton(onClick = {
-                            currentAlarm?.let { viewModel.deleteAlarm(it) }
-                            onNavigateUp()
-                        }) {
+                    if (hasChanges || alarmId.isNullOrBlank()) {
+                        TextButton(onClick = saveAlarm) {
+                            Text(stringResource(R.string.alarm_detail_btn_save_alarm))
+                        }
+                    }
+                    if (currentAlarm != null) {
+                        IconButton(onClick = { showDeleteConfirm = true }) {
                             Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.content_desc_delete))
                         }
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = hasChanges || alarmId == null, // Always show for new alarms, or if changes exist for existing
-                enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()
-            ) {
-                FloatingActionButton(
-                    onClick = {
-                        val alarm = currentAlarm ?: Alarm(time = time)
-                        val updatedAlarm = alarm.copy(
-                            time = time,
-                            label = label.takeIf { it.isNotBlank() },
-                            isGentleWake = isGentleWake,
-                            buddyPhoneNumber = if (buddyEnabled && buddyPhone.isNotBlank()) buddyPhone else null,
-                            buddyName = if (buddyEnabled) buddyName else null,
-                            userName = if (buddyEnabled) buddyUserName else null,
-                            buddyMessage = if (buddyEnabled) buddyMessage else null,
-                            buddyLifecycleSetMessage = if (buddyEnabled) buddyLifecycleSetMessage.ifBlank { null } else null,
-                            buddyLifecycleScheduleChangedMessage = if (buddyEnabled) buddyLifecycleScheduleChangedMessage.ifBlank { null } else null,
-                            buddyLifecycleDismissedMessage = if (buddyEnabled) buddyLifecycleDismissedMessage.ifBlank { null } else null,
-                            buddyAlertDelayMinutes = buddyAlertDelay,
-                            notifyBuddyOnSet = buddyEnabled && notifyBuddyOnSet,
-                            notifyBuddyOnChangeOrDismiss = buddyEnabled && notifyBuddyOnChangeOrDismiss,
-                            daysOfWeek = daysOfWeek,
-                            mathDifficulty = if (smileToDismiss && smileFallbackMethod == "NONE") 0 else mathDifficulty,
-                            mathProblemCount = mathProblemCount,
-                            mathGraduallyIncreaseDifficulty = mathGraduallyIncreaseDifficulty,
-                            smileToDismiss = smileToDismiss,
-                            smileFallbackMethod = smileFallbackMethod,
-                            snoozeDurationMinutes = snoozeDuration,
-                            isSnoozeEnabled = isSnoozeEnabled,
-                            crescendoDurationMinutes = crescendoDuration,
-                            isTtsEnabled = isTtsEnabled,
-                            isBriefingEnabled = isBriefingEnabled,
-                            isEvasiveSnooze = isEvasiveSnooze,
-                            evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving,
-                            isSmoothFadeOut = isSmoothFadeOut,
-                            isVibrate = isVibrate,
-                            isSoundEnabled = isSoundEnabled,
-                            soundUri = soundUri,
-                            isSmartWakeupEnabled = isSmartWakeupEnabled,
-                            isVoiceChallengeEnabled = isVoiceChallengeEnabled,
-                            wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
-                            wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
-                            briefingTimeoutSeconds = briefingTimeoutSeconds,
-                            vibrationPattern = vibrationPattern,
-                            vibrationCrescendoStartGapSeconds = vibrationCrescendoStartGapSeconds,
-                            isEnabled = true
-                        )
-                        viewModel.addAlarm(updatedAlarm)
-                        onNavigateUp()
-                    },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = stringResource(R.string.content_desc_save_alarm))
-                }
-            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -1194,86 +1227,6 @@ Text(stringResource(R.string.alarm_detail_briefing_title), fontWeight = FontWeig
                         viewModel.addGlobalBuddy(name, phone)
                     }
                 )
-            }
-
-            // ── Save button ──────────────────────────────────────────────
-            val coroutineScope = rememberCoroutineScope()
-            Button(
-                onClick = {
-                    val newAlarm = currentAlarm?.copy(
-                        time                  = time,
-                        label                 = label,
-                        isGentleWake          = isGentleWake,
-                        crescendoDurationMinutes = crescendoDuration,
-                        buddyPhoneNumber      = if (buddyEnabled) buddyPhone else null,
-                        buddyAlertDelayMinutes = buddyAlertDelay,
-                        notifyBuddyOnSet      = buddyEnabled && notifyBuddyOnSet,
-                        notifyBuddyOnChangeOrDismiss = buddyEnabled && notifyBuddyOnChangeOrDismiss,
-                        buddyName             = if (buddyEnabled) buddyName.ifBlank { null } else null,
-                        userName              = buddyUserName.ifBlank { null },
-                        buddyMessage          = buddyMessage.ifBlank { null },
-                        buddyLifecycleSetMessage = if (buddyEnabled) buddyLifecycleSetMessage.ifBlank { null } else null,
-                        buddyLifecycleScheduleChangedMessage = if (buddyEnabled) buddyLifecycleScheduleChangedMessage.ifBlank { null } else null,
-                        buddyLifecycleDismissedMessage = if (buddyEnabled) buddyLifecycleDismissedMessage.ifBlank { null } else null,
-                        daysOfWeek            = daysOfWeek,
-                        mathDifficulty        = mathDifficulty,
-                        smileToDismiss        = smileToDismiss,
-                        snoozeDurationMinutes = snoozeDuration,
-                        isBriefingEnabled     = isBriefingEnabled,
-                        aiPersona             = aiPersona,
-                        isTtsEnabled          = isTtsEnabled,
-                        isEvasiveSnooze       = isEvasiveSnooze,
-                        evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving,
-                        soundUri              = soundUri,
-                        isSmoothFadeOut       = isSmoothFadeOut,
-                        isVibrate             = isVibrate,
-                        isSoundEnabled        = isSoundEnabled,
-                        isSmartWakeupEnabled  = isSmartWakeupEnabled,
-                        isVoiceChallengeEnabled = isVoiceChallengeEnabled,
-                        wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
-                        wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
-                        briefingTimeoutSeconds = briefingTimeoutSeconds
-                    ) ?: Alarm(
-                        time                  = time,
-                        label                 = label,
-                        isGentleWake          = isGentleWake,
-                        crescendoDurationMinutes = crescendoDuration,
-                        buddyPhoneNumber      = if (buddyEnabled) buddyPhone else null,
-                        buddyAlertDelayMinutes = buddyAlertDelay,
-                        notifyBuddyOnSet      = buddyEnabled && notifyBuddyOnSet,
-                        notifyBuddyOnChangeOrDismiss = buddyEnabled && notifyBuddyOnChangeOrDismiss,
-                        buddyName             = if (buddyEnabled) buddyName.ifBlank { null } else null,
-                        userName              = buddyUserName.ifBlank { null },
-                        buddyMessage          = buddyMessage.ifBlank { null },
-                        buddyLifecycleSetMessage = if (buddyEnabled) buddyLifecycleSetMessage.ifBlank { null } else null,
-                        buddyLifecycleScheduleChangedMessage = if (buddyEnabled) buddyLifecycleScheduleChangedMessage.ifBlank { null } else null,
-                        buddyLifecycleDismissedMessage = if (buddyEnabled) buddyLifecycleDismissedMessage.ifBlank { null } else null,
-                        daysOfWeek            = daysOfWeek,
-                        mathDifficulty        = mathDifficulty,
-                        smileToDismiss        = smileToDismiss,
-                        snoozeDurationMinutes = snoozeDuration,
-                        isBriefingEnabled     = isBriefingEnabled,
-                        aiPersona             = aiPersona,
-                        isTtsEnabled          = isTtsEnabled,
-                        isEvasiveSnooze       = isEvasiveSnooze,
-                        evasiveSnoozesBeforeMoving = evasiveSnoozesBeforeMoving,
-                        soundUri              = soundUri,
-                        isVibrate             = isVibrate,
-                        isSoundEnabled        = isSoundEnabled,
-                        isSmartWakeupEnabled  = isSmartWakeupEnabled,
-                        isVoiceChallengeEnabled = isVoiceChallengeEnabled,
-                        wakeupCheckDelayMinutes = wakeupCheckDelayMinutes,
-                        wakeupCheckTimeoutSeconds = wakeupCheckTimeoutSeconds,
-                        briefingTimeoutSeconds = briefingTimeoutSeconds
-                    )
-                    viewModel.addAlarm(newAlarm)
-                    onNavigateUp()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(stringResource(R.string.alarm_detail_btn_save_alarm), fontWeight = FontWeight.SemiBold)
             }
 
             Spacer(Modifier.height(16.dp))

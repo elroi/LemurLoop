@@ -67,7 +67,7 @@ fun TimerFocusScreen(
                 title = { Text(timer?.label?.ifBlank { stringResource(R.string.timer_title) } ?: "") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.btn_cancel))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.btn_back))
                     }
                 }
             )

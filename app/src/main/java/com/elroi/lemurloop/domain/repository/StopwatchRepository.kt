@@ -10,6 +10,7 @@ interface StopwatchRepository {
     suspend fun insert(session: StopwatchSession): Long
     suspend fun upsert(session: StopwatchSession)
     suspend fun ensureSeeded()
+    suspend fun delete(id: Long)
     suspend fun deleteAndReseedIfLast(id: Long)
     suspend fun replaceAllWithIdleSeed()
 }

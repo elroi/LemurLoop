@@ -47,6 +47,8 @@ class StopwatchDataWiperTest {
                 if (sessions.isEmpty()) insert(StopwatchSession.idle())
             }
 
+            override suspend fun delete(id: Long) = Unit
+
             override suspend fun deleteAndReseedIfLast(id: Long) = Unit
 
             override suspend fun replaceAllWithIdleSeed() {

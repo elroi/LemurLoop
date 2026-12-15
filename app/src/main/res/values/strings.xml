@@ -413,6 +413,8 @@
 
     <!-- Alarm Detail screen -->
     <string name="alarm_detail_guided_wizard">Guided Wizard</string>
+    <string name="alarm_detail_title_new">New Alarm</string>
+    <string name="alarm_detail_title_edit">Edit Alarm</string>
     <string name="alarm_detail_label_optional">Label (optional)</string>
     <string name="alarm_detail_select_sound">Select Sound</string>
     <string name="alarm_detail_gentle_wake_desc">Slowly ramp up intensity</string>
@@ -756,6 +758,10 @@
     <string name="stopwatch_unnamed">Unnamed</string>
     <string name="stopwatch_rename">Rename</string>
     <string name="stopwatch_delete">Delete</string>
+    <string name="stopwatch_deleted">Stopwatch deleted</string>
+    <string name="stopwatch_undo">Undo</string>
+    <string name="stopwatch_delete_title">Delete this stopwatch?</string>
+    <string name="stopwatch_delete_message">This stopwatch will be removed.</string>
     <string name="stopwatch_label_hint">Label</string>
     <string name="stopwatch_laps_count">%1$d laps</string>
     <string name="stopwatch_laps_summary">%1$d laps · last %2$s</string>
@@ -774,7 +780,8 @@
     <string name="timer_voice_cue_seconds_left">%1$d seconds left</string>
     <string name="timer_voice_cue_digit">%1$d</string>
     <string name="timer_title">Timer</string>
-    <string name="timer_empty">No timers</string>
+    <string name="timer_empty">No timers yet</string>
+    <string name="timer_deleted">Timer deleted</string>
     <string name="timer_add">Add timer</string>
     <string name="timer_settings">Timer settings</string>
     <string name="timer_limit_reached">Timer limit reached</string>
@@ -919,6 +926,8 @@
     <string name="reminder_enabled">Enabled</string>
     <string name="reminder_save">Save reminder</string>
     <string name="reminder_delete">Delete reminder</string>
+    <string name="reminder_deleted">Reminder deleted</string>
+    <string name="reminder_undo">Undo</string>
     <string name="reminder_delete_confirm">Delete this reminder?</string>
     <string name="reminder_missing">This reminder is no longer here.</string>
     <string name="reminder_summary_none">Once at %1$s</string>

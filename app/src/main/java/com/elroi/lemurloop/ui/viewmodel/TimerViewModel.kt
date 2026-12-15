@@ -7,6 +7,7 @@ import com.elroi.lemurloop.domain.repository.TimerSettingsRepository
 import com.elroi.lemurloop.domain.scheduler.TimerScheduler
 import com.elroi.lemurloop.domain.timer.CountdownTimer
 import com.elroi.lemurloop.domain.timer.TimerCommandResult
+import com.elroi.lemurloop.domain.timer.TimerLimits
 import com.elroi.lemurloop.domain.timer.TimerListController
 import com.elroi.lemurloop.domain.timer.TimerOrdering
 import com.elroi.lemurloop.domain.timer.TimerRingControls
@@ -91,6 +92,9 @@ class TimerViewModel @Inject constructor(
     fun duplicate(id: Long) = run { controller.duplicate(id) }
     fun delete(id: Long) = run { controller.delete(id) }
     fun undo() = run { controller.undo() }
+    fun clearUndo(id: Long) {
+        controller.clearUndo(id)
+    }
 
     fun setVoiceCueStartOverride(id: Long, value: Boolean?) =
         run { controller.setVoiceCueOverride(id, TimerVoiceCueKind.Start, value) }
@@ -103,6 +107,16 @@ class TimerViewModel @Inject constructor(
 
     fun dismissRinging() {
         ringControls.dismiss()
+    }
+
+    fun requestAdd(openKeypad: () -> Unit) {
+        viewModelScope.launch {
+            if (repository.count() >= TimerLimits.MAX_TIMERS) {
+                limitReached.value = true
+            } else {
+                openKeypad()
+            }
+        }
     }
 
     fun clearLimitMessage() {

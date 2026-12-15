@@ -3,11 +3,6 @@ package com.elroi.lemurloop.domain.timer
 import java.util.Locale
 import kotlin.math.ceil
 
-fun deletesWhenSwipingTowardEnd(isRtl: Boolean, deltaX: Float): Boolean {
-    if (deltaX == 0f) return false
-    return if (isRtl) deltaX < 0f else deltaX > 0f
-}
-
 /** Keep screen on only when the setting is on and a timer is Running (do not ignore the setting). */
 fun keepTimerScreenOn(timers: List<CountdownTimer>, keepScreenOnSetting: Boolean): Boolean {
     return keepScreenOnSetting && timers.any { it.phase == TimerPhase.Running }

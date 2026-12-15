@@ -24,9 +24,11 @@ Also consider **Quick Alarm create-time defaults**: if the option is mapped in `
 
 ### Creation-UI save builders are a common miss
 
-`AlarmDetailScreen` builds an `Alarm` in three places (the checkmark FAB `copy(...)`, and the Save button's `copy(...) ?: Alarm(...)`) plus the load block and `AlarmStateSnapshot`; `AlarmCreationWizard` has one in `handleNext()`. A `copy()` omitting a field silently keeps the stored value (the FAB once dropped `isVoiceChallengeEnabled`, so checkmark saves wrote the old value), so grep every `copy(`/`Alarm(` in both screens when adding one. No Robolectric test guards them.
+`AlarmDetailScreen` saves through `AlarmEditorSave` in the top bar. A blank label is stored as null. An existing disabled alarm stays off; a new alarm starts on. Trash shows only when `currentAlarm != null`, so New Alarm (`alarmId` `""`) has no trash. List Undo is `AlarmListUndo`: it inserts the same id, reschedules when the alarm is enabled, and does not call `AlarmBuddyLifecycleNotifier.onAlarmSaved`.
 
-Reviewed 2026-12-14, not yet rebuilt (corpus: [list-chrome-consistency](../product/research/list-chrome-consistency/)). The check button and the bottom Save disagree: the check button never writes `aiPersona` and sets `isEnabled = true`; the bottom Save writes the persona and leaves a disabled alarm disabled. A single Save has to be the union of both. Founder lock: an existing disabled alarm stays off; a new alarm starts on; a blank label is stored as null. `addAlarm` after a delete sees no previous row, so `AlarmBuddyLifecycleNotifier.onAlarmSaved` can send a set SMS; Undo needs a restore that skips that notifier. New Alarm navigates with `alarmId` `""`, and trash shown on `alarmId != null` appears for an alarm that was never saved. The timer Add control always opens the keypad; the 20-timer limit message appears only after a refused start, so a cap belongs in `TimerViewModel`. `TimerListController` keeps one undo snapshot; a second swipe must replace that Undo (founder lock), or the first snackbar restores the wrong row. `StopwatchRepository` has `deleteAndReseedIfLast` and no plain `delete`; undoing the last row has to restore the session first, then delete an untouched idle seed (null label, Idle, zero accumulated, no run start, no laps). A list floating action button with no extra bottom padding covers the last row. `AlarmDetailVibrationLoadTest` and `StopwatchFigurativeHybridSurfacesTest` assert source substrings.
+A `copy()` that omits a field still keeps the stored value. Grep `copy(`/`Alarm(` in `AlarmDetailScreen` and `AlarmCreationWizard` when adding a field. `AlarmDetailVibrationLoadTest` and `StopwatchFigurativeHybridSurfacesTest` assert source substrings.
+
+List delete is a swipe from either side, then a snackbar Undo. A second swipe replaces that Undo. Timer add stops at 20 timers inside `TimerViewModel`. Stopwatch Undo of the last row restores the session, then plain-deletes an untouched idle seed (null label, Idle, zero accumulated, no run start, no laps). List bottom padding is 88 dp. Review notes: [list-chrome-consistency](../product/research/list-chrome-consistency/).
 
 ### Voice challenge
 
@@ -48,13 +50,13 @@ Not alarm rows. No `AlarmService`, and the scheduler never calls `setAlarmClock`
 
 **Surfaces.** `ReminderAlertPlanner`: Low is a shade notification (`presentLow`; channel-default sound, and a per-reminder `soundUri` is ignored). Medium is the banner activity (`ReminderAlertActivity`). High is the fullscreen activity (`ReminderFullscreenActivity`). Medium and High play a short one-shot through `ReminderRingService` (not exported, and not an alarm-length loop). When that one-shot ends, the leftover notification stays a heads-up (`lingerAfterCue`). `reminder_alert_quiet` is only the competing alarm/timer launch, not the end of a normal cue. While LemurLoop's own UI is in front, the system does not peek that heads-up, so Medium opens the banner activity in that case only. Notifications off means no surface. An alarm or timer already ringing means shade only, with no audio.
 
-**List and editor.** Routes in `Screen.kt`: `reminders`, `reminder_new`, `reminder_edit/{id}` with a non-null `Long`, and `reminder_about_priority`. Entry is the Alarms add speed dial (**Reminder**), not a More tab. The list is ordered by `createdAtEpochMillis` descending.
+**List and editor.** Routes in `Screen.kt`: `reminders`, `reminder_new`, `reminder_edit/{id}` with a non-null `Long`, and `reminder_about_priority`. Entry is the Reminders tab add button. The Alarms speed dial creates alarms only. The list is ordered by `createdAtEpochMillis` descending.
 
 ### Device smoke (list and editor)
 
 `ReminderReceiver`, `ReminderRingService`, `ReminderAlertActivity`, and `ReminderFullscreenActivity` are **non-exported**. Do not start them from `adb`.
 
-1. Alarms tab → **Add Alarm** → **Reminder**. The title is Reminders.
+1. Open the Reminders tab. The title is Reminders. The add button opens a new reminder.
 2. **Add reminder** → set a title → change **Repeat** (for example Weekly) → **Save reminder**.
 3. The new row is at the top. If the list restored a lower scroll position, scroll up. The summary matches the mode you saved.
 4. Open that row. Edit reminder still shows the title and the repeat mode.

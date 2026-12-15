@@ -143,6 +143,69 @@ class StopwatchControllerTest {
     }
 
     @Test
+    fun undo_nonLastRow_restoresThatSession() = runBlocking {
+        val rig = Rig(now = 1_000L)
+        val first = rig.seededId()
+        val second = rig.controller.create()
+        rig.controller.play(second)
+        val anchor = rig.repo.require(second).runStartedElapsedRealtime
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.delete(second))
+
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.undo())
+
+        assertEquals(setOf(first, second), rig.repo.sessions.map { it.id }.toSet())
+        assertEquals(StopwatchPhase.Running, rig.repo.require(second).phase)
+        assertEquals(anchor, rig.repo.require(second).runStartedElapsedRealtime)
+        assertEquals("sync:2", rig.shade.events.last())
+    }
+
+    @Test
+    fun undo_lastRow_removesUntouchedSeedAndRestoresTheOriginalAnchor() = runBlocking {
+        val rig = Rig(now = 4_000L)
+        val original = rig.seededId()
+        rig.controller.play(original)
+        val anchor = rig.repo.require(original).runStartedElapsedRealtime
+        rig.controller.delete(original)
+        val seed = rig.repo.sessions.single()
+        assertTrue(seed.id != original)
+        assertNull(seed.label)
+
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.undo())
+
+        assertEquals(listOf(original), rig.repo.sessions.map { it.id })
+        assertEquals(StopwatchPhase.Running, rig.repo.require(original).phase)
+        assertEquals(anchor, rig.repo.require(original).runStartedElapsedRealtime)
+        assertEquals("sync:1", rig.shade.events.last())
+    }
+
+    @Test
+    fun undo_lastRow_keepsAStartedSeedBesideTheRestoredSession() = runBlocking {
+        val rig = Rig(now = 2_000L)
+        val original = rig.seededId()
+        rig.controller.delete(original)
+        val seed = rig.repo.sessions.single()
+        rig.controller.play(seed.id)
+
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.undo())
+
+        assertEquals(setOf(original, seed.id), rig.repo.sessions.map { it.id }.toSet())
+        assertEquals(StopwatchPhase.Running, rig.repo.require(seed.id).phase)
+        assertEquals(StopwatchPhase.Idle, rig.repo.require(original).phase)
+    }
+
+    @Test
+    fun deleteFromEditor_clearsPendingUndoForThatId() = runBlocking {
+        val rig = Rig(now = 1L)
+        val original = rig.seededId()
+        rig.controller.delete(original)
+        assertEquals(StopwatchCommandResult.Applied, rig.controller.deleteFromEditor(original))
+
+        assertEquals(StopwatchCommandResult.Refused, rig.controller.undo())
+        assertEquals(1, rig.repo.sessions.size)
+        assertTrue(rig.repo.sessions.single().id != original)
+    }
+
+    @Test
     fun setLabel_blankBecomesNull() = runBlocking {
         val rig = Rig(now = 1L)
         val id = rig.seededId()
@@ -199,6 +262,11 @@ class StopwatchControllerTest {
             if (sessions.isEmpty()) {
                 insert(StopwatchSession.idle())
             }
+        }
+
+        override suspend fun delete(id: Long) {
+            sessions = sessions.filterNot { it.id == id }
+            flow.value = sessions
         }
 
         override suspend fun deleteAndReseedIfLast(id: Long) {

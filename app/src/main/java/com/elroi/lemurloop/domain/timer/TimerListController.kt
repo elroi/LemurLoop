@@ -30,6 +30,12 @@ class TimerListController(
         pendingUndo = null
     }
 
+    fun clearUndo(id: Long) {
+        if (pendingUndo?.id == id) {
+            pendingUndo = null
+        }
+    }
+
     suspend fun start(durationMillis: Long, label: String): TimerCommandResult {
         return when (val created = TimerCreation.tryCreate(
             existingCount = repository.count(),

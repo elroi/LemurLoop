@@ -2,6 +2,7 @@ package com.elroi.lemurloop.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.elroi.lemurloop.domain.alarm.AlarmListUndo
 import com.elroi.lemurloop.domain.alarm.QuickAlarmDuration
 import com.elroi.lemurloop.domain.alarm.QuickAlarmFactory
 import com.elroi.lemurloop.domain.alarm.QuickAlarmSettings
@@ -31,6 +32,12 @@ class AlarmViewModel @Inject constructor(
     private val buddyLifecycleNotifier: AlarmBuddyLifecycleNotifier,
     private val creationSession: AlarmCreationSessionStore
 ) : ViewModel() {
+
+    private val listUndo = AlarmListUndo(
+        repository = repository,
+        scheduler = scheduler,
+        onAlarmSaved = buddyLifecycleNotifier::onAlarmSaved,
+    )
 
     val creationDraft: StateFlow<Alarm?> = creationSession.draft
 
@@ -111,9 +118,22 @@ class AlarmViewModel @Inject constructor(
 
     fun deleteAlarm(alarm: Alarm) {
         viewModelScope.launch {
+            listUndo.clear(alarm.id)
             scheduler.cancel(alarm)
             repository.deleteAlarm(alarm)
         }
+    }
+
+    fun deleteFromList(alarm: Alarm) {
+        viewModelScope.launch { listUndo.delete(alarm) }
+    }
+
+    fun undoDelete() {
+        viewModelScope.launch { listUndo.undo() }
+    }
+
+    fun clearListUndo(id: String) {
+        listUndo.clear(id)
     }
     
     suspend fun getAlarm(id: String): Alarm? {

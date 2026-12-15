@@ -57,6 +57,9 @@ class StopwatchViewModel @Inject constructor(
     fun reset(id: Long) = run { controller.reset(id) }
     fun create() = run { controller.create() }
     fun delete(id: Long) = run { controller.delete(id) }
+    fun deleteFromEditor(id: Long) = run { controller.deleteFromEditor(id) }
+    fun undo() = run { controller.undo() }
+    fun clearUndo(id: Long) = run { controller.clearUndo(id) }
     fun setLabel(id: Long, label: String?) = run { controller.setLabel(id, label) }
 
     private fun run(block: suspend () -> Unit) {
