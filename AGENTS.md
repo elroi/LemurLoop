@@ -41,7 +41,7 @@ Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all o
 
 - **Alarm firing pipeline** — scheduler → receiver → service → activity; evasive snooze; the wake-up check.
 - **Adding a per-alarm option** — the files every option touches (mismatched extra keys fail silently, BUG-2).
-- **Creation-UI save builders** — the `copy(...)`/`Alarm(...)` sites that silently keep stored values when a field is dropped.
+- **Creation-UI save builders** — the check button and the bottom Save in `AlarmDetailScreen` do not write the same `Alarm` (the check button drops `aiPersona` and forces the alarm on). Undo through `addAlarm` can text the buddy. See ARCHITECTURE.
 - **Voice challenge** ("answer out loud") — shared `VoiceChallengeUi.kt` loop, ring ducking, and the `voice_challenge_*` vs `briefing_utterance` self-dismiss gotcha.
 - **Database** — Room `AppDatabase` (version 32); bump + add migration + register all three; the colliding-migration-number lesson.
 - **Reminders** — Reminders tab add button opens the editor; save clears unused repeat fields; Low shade, Medium banner, High fullscreen. Device smoke in [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md).

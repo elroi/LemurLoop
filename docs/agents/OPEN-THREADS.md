@@ -2,6 +2,10 @@
 
 Work in progress across agent sessions: handoffs, pending decisions, and fixes waiting on verification. Any agent may add, update or remove entries. Date each entry, and remove it once it's resolved (git history keeps the record).
 
+## List chrome across alarm, timer, stopwatch, and reminder — ready to build (2026-12-14)
+
+Not started. Gates are closed: Save leaves a disabled alarm off, and a second swipe replaces the Undo. Plan file (outside git): `/Users/elroi/.cursor/plans/list_chrome_consistency_67b723c2.plan.md`. Review corpus: [list-chrome-consistency](../product/research/list-chrome-consistency/) (6 of 7; Codex wrote nothing). The reviews read `4261d71`; re-read the code against current `main`. Build in a new worktree off `origin/main`. Do not use the primary checkout (it may hold unrelated untracked research) or `.worktrees/ai-voice-persona-casting`. Do not commit until a device walk is accepted. Remove this entry when that work merges.
+
 ## `feature/per-alarm-persona` — revive or abandon? (2026-09-17)
 
 The last remaining old remote branch. It has two unmerged commits not in `main`: `f9a0c92` (three-tier AI intelligence UI with a Local AI toggle) and `7d71682` (API key UX with a stacked verify button and status chip). It was never opened as a PR. The decision is pending on whether it overlaps with the current Intelligence Health and API Credentials settings. **Don't delete it** until that's decided.
