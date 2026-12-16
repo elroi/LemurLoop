@@ -2,6 +2,7 @@ package com.elroi.lemurloop.ui.screen.alarm
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import com.elroi.lemurloop.ui.components.ListRowMetrics
 import com.elroi.lemurloop.ui.components.ListSwipeToDelete
 import com.elroi.lemurloop.ui.components.showDeleteUndo
 import androidx.compose.foundation.layout.*
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.elroi.lemurloop.R
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -145,8 +147,13 @@ fun AlarmListScreen(
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = ListRowMetrics.horizontalInsetDp.dp,
+                top = ListRowMetrics.listTopPaddingDp.dp,
+                end = ListRowMetrics.horizontalInsetDp.dp,
+                bottom = ListRowMetrics.listBottomPaddingDp.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(ListRowMetrics.cardGapDp.dp)
         ) {
             // -- Active Alarms --
             if (activeAlarms.isNotEmpty()) {
@@ -334,57 +341,63 @@ fun AlarmItem(
         colors = if (isDimmed) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) 
                  else CardDefaults.cardColors()
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-                val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+        Column(modifier = Modifier.padding(ListRowMetrics.cardPaddingDp.dp).fillMaxWidth()) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+            val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+            val titleColor = if (isDimmed) {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = alarm.time.format(DateTimeFormatter.ofPattern(pattern)),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDimmed) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) 
-                            else MaterialTheme.colorScheme.onSurface
+                    text = AlarmListTitle.text(
+                        label = alarm.label,
+                        defaultTitle = stringResource(R.string.alarm_default_label),
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                    color = titleColor,
                 )
-                
-                alarm.label?.let {
+                Switch(
+                    checked = alarm.isEnabled,
+                    onCheckedChange = onToggle
+                )
+            }
+            Text(
+                text = alarm.time.format(DateTimeFormatter.ofPattern(pattern)),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (isDimmed) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        else MaterialTheme.colorScheme.onSurface
+            )
+
+            if (alarm.isEnabled) {
+                var currentTime by remember { mutableStateOf(LocalDateTime.now()) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        delay(60000) // Refresh every minute
+                        currentTime = LocalDateTime.now()
+                    }
+                }
+                val subtitle = remember(alarm, currentTime) {
+                    AlarmListSubtitle.text(alarm, currentTime, context.resources)
+                }
+                if (subtitle != null) {
                     Text(
-                        text = if (it.isBlank()) stringResource(R.string.alarm_default_label) else it, 
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (isDimmed) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) 
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
                 }
-                
-                if (alarm.isEnabled) {
-                    var currentTime by remember { mutableStateOf(LocalDateTime.now()) }
-                    LaunchedEffect(Unit) {
-                        while (true) {
-                            delay(60000) // Refresh every minute
-                            currentTime = LocalDateTime.now()
-                        }
-                    }
-                    val subtitle = remember(alarm, currentTime) {
-                        AlarmListSubtitle.text(alarm, currentTime, context.resources)
-                    }
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
             }
-            Switch(
-                checked = alarm.isEnabled,
-                onCheckedChange = onToggle
-            )
         }
     }
 }

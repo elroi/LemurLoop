@@ -51,6 +51,7 @@ Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all o
 ## UI conventions
 
 - One public `XxxScreen` Composable per screen; state in a ViewModel. New screens: a single `StateFlow<UiState>` + events. `SettingsViewModel` and the alarm list still use multiple `StateFlow`s (acceptable until refactored).
+- List rows share `ListRowMetrics`: name first, then time or digits. Blank alarm names use `AlarmListTitle`.
 - Routes are centralized in `ui/navigation/Screen.kt` + `LemurLoopNavGraph.kt`.
 - `HomeTabRoute` takes more than one `@Composable () -> Unit` slot (`timer`, `alarmList`). Always pass them **named**. A trailing lambda binds to the last parameter and can leave Alarms blank while Timer still works (`homeTabBody` + `HomeTabsTest`).
 - `MainScreen` locks the start route for the session. After onboarding finishes, that route can still be onboarding, so a tab switch must pop to `alarm_list`, not the graph start.

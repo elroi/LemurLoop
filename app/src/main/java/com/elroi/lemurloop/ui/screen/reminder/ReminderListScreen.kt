@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.reminder.Reminder
 import com.elroi.lemurloop.domain.reminder.ReminderRepeatMode
+import com.elroi.lemurloop.ui.components.ListRowMetrics
 import com.elroi.lemurloop.ui.components.ListSwipeToDelete
 import com.elroi.lemurloop.ui.components.showDeleteUndo
 import com.elroi.lemurloop.ui.viewmodel.ReminderListViewModel
@@ -107,7 +108,7 @@ fun ReminderListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = ListRowMetrics.horizontalInsetDp.dp),
         ) {
             if (state.notificationsDenied) {
                 Text(
@@ -124,8 +125,11 @@ fun ReminderListScreen(
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(
+                        top = ListRowMetrics.listTopPaddingDp.dp,
+                        bottom = ListRowMetrics.listBottomPaddingDp.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(ListRowMetrics.cardGapDp.dp),
                 ) {
                     items(
                         items = state.reminders,
@@ -175,7 +179,7 @@ private fun ReminderRow(
     val title = reminder.title.ifBlank { stringResource(R.string.reminder_untitled) }
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.padding(ListRowMetrics.cardPaddingDp.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

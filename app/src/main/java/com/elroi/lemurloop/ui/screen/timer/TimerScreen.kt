@@ -2,7 +2,6 @@ package com.elroi.lemurloop.ui.screen.timer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -52,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitRole
 import com.elroi.lemurloop.domain.timer.CountdownTimer
+import com.elroi.lemurloop.ui.components.ListRowMetrics
 import com.elroi.lemurloop.ui.components.ListSwipeToDelete
 import com.elroi.lemurloop.ui.components.showDeleteUndo
 import com.elroi.lemurloop.ui.viewmodel.TimerViewModel
@@ -93,7 +92,7 @@ fun TimerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = ListRowMetrics.horizontalInsetDp.dp)
         ) {
             KeepTimerScreenOn(state.keepScreenOn)
             if (state.limitReached) {
@@ -114,8 +113,11 @@ fun TimerScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(
+                        top = ListRowMetrics.listTopPaddingDp.dp,
+                        bottom = ListRowMetrics.listBottomPaddingDp.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(ListRowMetrics.cardGapDp.dp)
                 ) {
                     items(state.timers, key = { it.id }) { timer ->
                         TimerRow(
@@ -175,36 +177,31 @@ private fun TimerRow(
 ) {
     ListSwipeToDelete(onDelete = onDelete) {
         Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                // Reserve ≥96.dp for label + ~48.dp for menu; clamp figurative digits to the rest.
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val menuWidth = 48.dp
-                    val labelMin = 96.dp
-                    val digitBudget = (maxWidth - menuWidth - labelMin).coerceAtLeast(64.dp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = timer.label.ifBlank { stringResource(R.string.timer_title) },
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .widthIn(min = labelMin)
-                        )
-                        TimerDigits(
-                            text = countdownText(timer, nowEpochMillis),
-                            style = MaterialTheme.typography.titleLarge,
-                            role = FigurativeDigitRole.TimerList,
-                            modifier = Modifier.widthIn(max = digitBudget)
-                        )
-                        Box(
-                            modifier = Modifier.width(menuWidth),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            TimerRowMenu(onRename = onRename, onDuplicate = onDuplicate)
-                        }
+            Column(modifier = Modifier.padding(ListRowMetrics.cardPaddingDp.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = timer.label.ifBlank { stringResource(R.string.timer_title) },
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier.width(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        TimerRowMenu(onRename = onRename, onDuplicate = onDuplicate)
                     }
                 }
+                TimerDigits(
+                    text = countdownText(timer, nowEpochMillis),
+                    style = MaterialTheme.typography.titleLarge,
+                    role = FigurativeDigitRole.TimerList,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 TimerActions(timer, onPause, onPlay, onAddMinute, onRefresh, onDismiss)
             }
         }
