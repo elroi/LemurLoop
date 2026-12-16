@@ -35,6 +35,8 @@ Check three things, in order, before calling the phone flaky or the build broken
 - **USB + wireless debugging** can both show the same SM-S928B (`adb devices` → two serials). Set `ANDROID_SERIAL=…` (or `adb -s`) every session or dumps/taps fail with “more than one device.”
 - **Figurative digit size (Compact/Default/Large):** Settings → **Help & System**, then scroll to the segmented control. Settings search can find the figurative titles but does not expose the size chips.
 - **Figurative clamp / fontScale QA:** Edit Alarm → **Preview**; compare the time-row `content-desc` bounds in px across size steps (and at `font_scale` > 1). Large≈Default under width clamp is expected on ~384 dp Preview — see figurative `LESSONS.md` / SPEC device checklist.
+- **SM-S928B screenshot density.** `screencap` is 1080×2340 at about 450 dpi, not 3×. 16 dp is 45 px.
+- **Plain timer or stopwatch numbers.** Read `is_figurative_lemur_digits_enabled` in `files/datastore/user_settings.preferences_pb` before calling the row broken. The size step can still be `large` while that flag is false. When it is on, the digit row is a `content-desc` under the name, and the stopwatch centiseconds are their own text node.
 
 ## Timer voice cues
 
