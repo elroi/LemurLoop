@@ -31,6 +31,16 @@ Git does not include machine-local files. After clone:
 2. Optional debug keys in gitignored `local.properties`: `GEMINI_API_KEY`, `CLOUD_TTS_API_KEY` — see [docs/GOOGLE-GEMINI-AND-TTS-API-KEYS.md](docs/GOOGLE-GEMINI-AND-TTS-API-KEYS.md). Or paste keys in **Settings → Intelligence → API Credentials**.
 3. Optional Firebase: `app/src/google-services.json` with `package_name` **`com.elroi.lemurloop`** (not only the old `com.elroi.alarmpal` client). Analytics / Remote Config / on-device model download; not required for Gemini chat.
 
+## Wireless debugging
+
+From Terminal on a Mac, with the phone already paired:
+
+```bash
+tools/adb-wireless.sh
+```
+
+The phone's wireless debugging port changes after a reboot or airplane mode. The script finds the current port and reconnects Android Debug Bridge (adb). Run it in Terminal. A sandboxed agent shell can start an adb server that cannot see the phone. If a USB cable is plugged in as well, the script prints an `ANDROID_SERIAL` value so the next command targets one connection. Notes: [docs/agents/MANUAL-DEVICE-QA.md](docs/agents/MANUAL-DEVICE-QA.md).
+
 ## Running Unit Tests
 
 - **JDK requirement**: JDK 17+ is recommended (max **21** for Gradle 8.5).
