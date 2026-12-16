@@ -46,7 +46,7 @@ Subsystem pipelines, per-subsystem gotchas, and the "when you add X, touch all o
 - **Database** — Room `AppDatabase` (version 32); bump + add migration + register all three; the colliding-migration-number lesson.
 - **Reminders** — Reminders tab add button opens the editor; save clears unused repeat fields; Low shade, Medium banner, High fullscreen. Device smoke in [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md).
 - **Timers / Stopwatch / Briefing / Quick Alarm / Lemur chat / Buddy / Feature status** — details in [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md). Sleep tracking not implemented; BUG-2/4 device-verified 2026-11-30; BUG-5 JVM-locked 2026-12-01 ([known_bugs.md](known_bugs.md)). Quick Alarm: create-time factory ≠ ring-time separate defaults; `AlarmDefaults()` ≠ flow fallbacks — see ARCHITECTURE Briefing + Quick Alarm. Stopwatch Soft restore / alarm Room smoke: ARCHITECTURE Stopwatch + Alarm firing.
-- **Figurative lemur digits:** Phases 1–3 + size scale + keypad plain Text merged; art in [thumbnails/selected/](docs/design/lemur-figurative-digits/thumbnails/selected/) (`LOCKED.md`); default **ON**; Alarm Default **118.sp / 54.sp**; focus/list figurative, timer keypad creation plain; stopwatch hybrid (list = `TimerList` 40.sp); Fork 2 parked; do **not** judge from `gate/glance-gate.html` / `thumbnails/v1`. Lessons/SPEC: [LESSONS.md](docs/design/lemur-figurative-digits/LESSONS.md), [LEMUR-FIGURATIVE-DIGITS-SPEC.md](docs/design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Smoke: Preview; Edit **Delete** ≠ Settings **Save**.
+- **Figurative lemur digits:** Phases 1–3 + size scale + keypad plain Text merged; art in [thumbnails/selected/](docs/design/lemur-figurative-digits/thumbnails/selected/) (`LOCKED.md`); default **ON**; ring/Preview **118.sp / 54.sp**; alarm list plain Text; timer keypad plain; stopwatch hybrid (list = `TimerList` 40.sp); Fork 2 parked; do **not** judge from `gate/glance-gate.html` / `thumbnails/v1`. Lessons/SPEC: [LESSONS.md](docs/design/lemur-figurative-digits/LESSONS.md), [LEMUR-FIGURATIVE-DIGITS-SPEC.md](docs/design/lemur-figurative-digits/LEMUR-FIGURATIVE-DIGITS-SPEC.md). Smoke: Preview; Edit **Delete** ≠ Settings **Save**.
 
 ## UI conventions
 
@@ -78,7 +78,7 @@ Strings live in `res/values`, `res/values-iw` and `res/values-he` — add new st
 
 ## Multiple agents, one repo
 
-- Several agents may be live in the same clone. Run `git status` and `git worktree list` before switching. A handoff can name a branch this checkout has already left; leave the checkout there and add a worktree. If there is uncommitted work you didn't make, use a worktree instead of switching. Stage explicit paths only.
+- Run `git status` and `git worktree list` before switching. If a handoff names a branch this checkout has left, add a worktree. If there is uncommitted work you didn't make, use a worktree instead of switching. A matching untracked copy of a worktree commit blocks fast-forwarding main. Stage explicit paths only.
 - Create branches from the remote base: `git checkout -b <name> origin/main`.
 - After `git worktree add`, **copy** (do not symlink) `local.properties` into the new tree — see Local setup.
 - A receiver or service added only so an intent has a component name is not the finished feature. The handoff has to say what still will not happen.
