@@ -72,6 +72,7 @@ import com.elroi.lemurloop.domain.lemurdigits.LemurGlyphParseResult
 import com.elroi.lemurloop.domain.stopwatch.splitStopwatchFigurativeDisplay
 import com.elroi.lemurloop.ui.lemurdigits.LemurTimeRow
 import com.elroi.lemurloop.ui.lemurdigits.constraintWidthDp
+import com.elroi.lemurloop.ui.components.ListRowMetrics
 import com.elroi.lemurloop.ui.components.ListSwipeToDelete
 import com.elroi.lemurloop.ui.components.showDeleteUndo
 import com.elroi.lemurloop.ui.lemurdigits.rememberFigurativeDigitsConfig
@@ -170,9 +171,12 @@ private fun StopwatchListContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = ListRowMetrics.horizontalInsetDp.dp),
+            contentPadding = PaddingValues(
+                top = ListRowMetrics.listTopPaddingDp.dp,
+                bottom = ListRowMetrics.listBottomPaddingDp.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(ListRowMetrics.cardGapDp.dp)
         ) {
             items(state.sessions, key = { it.id }) { session ->
                 ListSwipeToDelete(onDelete = {
@@ -217,23 +221,23 @@ private fun StopwatchCard(
     val lastLap = session.laps.lastOrNull()
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(ListRowMetrics.cardPaddingDp.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = session.label?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.stopwatch_unnamed),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                StopwatchDigits(
-                    text = formatStopwatchElapsed(elapsed),
-                    style = MaterialTheme.typography.titleLarge,
-                    figurativeHybrid = true,
-                    role = FigurativeDigitRole.TimerList
-                )
-            }
+            Text(
+                text = session.label?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.stopwatch_unnamed),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            StopwatchDigits(
+                text = formatStopwatchElapsed(elapsed),
+                style = MaterialTheme.typography.titleLarge,
+                figurativeHybrid = true,
+                role = FigurativeDigitRole.TimerList,
+                modifier = Modifier.fillMaxWidth()
+            )
             if (session.laps.isNotEmpty()) {
                 Text(
                     text = if (lastLap != null) {
