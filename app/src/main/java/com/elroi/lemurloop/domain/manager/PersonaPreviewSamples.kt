@@ -7,7 +7,17 @@ package com.elroi.lemurloop.domain.manager
  */
 object PersonaPreviewSamples {
 
-    fun getPreviewText(personaId: String): String {
+    fun getPreviewText(personaId: String, uiLanguage: String): String {
+        if (isEnglishPersonaLanguage(uiLanguage)) {
+            return when (personaId) {
+                "COACH" -> "Morning. Feet on the floor. Sunny, eighteen degrees. Weather has done its part. Take the first step."
+                "COMEDIAN" -> "Morning. Sunny and heading for eighteen degrees, which feels unnecessarily competent. First event at nine thirty. You have time."
+                "ZEN" -> "Good morning. Your first event is at nine thirty. Before the calendar starts making suggestions, begin with one small movement."
+                "HYPEMAN" -> "You’re up! Two events today, with open space again at eleven. That’s a two-round morning with recovery time. Pick your first move!"
+                "SURPRISE" -> "Good morning. Today has plenty of surprises."
+                else -> "Good morning. This is how your LemurLoop briefing will sound."
+            }
+        }
         return when (personaId) {
             "COMEDIAN" -> "Oh, you're awake. Impressive."
             "ZEN" -> "Breathe in, breathe out. The day awaits."
