@@ -4,18 +4,18 @@ Gotchas from walking checklists on a real phone. Keep this short; product rules 
 
 ## Wireless debugging: empty device list
 
-Run this from Terminal.app. Do not reconnect by hand, and do not `adb kill-server` from a sandboxed agent shell. That shell can start a server which then says `No route to host` while the phone is fine.
+Run this from Terminal.app. Do not reconnect by hand, and do not `adb kill-server`. Restarting the adb server does not fix a Wi-Fi block on that daemon.
 
 ```bash
 tools/adb-wireless.sh
 tools/adb-wireless.sh --self-test
 ```
 
-The script finds the current connect port with `dns-sd` (multicast DNS). `adb mdns` can stay empty while the phone is still advertising. It opens that port itself, then connects. It restarts the one adb server on `127.0.0.1:5037` only when that raw connection already works and `adb connect` still says `No route to host` or `Operation not permitted`. If the phone does not answer ping, it leaves the server alone. The port changes when wireless debugging restarts, including after airplane mode.
+The script finds the current connect port with `dns-sd` (multicast DNS). `adb mdns` can stay empty while the phone is still advertising. It opens that port itself, then connects. If `adb connect` says `No route to host` or `Operation not permitted` while that raw connection already works, the script relays the phone port to `127.0.0.1` with `/usr/bin/python3` and points adb at the relay. It does not restart the adb server. If the phone does not answer ping, it leaves both adb and any relay alone. The port changes when wireless debugging restarts, including after airplane mode.
 
 When more than one phone is advertising, set `ADB_WIRELESS_SERIAL`. If the script says the phone refused this Mac, open Developer options → Wireless debugging → Pair device with pairing code, then run the script again. The device row must say `device`. It may show `ip:port` rather than the USB serial.
 
-Seen 2026-12-10 and 2026-12-13 on the Samsung SM-S928B: `adb mdns` stayed empty, ping and the port succeeded, and a server started inside a sandbox still said `No route to host` until a server started from Terminal connected.
+Seen 2026-12-17 from Terminal.app on the Samsung SM-S928B: ping and the port succeeded, `adb connect` said `No route to host`, and a new adb server started from that same Terminal still said `No route to host`. A localhost relay connected. `adb mdns` can stay empty the whole time.
 
 ## After reboot
 
