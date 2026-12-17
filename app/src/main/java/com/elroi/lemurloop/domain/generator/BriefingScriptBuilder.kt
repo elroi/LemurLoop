@@ -1,6 +1,7 @@
 package com.elroi.lemurloop.domain.generator
 
 import java.time.LocalTime
+import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,10 +17,15 @@ class BriefingScriptBuilder @Inject constructor() {
         funFact: String,
         locale: Locale = Locale.getDefault()
     ): String {
+        if (locale.language == Locale.ENGLISH.language) {
+            return buildEnglishBriefing(persona, "", LocalDate.now(), location, weather, calendar, funFact).localScript()
+        }
         val hebrew = isHebrew(locale)
         val greeting = getGreeting(persona, hebrew)
         val timeContext = getTimeContext(hebrew, locale)
-        val weatherIntro = if (weather.isNotBlank()) getWeatherIntro(persona, location, weather, hebrew) else ""
+        val weatherIntro = if (weather.isNotBlank() && location.isNotBlank()) {
+            getWeatherIntro(persona, location, weather, hebrew)
+        } else weather
         val calendarAdvice = if (calendar.isNotBlank()) getCalendarAdvice(persona, calendar, hebrew) else ""
         val factTransition = if (funFact.isNotBlank()) getFactTransition(persona, funFact, hebrew) else ""
         val mission = getMission(persona, hebrew)
@@ -29,6 +35,16 @@ class BriefingScriptBuilder @Inject constructor() {
         
         return parts.joinToString("\n\n")
     }
+
+    internal fun buildEnglishBriefing(
+        persona: String,
+        name: String,
+        date: LocalDate,
+        location: String,
+        weather: String,
+        calendar: String,
+        funFact: String
+    ): EnglishBriefing = EnglishBriefing.compose(persona, name, date, location, weather, calendar, funFact)
 
     private fun isHebrew(locale: Locale) = locale.language == "he" || locale.language == "iw"
 

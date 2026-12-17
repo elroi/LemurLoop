@@ -29,7 +29,7 @@
     <!-- Onboarding - Page 3 (Briefing) - kept for Settings/Replay reference -->
     <string name="onboarding_3_title">Personas &amp; Personalization</string>
     <string name="onboarding_3_body">Choose your wake-up style! Our AI personas deliver your briefing with a unique twist:</string>
-    <string name="onboarding_3_personas">\n• 🎖️ The Drill Sergeant: Tough love only.\n• 🎭 The Sarcastic Friend: Witty and dry.\n• 🧘 The Zen Master: Calm and mindful.\n• ⚡ The Hype-Man: High energy flow.</string>
+    <string name="onboarding_3_personas">\n• 🎖️ No-Nonsense Coach: A warm, direct push to start.\n• 🎭 Dry Best Friend: A little deadpan and a lot of affection.\n• 🧘 Calm Oddball: Reassuring, with a quiet surprise.\n• ⚡ Excited Teammate: A cheer for your first move.</string>
     <string name="onboarding_3_label_name">I\'d like to be called… (Optional)</string>
     <string name="onboarding_3_hint_name">Enter your name to make it personal</string>
     <string name="onboarding_3_primary">Enable Briefing Features</string>
@@ -163,22 +163,22 @@
     <string name="settings_about_title">About LemurLoop</string>
 
     <!-- Settings - AI Persona Customization -->
-    <string name="settings_persona_description">You can customize the exact system instructions given to the AI for each personality type.</string>
-    <string name="settings_persona_label_coach">The Drill Sergeant</string>
-    <string name="settings_persona_label_comedian">The Sarcastic Friend</string>
-    <string name="settings_persona_label_zen">The Zen Master</string>
-    <string name="settings_persona_label_hypeman">The Hype-Man</string>
+    <string name="settings_persona_description">Customize how Gemini writes each character’s opening and sign-off.</string>
+    <string name="settings_persona_label_coach">No-Nonsense Coach</string>
+    <string name="settings_persona_label_comedian">Dry Best Friend</string>
+    <string name="settings_persona_label_zen">Calm Oddball</string>
+    <string name="settings_persona_label_hypeman">Excited Teammate</string>
     <string name="settings_persona_btn_reset">Reset to Defaults</string>
 
     <!-- Persona display names (with emoji) and descriptions for Settings &amp; Wizard -->
-    <string name="persona_name_coach">🪖 The Drill Sergeant</string>
-    <string name="persona_desc_coach">No excuses. Just results. Move it!</string>
-    <string name="persona_name_comedian">🤡 The Sarcastic Friend</string>
-    <string name="persona_desc_comedian">Oh, you\'re awake. Impressive.</string>
-    <string name="persona_name_zen">🧘 The Zen Master</string>
-    <string name="persona_desc_zen">Breathe. The day awaits, mindfully.</string>
-    <string name="persona_name_hypeman">🚀 The Hype-Man</string>
-    <string name="persona_desc_hypeman">Let\'s gooo! You got this!</string>
+    <string name="persona_name_coach">🪖 No-Nonsense Coach</string>
+    <string name="persona_desc_coach">Feet on the floor. That’s the first assignment.</string>
+    <string name="persona_name_comedian">🤡 Dry Best Friend</string>
+    <string name="persona_desc_comedian">Morning has arrived without consulting either of us.</string>
+    <string name="persona_name_zen">🧘 Calm Oddball</string>
+    <string name="persona_desc_zen">Start slowly. A kettle never apologizes for warming up.</string>
+    <string name="persona_name_hypeman">🚀 Excited Teammate</string>
+    <string name="persona_desc_hypeman">First win of the morning. No replay needed.</string>
     <string name="persona_name_surprise">🎲 Surprise Me</string>
     <string name="persona_desc_surprise">A random personality every morning.</string>
 
@@ -267,7 +267,7 @@
     <!-- Help screen -->
     <string name="help_screen_title">App Help &amp; Features</string>
     <string name="help_section_briefing_title">Wake-Up Briefing Generation</string>
-    <string name="help_section_briefing_content">The LemurLoop intelligence starts generating your custom briefing the moment your alarm rings. It gathers weather data, your calendar events, and a fun fact, then uses advanced AI to rewrite it in your selected persona\'s voice. By the time you dismiss the alarm, your briefing is ready! Note: Cloud AI requires a stable internet connection.</string>
+    <string name="help_section_briefing_content">LemurLoop prepares a morning briefing with the weather, calendar, and fun fact you’ve selected. Your character introduces and closes the briefing. Gemini can write those lines when enabled and connected. If Gemini is unavailable, LemurLoop uses its built-in character lines.</string>
     <string name="help_section_evasive_title">Evasive Snooze</string>
     <string name="help_section_evasive_content">For those who snooze in their sleep! Enable this to make the snooze button jump to a different random location on the screen every time you try to tap it. This forces you to focus your eyes and track the button, making it much harder to accidentally fall back asleep.</string>
     <string name="help_section_gentle_title">Gentle Wake (Crescendo)</string>
@@ -292,15 +292,20 @@
     <string name="settings_briefing_timeout">Briefing Timeout</string>
     <string name="settings_seconds_value">%1$ds</string>
     <string name="settings_weather_report">Weather Report</string>
+    <string name="settings_weather_city">Weather city</string>
+    <string name="settings_weather_fallback_city">Fallback weather city</string>
+    <string name="settings_weather_device_location">Use device location</string>
+    <string name="briefing_weather_city_missing">Set a weather city in Morning Experience.</string>
+    <string name="settings_calendar_permission_action">Allow calendar in Android settings</string>
     <string name="settings_calendar_events">Calendar Events</string>
     <string name="settings_fun_fact">Fun Fact</string>
     <string name="settings_advanced_customization">Advanced Customization</string>
     <string name="settings_customize_persona_prompts">Customize Persona Prompts</string>
     <string name="settings_edit_prompts">Edit Prompts</string>
-    <string name="persona_prompt_coach">The Drill Sergeant. You are loud, demanding, and use military terms. STRICT RULE: You are translating the text. Do NOT change facts, time, or weather. Do NOT add new information. DO NOT combine the final trivia sentence with the rest of the text.</string>
-    <string name="persona_prompt_comedian">The Sarcastic Best Friend. You are witty, dry, and slightly ironic. STRICT RULE: You are translating the text. Do NOT change facts, time, or weather. Do NOT add new information. DO NOT combine the final trivia sentence with the rest of the text.</string>
-    <string name="persona_prompt_zen">The Zen Master. You are calm, poetic, and mindful. STRICT RULE: You are translating the text. Do NOT change facts, time, or weather. Do NOT add new information. DO NOT combine the final trivia sentence with the rest of the text.</string>
-    <string name="persona_prompt_hypeman">The Hype-Man. You are extremely energetic, use caps, and over-the-top excited. STRICT RULE: You are translating the text. Do NOT change facts, time, or weather. Do NOT add new information. DO NOT combine the final trivia sentence with the rest of the text.</string>
+    <string name="persona_prompt_coach">Help the listener take one concrete step. Treat an ordinary morning task with light mock seriousness and close with sincere encouragement.</string>
+    <string name="persona_prompt_comedian">Use affectionate understatement about the morning. Deliver the joke quietly and leave the listener with something useful.</string>
+    <string name="persona_prompt_zen">Start calmly, offer one slightly odd everyday comparison, and give the listener space to begin.</string>
+    <string name="persona_prompt_hypeman">Celebrate one ordinary win as a teammate would. Build to one energetic beat and give the listener a clear first move.</string>
     <string name="settings_aura_report_content">Aura Report Content</string>
 
     <!-- Settings - Wake-Up Engine (expanded) -->
@@ -340,9 +345,9 @@
 
     <!-- Settings - Intelligence (expanded) -->
     <string name="settings_use_gemini_briefings">Use Gemini for briefings</string>
-    <string name="intel_aura_desc">Your Aura Report has an AI brain that writes the briefing and an optional voice that performs it. You can turn each on or off independently.</string>
+    <string name="intel_aura_desc">Gemini can write the character’s opening and sign-off, and the optional voice reads your Aura Report aloud. You can turn each on or off independently.</string>
     <string name="intel_briefing_brain_title">Briefing Brain (Gemini)</string>
-    <string name="intel_briefing_brain_desc">Uses Gemini to turn weather, calendar and facts into a persona-specific script.</string>
+    <string name="intel_briefing_brain_desc">Uses Gemini for the character’s opening and sign-off. LemurLoop supplies the weather, calendar, and facts.</string>
     <string name="intel_quick_gemini_test">Quick Gemini Test</string>
     <string name="intel_testing_gemini">Testing Gemini…</string>
     <string name="intel_last_result">Last result: %1$s</string>
