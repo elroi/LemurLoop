@@ -152,6 +152,23 @@ data class AlarmDefaults(
     val vibrationCrescendoStartGapSeconds: Int = 30
 )
 
+internal data class BriefingCacheEntry(
+    val script: String?,
+    val timestamp: Long,
+    val inputKey: String?,
+    val weather: String? = null
+) {
+    fun scriptFor(requestKey: String?, now: Long): String? {
+        val text = script ?: return null
+        if (inputKey != requestKey || text.isBlank() || text.startsWith("ERROR:")) return null
+        return text.takeIf { now - timestamp in 0L until 2 * 60 * 60 * 1000L }
+    }
+}
+
+private val legacyEnglishPersonaDefaults = AlarmDefaults()
+internal fun resolvePersonaPrompt(stored: String?, oldEnglish: String, localizedDefault: String, english: Boolean): String =
+    if (stored == null || (english && stored == oldEnglish)) localizedDefault else stored
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_settings")
 
 @Singleton
@@ -207,6 +224,7 @@ class SettingsManager @Inject constructor(
         // AI Briefing Cache & Diagnostics
         val LAST_BRIEFING_SCRIPT = stringPreferencesKey("last_briefing_script")
         val LAST_BRIEFING_TIME = androidx.datastore.preferences.core.longPreferencesKey("last_briefing_time")
+        val LAST_BRIEFING_INPUT_KEY = stringPreferencesKey("last_briefing_input_key")
         val LAST_WEATHER_CACHE = stringPreferencesKey("last_weather_cache")
         val LAST_FACT_CACHE = stringPreferencesKey("last_fact_cache")
         val LAST_GEN_STATUS = stringPreferencesKey("last_gen_status") // Format: "weather:ok|calendar:ok|gemini:fail"
@@ -233,7 +251,7 @@ class SettingsManager @Inject constructor(
     }
 
     val locationFlow: Flow<String> = context.dataStore.data.map { preferences ->
-        preferences[LOCATION_KEY] ?: "New York"
+        preferences[LOCATION_KEY].orEmpty()
     }
 
     val isCelsiusFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -392,8 +410,13 @@ class SettingsManager @Inject constructor(
         preferences[LAST_BRIEFING_SCRIPT]
     }
 
-    val lastBriefingTimeFlow: Flow<Long> = context.dataStore.data.map { preferences ->
-        preferences[LAST_BRIEFING_TIME] ?: 0L
+    internal val briefingCacheFlow: Flow<BriefingCacheEntry> = context.dataStore.data.map { preferences ->
+        BriefingCacheEntry(
+            script = preferences[LAST_BRIEFING_SCRIPT],
+            timestamp = preferences[LAST_BRIEFING_TIME] ?: 0L,
+            inputKey = preferences[LAST_BRIEFING_INPUT_KEY],
+            weather = preferences[LAST_WEATHER_CACHE]
+        )
     }
 
     suspend fun saveBriefingCache(
@@ -402,11 +425,13 @@ class SettingsManager @Inject constructor(
         weather: String? = null, 
         fact: String? = null,
         status: String? = null,
-        error: String? = null
+        error: String? = null,
+        inputKey: String? = null
     ) {
         context.dataStore.edit { settings ->
             settings[LAST_BRIEFING_SCRIPT] = script
             settings[LAST_BRIEFING_TIME] = timestamp
+            inputKey?.let { settings[LAST_BRIEFING_INPUT_KEY] = it } ?: settings.remove(LAST_BRIEFING_INPUT_KEY)
             weather?.let { settings[LAST_WEATHER_CACHE] = it } ?: settings.remove(LAST_WEATHER_CACHE)
             fact?.let { settings[LAST_FACT_CACHE] = it } ?: settings.remove(LAST_FACT_CACHE)
             status?.let { settings[LAST_GEN_STATUS] = it } ?: settings.remove(LAST_GEN_STATUS)
@@ -414,7 +439,6 @@ class SettingsManager @Inject constructor(
         }
     }
 
-    val lastWeatherCacheFlow: Flow<String?> = context.dataStore.data.map { it[LAST_WEATHER_CACHE] }
     val lastFactCacheFlow: Flow<String?> = context.dataStore.data.map { it[LAST_FACT_CACHE] }
     val lastGenStatusFlow: Flow<String> = context.dataStore.data.map { it[LAST_GEN_STATUS] ?: "waiting:pending" }
     val lastGenErrorFlow: Flow<String?> = context.dataStore.data.map { it[LAST_GEN_ERROR] }
@@ -455,10 +479,10 @@ class SettingsManager @Inject constructor(
             defaultSoundUri = preferences[DEFAULT_SOUND_URI],
             aiPersona = preferences[AI_PERSONA] ?: "COACH",
             aiPersonaSurprise = preferences[AI_PERSONA_SURPRISE] ?: false,
-            promptCoach = preferences[PROMPT_COACH] ?: context.getString(R.string.persona_prompt_coach),
-            promptComedian = preferences[PROMPT_COMEDIAN] ?: context.getString(R.string.persona_prompt_comedian),
-            promptZen = preferences[PROMPT_ZEN] ?: context.getString(R.string.persona_prompt_zen),
-            promptHypeman = preferences[PROMPT_HYPEMAN] ?: context.getString(R.string.persona_prompt_hypeman),
+            promptCoach = personaPrompt(preferences[PROMPT_COACH], legacyEnglishPersonaDefaults.promptCoach, R.string.persona_prompt_coach),
+            promptComedian = personaPrompt(preferences[PROMPT_COMEDIAN], legacyEnglishPersonaDefaults.promptComedian, R.string.persona_prompt_comedian),
+            promptZen = personaPrompt(preferences[PROMPT_ZEN], legacyEnglishPersonaDefaults.promptZen, R.string.persona_prompt_zen),
+            promptHypeman = personaPrompt(preferences[PROMPT_HYPEMAN], legacyEnglishPersonaDefaults.promptHypeman, R.string.persona_prompt_hypeman),
             isSmartWakeupEnabled = preferences[DEFAULT_IS_SMART_WAKEUP] ?: false,
             wakeupCheckDelayMinutes = preferences[DEFAULT_WAKEUP_CHECK_DELAY] ?: 3,
             wakeupCheckTimeoutSeconds = preferences[DEFAULT_WAKEUP_CHECK_TIMEOUT] ?: 60,
@@ -466,6 +490,11 @@ class SettingsManager @Inject constructor(
             vibrationPattern = preferences[DEFAULT_VIBRATION_PATTERN] ?: "BASIC",
             vibrationCrescendoStartGapSeconds = preferences[DEFAULT_VIBRATION_START_GAP] ?: 30
         )
+    }
+
+    private fun personaPrompt(stored: String?, oldEnglish: String, defaultRes: Int): String {
+        val language = context.resources.configuration.locales[0]?.language.orEmpty()
+        return resolvePersonaPrompt(stored, oldEnglish, context.getString(defaultRes), isEnglishPersonaLanguage(language))
     }
 
     suspend fun saveAlarmDefaults(defaults: AlarmDefaults) {

@@ -126,7 +126,7 @@ class TextToSpeechManager @Inject constructor(
 
     override suspend fun speak(text: String, personaId: String?) {
         initializeIfNeeded()
-        Log.d("TTS_DEBUG", "speak() called with text: $text")
+        Log.d("TTS_DEBUG", "speak() requested")
         Log.d("TTS_DEBUG", "Waiting for isInitialized to be true... currently=${isInitialized.value}")
         // Wait until TTS engine signals it's ready
         isInitialized.first { it }

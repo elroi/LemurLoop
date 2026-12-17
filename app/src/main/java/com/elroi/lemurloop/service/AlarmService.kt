@@ -483,7 +483,7 @@ class AlarmService : Service() {
             ttsJob = serviceScope.launch {
                 Log.d("TTS_DEBUG", "Awaiting pre-computed briefing...")
                 val briefing = precomputedBriefing?.await() ?: briefingGenerator.generateBriefing(currentAlarmId)
-                Log.d("TTS_DEBUG", "Briefing ready: $briefing")
+                Log.d("TTS_DEBUG", "Briefing ready")
                 
                 com.elroi.lemurloop.domain.manager.BriefingStateManager.onBriefingReady(briefing)
                 

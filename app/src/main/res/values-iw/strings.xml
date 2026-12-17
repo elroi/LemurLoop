@@ -294,6 +294,11 @@
     <string name="settings_briefing_timeout">זמן בריפינג</string>
     <string name="settings_seconds_value">%1$d ש׳</string>
     <string name="settings_weather_report">דוח מזג אוויר</string>
+    <string name="settings_weather_city">עיר לתחזית מזג האוויר</string>
+    <string name="settings_weather_fallback_city">עיר חלופית לתחזית מזג האוויר</string>
+    <string name="settings_weather_device_location">שימוש במיקום המכשיר</string>
+    <string name="briefing_weather_city_missing">יש להגדיר עיר לתחזית מזג האוויר בחוויית הבוקר.</string>
+    <string name="settings_calendar_permission_action">מתן גישה ליומן בהגדרות Android</string>
     <string name="settings_calendar_events">אירועי יומן</string>
     <string name="settings_fun_fact">עובדה מהנה</string>
     <string name="settings_advanced_customization">התאמה מתקדמת</string>

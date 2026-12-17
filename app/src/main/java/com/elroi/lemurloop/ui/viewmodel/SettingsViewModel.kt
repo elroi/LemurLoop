@@ -305,8 +305,9 @@ class SettingsViewModel @Inject constructor(
         // while they are interacting with the UI.
         viewModelScope.launch {
             settingsManager.locationFlow.collectLatest { valValue ->
+                val prevOriginal = _originalLocation.value
                 _originalLocation.value = valValue
-                if (_draftLocation.value == "") _draftLocation.value = valValue
+                if (_draftLocation.value == prevOriginal) _draftLocation.value = valValue
             }
         }
         viewModelScope.launch {
@@ -422,13 +423,8 @@ class SettingsViewModel @Inject constructor(
         _draftIsCelsius.value = celsius
     }
 
-    fun updateIsAutoLocation(isAuto: Boolean, context: android.content.Context? = null) {
+    fun updateIsAutoLocation(isAuto: Boolean) {
         _draftIsAutoLocation.value = isAuto
-        if (isAuto && context != null) {
-            viewModelScope.launch {
-                fetchAndSaveCurrentLocation(context)
-            }
-        }
     }
 
     fun updateAlarmDefaults(defaults: AlarmDefaults) {
@@ -438,11 +434,6 @@ class SettingsViewModel @Inject constructor(
     /** Call after calendar permission is granted to enable Include calendar in briefing. */
     fun enableBriefingIncludeCalendar() {
         _draftAlarmDefaults.value = _draftAlarmDefaults.value.copy(briefingIncludeCalendar = true)
-    }
-
-    /** Call after location permission is granted to enable Include weather in briefing. */
-    fun enableBriefingIncludeWeather() {
-        _draftAlarmDefaults.value = _draftAlarmDefaults.value.copy(briefingIncludeWeather = true)
     }
 
     fun updateUserName(name: String) {
@@ -727,32 +718,6 @@ class SettingsViewModel @Inject constructor(
         _message.emit(ToastMessage(R.string.settings_toast_saved))
     }
 
-    private suspend fun fetchAndSaveCurrentLocation(context: android.content.Context) = withContext(Dispatchers.IO) {
-        try {
-            val locationManager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
-            val hasPermission = context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (!hasPermission) return@withContext
-
-            val lastKnownLocation = locationManager.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
-                ?: locationManager.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
-
-            if (lastKnownLocation != null) {
-                val geocoder = android.location.Geocoder(context, Locale.getDefault())
-                @Suppress("DEPRECATION")
-                val addresses = geocoder.getFromLocation(lastKnownLocation.latitude, lastKnownLocation.longitude, 1)
-                if (!addresses.isNullOrEmpty()) {
-                    val addr = addresses[0]
-                    val city = addr.locality ?: addr.subAdminArea
-                    if (city != null) {
-                        _draftLocation.value = city
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            // Ignore failure, falls back to whatever was manually typed or Default.
-        }
-    }
-
     fun addGlobalBuddy(name: String, phoneNumber: String) {
         viewModelScope.launch {
             settingsManager.addGlobalBuddy(name, phoneNumber)
@@ -783,7 +748,7 @@ class SettingsViewModel @Inject constructor(
             appDataRepository.wipeAll()
 
             // Reset local in-memory drafts to sane defaults after wiping persisted data.
-            _draftLocation.value = "New York"
+            _draftLocation.value = ""
             _draftIsCelsius.value = true
             _draftIsAutoLocation.value = false
         }

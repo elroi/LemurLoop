@@ -60,14 +60,14 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 @Immutable
-data class Persona(val id: String, val title: String, val emoji: String)
+data class Persona(val id: String, val emoji: String)
 
 val personas = listOf(
-    Persona("COACH", "Drill Sergeant", "🪖"),
-    Persona("COMEDIAN", "Sarcastic Friend", "🤡"),
-    Persona("ZEN", "Zen Master", "🧘"),
-    Persona("HYPEMAN", "Hype-Man", "🚀"),
-    Persona("SURPRISE", "Surprise Me", "🎲")
+    Persona("COACH", "🪖"),
+    Persona("COMEDIAN", "🤡"),
+    Persona("ZEN", "🧘"),
+    Persona("HYPEMAN", "🚀"),
+    Persona("SURPRISE", "🎲")
 )
 
 private fun getPersonaLabelRes(id: String): Int = when (id) {

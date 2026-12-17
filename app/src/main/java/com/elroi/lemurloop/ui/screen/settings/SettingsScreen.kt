@@ -18,6 +18,8 @@ import android.graphics.Color as AndroidColor
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.Settings
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -47,6 +49,9 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -134,32 +139,40 @@ fun SettingsScreen(
         }
     }
 
-    var pendingWeatherEnable by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    fun canReadCalendar() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+        PackageManager.PERMISSION_GRANTED
+    var hasCalendarPermission by remember { mutableStateOf(canReadCalendar()) }
+    var calendarAccessRequested by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasCalendarPermission = canReadCalendar()
+                if (hasCalendarPermission && calendarAccessRequested) {
+                    viewModel.enableBriefingIncludeCalendar()
+                    calendarAccessRequested = false
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
-            if (isGranted) {
-                viewModel.updateIsAutoLocation(true, context)
-                if (pendingWeatherEnable) {
-                    viewModel.enableBriefingIncludeWeather()
-                    pendingWeatherEnable = false
-                }
-            } else {
-                viewModel.updateIsAutoLocation(false)
-                if (pendingWeatherEnable) {
-                    android.widget.Toast.makeText(context, context.getString(R.string.toast_location_weather), android.widget.Toast.LENGTH_SHORT).show()
-                    pendingWeatherEnable = false
-                } else {
-                    android.widget.Toast.makeText(context, context.getString(R.string.toast_location_auto), android.widget.Toast.LENGTH_SHORT).show()
-                }
+            viewModel.updateIsAutoLocation(isGranted)
+            if (!isGranted) {
+                android.widget.Toast.makeText(context, context.getString(R.string.toast_location_auto), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     )
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
+            hasCalendarPermission = isGranted
             if (isGranted) {
                 viewModel.enableBriefingIncludeCalendar()
+                calendarAccessRequested = false
             } else {
                 android.widget.Toast.makeText(context, context.getString(R.string.settings_toast_calendar_required), android.widget.Toast.LENGTH_SHORT).show()
             }
@@ -520,17 +533,34 @@ fun SettingsScreen(
                             Switch(
                                 checked = alarmDefaults.briefingIncludeWeather,
                                 onCheckedChange = { enabled ->
-                                    if (enabled) {
-                                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                                            viewModel.updateAlarmDefaults(alarmDefaults.copy(briefingIncludeWeather = true))
-                                        } else {
-                                            pendingWeatherEnable = true
-                                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                                        }
-                                    } else {
-                                        viewModel.updateAlarmDefaults(alarmDefaults.copy(briefingIncludeWeather = false))
-                                    }
+                                    viewModel.updateAlarmDefaults(alarmDefaults.copy(briefingIncludeWeather = enabled))
                                 }
+                            )
+                        }
+                        if (alarmDefaults.briefingIncludeWeather) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.settings_weather_device_location), style = MaterialTheme.typography.bodyMedium)
+                                Switch(
+                                    checked = isAutoLocation,
+                                    onCheckedChange = { enabled ->
+                                        if (enabled && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                                            PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                        } else {
+                                            viewModel.updateIsAutoLocation(enabled)
+                                        }
+                                    }
+                                )
+                            }
+                            OutlinedTextField(
+                                value = location,
+                                onValueChange = viewModel::updateLocation,
+                                label = {
+                                    Text(stringResource(if (isAutoLocation) R.string.settings_weather_fallback_city else R.string.settings_weather_city))
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -538,17 +568,24 @@ fun SettingsScreen(
                             Switch(
                                 checked = alarmDefaults.briefingIncludeCalendar,
                                 onCheckedChange = { enabled ->
-                                    if (enabled) {
-                                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED) {
-                                            viewModel.updateAlarmDefaults(alarmDefaults.copy(briefingIncludeCalendar = true))
-                                        } else {
-                                            calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
-                                        }
+                                    if (enabled && !canReadCalendar()) {
+                                        calendarAccessRequested = true
+                                        calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
                                     } else {
-                                        viewModel.updateAlarmDefaults(alarmDefaults.copy(briefingIncludeCalendar = false))
+                                        calendarAccessRequested = false
+                                        viewModel.updateAlarmDefaults(alarmDefaults.copy(briefingIncludeCalendar = enabled))
                                     }
                                 }
                             )
+                        }
+                        if ((alarmDefaults.briefingIncludeCalendar || calendarAccessRequested) && !hasCalendarPermission) {
+                            TextButton(onClick = {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                )
+                            }) {
+                                Text(stringResource(R.string.settings_calendar_permission_action))
+                            }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.settings_fun_fact), style = MaterialTheme.typography.bodyLarge)
@@ -560,10 +597,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
-                    onClick = { 
-                        viewModel.saveSettings()
-                        viewModel.launchTestBriefing() 
-                    },
+                    onClick = viewModel::launchTestBriefing,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isBriefingGenerating,
                     shape = RoundedCornerShape(12.dp)

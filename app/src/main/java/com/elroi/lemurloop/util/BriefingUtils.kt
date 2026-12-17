@@ -21,28 +21,38 @@ object BriefingUtils {
             "The Zen Master",
             "The Hype-Man",
             "Surprise Me",
-            "The Drill Sergeant"
+            "The Drill Sergeant",
+            "No-Nonsense Coach",
+            "Dry Best Friend",
+            "Calm Oddball",
+            "Excited Teammate"
         )
 
-        return text.lines()
-            .filterNot { line ->
+        val lines = text.lines()
+        val firstContent = lines.indexOfFirst { line ->
+            val trimmed = line.trim()
+            trimmed.isNotEmpty() && !trimmed.startsWith("#") && !trimmed.startsWith("*") &&
+                !trimmed.equals("[draft]", ignoreCase = true)
+        }
+        return lines
+            .filterIndexed { index, line ->
                 val trimmedLine = line.trim()
                 
                 // 1. Skip Markdown headers/bullets
-                if (trimmedLine.startsWith("#") || trimmedLine.startsWith("*")) return@filterNot true
+                if (trimmedLine.startsWith("#") || trimmedLine.startsWith("*")) return@filterIndexed false
                 
                 // 2. Skip persona titles (with or without emoji)
-                val isTitleLine = personaTitles.any { title -> 
-                    trimmedLine.contains(title, ignoreCase = true)
+                val header = trimmedLine.trim { !it.isLetterOrDigit() }
+                val isTitleLine = index == firstContent && personaTitles.any { title ->
+                    header.equals(title, ignoreCase = true)
                 }
                 
                 // 3. Skip lines that are just "[draft]"
                 val isDraftOnly = trimmedLine.equals("[draft]", ignoreCase = true)
                 
-                isTitleLine || isDraftOnly
+                !isTitleLine && !isDraftOnly
             }
             .joinToString("\n")
-            .replace("[draft]", "", ignoreCase = true) // Remove tag if mid-line (unlikely but safe)
             .trim()
     }
 }

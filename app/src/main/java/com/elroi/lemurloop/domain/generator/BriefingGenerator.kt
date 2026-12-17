@@ -3,6 +3,8 @@ package com.elroi.lemurloop.domain.generator
 import android.content.Context
 import android.location.Geocoder
 import android.location.LocationManager
+import android.os.SystemClock
+import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.manager.SettingsManager
 import com.elroi.lemurloop.domain.manager.BriefingStateManager
 import com.elroi.lemurloop.domain.manager.CalendarManager
@@ -11,6 +13,7 @@ import com.elroi.lemurloop.domain.manager.LocalLLMManager
 import com.elroi.lemurloop.domain.repository.AlarmRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.Mutex
@@ -19,8 +22,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
 import android.os.Build
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,23 +46,24 @@ class BriefingGenerator @Inject constructor(
 
     /** [alarmId] resolves that alarm's persona override, if any; null uses the global default persona. */
     suspend fun generateBriefing(alarmId: String? = null): String = withContext(Dispatchers.IO) {
-        val cached = getCachedBriefing()
+        val request = readRequest(alarmId)
+        val cached = getCachedBriefing(request.cacheKey)
         if (cached != null) {
             android.util.Log.d("BriefingGenerator", "Using cached briefing script.")
             return@withContext cached
         }
 
         val script = generationLock.withLock {
-            val postLockCached = getCachedBriefing()
+            val postLockCached = getCachedBriefing(request.cacheKey)
             if (postLockCached != null) return@withLock postLockCached
 
             BriefingStateManager.updateStatus("Activating LemurLoop brain cells...")
-            val generated = generateFullBriefing(alarmId)
+            val generated = generateFullBriefing(request)
 
             generated
         }
 
-        if (script != null && script.isNotBlank() && !script.startsWith("ERROR:")) {
+        if (script.isNotBlank() && !script.startsWith("ERROR:")) {
             return@withContext script.trim()
         }
 
@@ -68,56 +74,82 @@ class BriefingGenerator @Inject constructor(
     /** [alarmId] resolves that alarm's persona override, if any; null uses the global default persona. */
     suspend fun refreshBriefing(alarmId: String? = null): String? = withContext(Dispatchers.IO) {
         generationLock.withLock {
-            generateFullBriefing(alarmId)
+            generateFullBriefing(readRequest(alarmId))
         }
     }
 
-    private suspend fun getCachedBriefing(): String? {
-        val script = settingsManager.lastBriefingScriptFlow.first()
-        val timestamp = settingsManager.lastBriefingTimeFlow.first()
-        
-        if (script == null || script.isBlank() || script.startsWith("ERROR:")) return null
-        
-        val isFresh = (System.currentTimeMillis() - timestamp) < (2 * 3600 * 1000)
-        return if (isFresh) script else null
-    }
+    private suspend fun getCachedBriefing(requestKey: String?): String? =
+        settingsManager.briefingCacheFlow.first().scriptFor(requestKey, System.currentTimeMillis())
 
-    private suspend fun generateFullBriefing(alarmId: String? = null): String? {
-        val isAutoLocation = settingsManager.isAutoLocationFlow.first()
-        var location = settingsManager.locationFlow.first().ifBlank { "New York" }
-        val isCelsius = settingsManager.isCelsiusFlow.first()
-        
+    private suspend fun readRequest(alarmId: String?): BriefingRequest {
         val settings = settingsManager.alarmDefaultsFlow.first()
-
-        if (isAutoLocation) {
-            try {
-                val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-                val hasPermission = context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                
-                if (hasPermission) {
-                    val lastKnownLocation = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) 
-                        ?: locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                        
-                    lastKnownLocation?.let {
-                        val geocoder = Geocoder(context, Locale.getDefault())
-                        @Suppress("DEPRECATION")
-                        val addresses = geocoder.getFromLocation(it.latitude, it.longitude, 1)
-                        if (!addresses.isNullOrEmpty()) {
-                            val addr = addresses[0]
-                            location = addr.locality ?: addr.subAdminArea ?: location
-                        }
-                    }
-                }
-            } catch (e: Exception) {}
+        val alarmPersona = alarmId?.let { alarmRepository.getAlarmById(it)?.aiPersona }
+        val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            context.resources.configuration.locales.get(0) ?: Locale.getDefault()
+        } else {
+            @Suppress("DEPRECATION")
+            context.resources.configuration.locale
         }
+        val autoLocation = settingsManager.isAutoLocationFlow.first()
+        val savedCity = settingsManager.locationFlow.first().trim()
+        val deviceCity = if (settings.briefingIncludeWeather && autoLocation) readDeviceCity(locale) else null
+        return BriefingRequest(
+            alarmId = alarmId,
+            persona = resolvePersona(alarmPersona, settings.aiPersona),
+            settings = settings,
+            locale = locale,
+            date = LocalDate.now(),
+            location = deviceCity ?: savedCity,
+            autoLocation = autoLocation,
+            celsius = settingsManager.isCelsiusFlow.first(),
+            cloudEnabled = settingsManager.isCloudAiEnabledFlow.first(),
+            calendarReadable = settings.briefingIncludeCalendar && calendarManager.canReadCalendar()
+        )
+    }
+
+    private fun readDeviceCity(locale: Locale): String? {
+        if (context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return null
+
+        return try {
+            val manager = context.getSystemService(LocationManager::class.java) ?: return null
+            val now = SystemClock.elapsedRealtimeNanos()
+            val maxAge = TimeUnit.HOURS.toNanos(2)
+            val fix = manager.getProviders(true)
+                .mapNotNull { provider -> manager.getLastKnownLocation(provider) }
+                .filter { now - it.elapsedRealtimeNanos in 0L..maxAge }
+                .maxByOrNull { it.elapsedRealtimeNanos } ?: return null
+            val geocoder = Geocoder(context, locale)
+            @Suppress("DEPRECATION")
+            val address = geocoder.getFromLocation(fix.latitude, fix.longitude, 1)?.firstOrNull()
+            address?.locality?.takeIf { it.isNotBlank() }
+                ?: address?.subAdminArea?.takeIf { it.isNotBlank() }
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private suspend fun generateFullBriefing(request: BriefingRequest): String {
+        val settings = request.settings
+        val isCelsius = request.celsius
+        val location = request.location
 
         var weatherStatus = "skipped"
         var weatherText = ""
-        if (settings.briefingIncludeWeather) {
+        if (settings.briefingIncludeWeather && location.isBlank()) {
+            weatherStatus = "fail"
+            weatherText = context.getString(R.string.briefing_weather_city_missing)
+            BriefingStateManager.updateComponentStatus("weather", weatherStatus)
+        } else if (settings.briefingIncludeWeather) {
             BriefingStateManager.updateStatus("Querying Open-Meteo for stable weather...")
             weatherStatus = "fail"
             weatherText = try {
-                val geocoder = Geocoder(context, Locale.getDefault())
+                val geocoder = Geocoder(context, request.locale)
                 @Suppress("DEPRECATION")
                 val addresses = geocoder.getFromLocationName(location, 1)
                 if (!addresses.isNullOrEmpty()) {
@@ -125,23 +157,29 @@ class BriefingGenerator @Inject constructor(
                     val lon = addresses[0].longitude
                     val weatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true"
                     val connection = URL(weatherUrl).openConnection() as HttpURLConnection
-                    connection.connectTimeout = 10000
-                    if (connection.responseCode == 200) {
-                        val response = connection.inputStream.bufferedReader().use { it.readText() }
-                        val json = JSONObject(response)
-                        val current = json.getJSONObject("current_weather")
-                        val temp = current.getDouble("temperature")
-                        val code = current.getInt("weathercode")
-                        val weatherDesc = getWeatherDescription(code)
-                        val displayTemp = if (isCelsius) "${temp}°C" else "${"%.1f".format((temp * 9.0 / 5.0) + 32.0)}°F"
-                        weatherStatus = "ok"
-                        "$weatherDesc, $displayTemp"
-                    } else "Weather unavailable."
+                    try {
+                        connection.connectTimeout = 10000
+                        connection.readTimeout = 10000
+                        if (connection.responseCode == 200) {
+                            val response = connection.inputStream.bufferedReader().use { it.readText() }
+                            val json = JSONObject(response)
+                            val current = json.getJSONObject("current_weather")
+                            val temp = current.getDouble("temperature")
+                            val code = current.getInt("weathercode")
+                            val weatherDesc = getWeatherDescription(code)
+                            val displayTemp = if (isCelsius) "${temp}°C" else "${"%.1f".format((temp * 9.0 / 5.0) + 32.0)}°F"
+                            weatherStatus = "ok"
+                            "$weatherDesc, $displayTemp"
+                        } else "Weather unavailable."
+                    } finally {
+                        connection.disconnect()
+                    }
                 } else "Location not found."
             } catch (e: Exception) { "Weather service timeout." }
 
             if (weatherStatus == "fail") {
-                settingsManager.lastWeatherCacheFlow.first()?.let {
+                val cache = settingsManager.briefingCacheFlow.first()
+                cache.weather?.takeIf { !request.english || cache.scriptFor(request.cacheKey, System.currentTimeMillis()) != null }?.let {
                     weatherText = it
                     weatherStatus = "cached"
                 }
@@ -150,10 +188,11 @@ class BriefingGenerator @Inject constructor(
         }
 
         var calendarText = ""
+        var calendarStatus = "skipped"
         if (settings.briefingIncludeCalendar) {
             BriefingStateManager.updateStatus("Sifting through your digital obligations...")
-            val events = calendarManager.getUpcomingEvents()
-            calendarText = if (events.isNotEmpty()) {
+            val events = if (request.calendarReadable) calendarManager.getUpcomingEvents() else null
+            calendarText = if (!events.isNullOrEmpty()) {
                 val eventList = events.take(3).joinToString("; ") { event ->
                     val time = java.time.Instant.ofEpochMilli(event.startTime)
                         .atZone(java.time.ZoneId.systemDefault())
@@ -161,9 +200,17 @@ class BriefingGenerator @Inject constructor(
                         .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a"))
                     "${event.title} at $time"
                 }
-                "You have ${events.size} events today. Highlights: $eventList."
-            } else "No events scheduled for today."
-            BriefingStateManager.updateComponentStatus("calendar", "ok")
+                val noun = if (request.english && events.size == 1) "event" else "events"
+                "You have ${events.size} $noun today. Highlights: $eventList."
+            } else if (request.english && !request.calendarReadable) {
+                "Calendar permission is off for LemurLoop."
+            } else if (request.english && events == null) {
+                "Calendar unavailable."
+            } else {
+                "No events scheduled for today."
+            }
+            calendarStatus = if (events == null) "fail" else "ok"
+            BriefingStateManager.updateComponentStatus("calendar", calendarStatus)
         }
 
         var factStatus = "skipped"
@@ -191,38 +238,37 @@ class BriefingGenerator @Inject constructor(
             }
         }
 
-        val isCloudEnabled = settingsManager.isCloudAiEnabledFlow.first()
+        val isCloudEnabled = request.cloudEnabled
         val preferredTier = settingsManager.preferredAiTierFlow.first()
-        val fallbackOrder = settingsManager.aiFallbackOrderFlow.first()
-        val alarmPersonaOverride = alarmId?.let { alarmRepository.getAlarmById(it)?.aiPersona }
-        val persona = resolvePersona(alarmPersonaOverride, settings.aiPersona)
+        val persona = request.persona
         
         var aiScript: String? = null
         var aiSuccess = false
         var winningTier: String? = null
 
-        val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            context.resources.configuration.locales.get(0) ?: Locale.getDefault()
+        val englishDraft = if (request.english) {
+            scriptBuilder.buildEnglishBriefing(
+                persona, settings.briefingUserName, request.date, location, weatherText, calendarText,
+                funFactText.takeIf { factStatus == "ok" || factStatus == "cached" }.orEmpty()
+            )
         } else {
-            @Suppress("DEPRECATION")
-            context.resources.configuration.locale
+            null
         }
-        val localDraft = scriptBuilder.buildLocalBriefing(persona, location, weatherText, calendarText, funFactText, locale)
-        val personaInstruction = getPersonaInstruction(persona, settings)
+        val localDraft = englishDraft?.localScript()
+            ?: scriptBuilder.buildLocalBriefing(persona, location, weatherText, calendarText, funFactText, request.locale)
+        val personaInstruction = request.personaInstruction
         val temperament = getPersonaTemperament(persona)
         // Full prompt for Cloud (Gemini Flash handles large context fine)
-        val cloudPrompt = buildEnhancementPrompt(personaInstruction, temperament, localDraft, settings.briefingUserName)
+        val cloudPrompt = englishDraft?.cloudPrompt(personaInstruction)
+            ?: buildEnhancementPrompt(personaInstruction, temperament, localDraft, settings.briefingUserName)
         // Short prompt for Local LLM (Gemma 2B has ~1024 token limit; temperament rules overflow it)
         val localPrompt = buildLocalLLMPrompt(personaInstruction, localDraft)
         
-        android.util.Log.d("BriefingGenerator", "Generated Draft:\n$localDraft")
-        android.util.Log.d("BriefingGenerator", "Generated Enhancement Prompt (cloud):\n$cloudPrompt")
         
         // NOTE: LocalLLM (Advanced/Gemma 2B) is deliberately excluded from briefing enhancement.
         // It crashes with a native SIGABRT during output generation that cannot be caught in Kotlin.
         // The BriefingScriptBuilder already produces persona-aware local drafts.
         // AI enhancement is only applied when Cloud (Gemini) is available.
-        android.util.Log.d("BriefingGenerator", "isCloudEnabled=$isCloudEnabled apiKey=${settingsManager.geminiApiKeyFlow.first().take(8)}...")
         val attempts = if (isCloudEnabled) listOf("CLOUD") else emptyList()
 
         for (tier in attempts) {
@@ -239,8 +285,11 @@ class BriefingGenerator @Inject constructor(
                             BriefingStateManager.updateStatus("AI is writing... ($wordCount words)")
                         }
                         lastResult
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
-                        android.util.Log.e("BriefingGenerator", "Cloud AI error", e); null
+                        android.util.Log.w("BriefingGenerator", "Cloud writing failed: ${e.javaClass.simpleName}")
+                        null
                     }
                 } else null
                 "ADVANCED" -> if (preferredTier == "ADVANCED") {
@@ -256,7 +305,16 @@ class BriefingGenerator @Inject constructor(
                 else -> null
             }
             
-            if (finalResult != null && !finalResult.startsWith("ERROR") && finalResult.isNotBlank()) {
+            if (englishDraft != null) {
+                aiScript = finalResult?.let(englishDraft::withCloudLines)
+                aiSuccess = aiScript != null
+                if (aiSuccess) {
+                    winningTier = tier
+                    BriefingStateManager.updateComponentStatus("ai", "ok")
+                } else {
+                    android.util.Log.w("BriefingGenerator", "Cloud writing was unavailable or did not fit the English briefing format.")
+                }
+            } else if (finalResult != null && !finalResult.startsWith("ERROR") && finalResult.isNotBlank()) {
                 val draftParagraphs = localDraft.trim().split("\n\n").filter { it.isNotBlank() }
                 val aiParagraphs = finalResult.trim().split("\n\n").filter { it.isNotBlank() }
                 
@@ -279,11 +337,11 @@ class BriefingGenerator @Inject constructor(
         if (!aiSuccess && aiScript.isNullOrBlank()) {
             BriefingStateManager.updateStatus("AI is offline... building a custom local briefing for you.")
         } else if (!aiSuccess) {
-            BriefingStateManager.updateStatus("AI stumbled ($aiScript)... using local fallback.")
+            BriefingStateManager.updateStatus("Cloud writing did not fit the briefing. Using the built-in version.")
         }
         
-        val healthStatus = "weather:$weatherStatus|calendar:ok|fact:$factStatus|ai:${if(aiSuccess) "ok" else "draft"}"
-        val title = getPersonaTitleAndEmoji(persona)
+        val healthStatus = "weather:$weatherStatus|calendar:$calendarStatus|fact:$factStatus|ai:${if(aiSuccess) "ok" else "draft"}"
+        val title = getPersonaTitleAndEmoji(persona, request.english)
         val briefingSource = when (winningTier) {
             "CLOUD" -> BriefingSource.CLOUD_AI
             "ADVANCED" -> BriefingSource.LOCAL_AI
@@ -302,21 +360,12 @@ class BriefingGenerator @Inject constructor(
             error = when {
                 aiSuccess -> null
                 !isCloudEnabled -> "AI skipped: Cloud Enhancement is disabled."
-                aiScript != null -> if (aiScript!!.length > 100) aiScript!!.take(100) else aiScript
-                else -> "Cloud AI failure: returned blank result."
-            }
+                else -> "Cloud writing unavailable or did not match the expected briefing format."
+            },
+            inputKey = request.cacheKey
         )
         
         return finalScript.trim()
-    }
-
-    private fun getPersonaInstruction(persona: String, settings: com.elroi.lemurloop.domain.manager.AlarmDefaults): String {
-        return when(persona) {
-            "COMEDIAN" -> settings.promptComedian
-            "ZEN" -> settings.promptZen
-            "HYPEMAN" -> settings.promptHypeman
-            else -> settings.promptCoach
-        }
     }
 
     private fun getPersonaTemperament(persona: String): com.elroi.lemurloop.domain.manager.PersonaTemperament {
@@ -328,7 +377,18 @@ class BriefingGenerator @Inject constructor(
         }
     }
 
-    private fun getPersonaTitleAndEmoji(persona: String): String {
+    private fun getPersonaTitleAndEmoji(persona: String, english: Boolean): String {
+        if (english) {
+            return context.getString(
+                when (persona) {
+                    "COMEDIAN" -> R.string.persona_name_comedian
+                    "ZEN" -> R.string.persona_name_zen
+                    "HYPEMAN" -> R.string.persona_name_hypeman
+                    "SURPRISE" -> R.string.persona_name_surprise
+                    else -> R.string.persona_name_coach
+                }
+            )
+        }
         return when(persona) {
             "COMEDIAN" -> "🤡 The Sarcastic Friend"
             "ZEN" -> "🧘 The Zen Master"
