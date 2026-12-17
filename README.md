@@ -39,7 +39,7 @@ From Terminal on a Mac, with the phone already paired:
 tools/adb-wireless.sh
 ```
 
-The phone's wireless debugging port changes after a reboot or airplane mode. The script finds the current port and reconnects Android Debug Bridge (adb). Run it in Terminal. A sandboxed agent shell can start an adb server that cannot see the phone. If a USB cable is plugged in as well, the script prints an `ANDROID_SERIAL` value so the next command targets one connection. Notes: [docs/agents/MANUAL-DEVICE-QA.md](docs/agents/MANUAL-DEVICE-QA.md).
+The phone's wireless debugging port changes after a reboot or airplane mode. The script finds the current port and reconnects Android Debug Bridge (adb). Run it in Terminal. If adb's own server cannot open that Wi-Fi port, the script relays the port to localhost and connects adb there. It does not restart adb. If a USB cable is plugged in as well, the script prints an `ANDROID_SERIAL` value so the next command targets one connection. Notes: [docs/agents/MANUAL-DEVICE-QA.md](docs/agents/MANUAL-DEVICE-QA.md).
 
 ## Running Unit Tests
 

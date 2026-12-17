@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Reconnect wireless adb to a phone that is already paired with this Mac.
 #
-# Run this from Terminal.app. A Cursor sandbox can start an adb server that
-# answers "No route to host" even when the phone accepts a raw connection.
-# This script never restarts that server unless this shell has already opened
-# the phone's wireless-debugging port.
+# Run this from Terminal.app. On this Mac, adb's background server can be
+# blocked from Wi-Fi and report "No route to host" even when this shell has
+# already opened the phone's port. Restarting that server does not help.
+# The script then relays the port to localhost and connects adb there.
+# It does not restart the adb server.
 #
 #   tools/adb-wireless.sh
 #   tools/adb-wireless.sh --self-test
@@ -27,7 +28,8 @@ die() {
   exit "$code"
 }
 
-# tcp_ok is 1 or 0. Prints: ok, restart, unreachable, stale_port, pair, unknown.
+# tcp_ok is 1 or 0. Prints: ok, blocked, unreachable, stale_port, pair, unknown.
+# "blocked" means this shell opened the port and adb's server still cannot.
 # "failed to connect" contains the words "connect to", so failures are matched first.
 classify_connect() {
   local tcp_ok="$1"
@@ -39,7 +41,7 @@ classify_connect() {
   fi
   if printf '%s\n' "$output" | grep -Eq 'No route to host|Operation not permitted'; then
     if [[ "$tcp_ok" == "1" ]]; then
-      printf 'restart\n'
+      printf 'blocked\n'
     else
       printf 'unreachable\n'
     fi
@@ -93,13 +95,13 @@ run_self_test() {
   }
 
   local route="failed to connect to '192.168.1.117:40893': No route to host"
-  expect "route with tcp restarts" "$(classify_connect 1 "$route")" "restart"
-  expect "route without tcp does not restart" "$(classify_connect 0 "$route")" "unreachable"
+  expect "route with tcp is a blocked daemon" "$(classify_connect 1 "$route")" "blocked"
+  expect "route without tcp does not relay" "$(classify_connect 0 "$route")" "unreachable"
   expect "fresh connect" "$(classify_connect 1 "connected to 192.168.1.117:40893")" "ok"
   expect "already connected" "$(classify_connect 1 "already connected to 192.168.1.117:40893")" "ok"
-  expect "refused is not a server restart" "$(classify_connect 1 "failed to connect to '192.168.1.117:40893': Connection refused")" "stale_port"
+  expect "refused is not a relay" "$(classify_connect 1 "failed to connect to '192.168.1.117:40893': Connection refused")" "stale_port"
   expect "auth failure" "$(classify_connect 1 "failed to authenticate to 192.168.1.117:40893")" "pair"
-  expect "sandbox wording with tcp" "$(classify_connect 1 "failed to connect to '192.168.1.117:40893': Operation not permitted")" "restart"
+  expect "operation not permitted with tcp is a blocked daemon" "$(classify_connect 1 "failed to connect to '192.168.1.117:40893': Operation not permitted")" "blocked"
 
   local browse
   browse=$(printf '%s\n' \
@@ -187,27 +189,96 @@ connect_once() {
   perl -e 'alarm 12; exec @ARGV' adb connect "$target" 2>&1 || true
 }
 
-server_cwd() {
-  local pid
-  pid=$(lsof -nP -iTCP:5037 -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true)
-  if [[ -z "${pid:-}" ]]; then
-    printf '\n'
-    return
+# Prints the localhost port. Reuses a live relay for the same phone port.
+# /usr/bin/python3 is Python.app, which macOS allows onto Wi-Fi. A conda
+# python on PATH, and the adb server, are not.
+start_relay() {
+  local ip="$1"
+  local port="$2"
+  local dir="${ADB_WIRELESS_RELAY_DIR:-$HOME/.cache/lemurloop}"
+  local target="$ip:$port"
+  local pidfile="$dir/adb-wireless-relay.pid"
+  local portfile="$dir/adb-wireless-relay.port"
+  local targetfile="$dir/adb-wireless-relay.target"
+  local oldpid="" oldport="" oldtarget=""
+  mkdir -p "$dir"
+  if [[ -f "$pidfile" && -f "$portfile" && -f "$targetfile" ]]; then
+    oldpid=$(cat "$pidfile")
+    oldport=$(cat "$portfile")
+    oldtarget=$(cat "$targetfile")
+    if [[ "$oldtarget" == "$target" && -n "$oldpid" ]] && kill -0 "$oldpid" 2>/dev/null; then
+      printf '%s\n' "$oldport"
+      return
+    fi
+    if [[ -n "$oldpid" ]] && kill -0 "$oldpid" 2>/dev/null; then
+      kill "$oldpid" 2>/dev/null || true
+    fi
+    if [[ -n "$oldport" ]]; then
+      adb disconnect "127.0.0.1:$oldport" >/dev/null 2>&1 || true
+    fi
   fi
-  lsof -a -p "$pid" -d cwd 2>/dev/null | awk 'NR==2 {print $NF}'
-}
+  [[ -x /usr/bin/python3 ]] || return 1
+  local listen pid i
+  listen=$(/usr/bin/python3 - "$ip" "$port" <<'PY'
+import os, socket, sys, threading
+target = (sys.argv[1], int(sys.argv[2]))
 
-restart_server() {
-  local cwd
-  cwd=$(server_cwd || true)
-  if [[ -n "$cwd" ]]; then
-    log "Stopping the adb server on 127.0.0.1:5037 (cwd: $cwd)."
-  else
-    log "Stopping the adb server on 127.0.0.1:5037."
-  fi
-  log "USB debugging drops for a moment, then comes back."
-  adb kill-server >/dev/null
-  adb start-server >/dev/null
+def pump(src, dst):
+    try:
+        while True:
+            data = src.recv(65536)
+            if not data:
+                break
+            dst.sendall(data)
+    except Exception:
+        pass
+
+def handle(client):
+    try:
+        remote = socket.create_connection(target, timeout=5)
+        remote.settimeout(None)
+    except Exception:
+        client.close()
+        return
+    threading.Thread(target=pump, args=(client, remote), daemon=True).start()
+    pump(remote, client)
+
+server = socket.socket()
+server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+server.bind(("127.0.0.1", 0))
+server.listen(8)
+print(server.getsockname()[1])
+sys.stdout.flush()
+if os.fork():
+    os._exit(0)
+os.setsid()
+if os.fork():
+    os._exit(0)
+devnull = os.open(os.devnull, os.O_RDWR)
+os.dup2(devnull, 0)
+os.dup2(devnull, 1)
+os.dup2(devnull, 2)
+while True:
+    client, _ = server.accept()
+    threading.Thread(target=handle, args=(client,), daemon=True).start()
+PY
+)
+  [[ "$listen" =~ ^[0-9]+$ ]] || return 1
+  pid=""
+  i=0
+  while [[ "$i" -lt 20 ]]; do
+    pid=$(lsof -nP -iTCP:"$listen" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true)
+    if [[ -n "$pid" ]]; then
+      break
+    fi
+    sleep 0.1
+    i=$((i + 1))
+  done
+  [[ -n "$pid" ]] || return 1
+  printf '%s\n' "$pid" >"$pidfile"
+  printf '%s\n' "$listen" >"$portfile"
+  printf '%s\n' "$target" >"$targetfile"
+  printf '%s\n' "$listen"
 }
 
 device_state() {
@@ -345,7 +416,7 @@ EOF
   fi
 
   # Prefer a candidate this shell can already open. Do not touch adb before that.
-  local chosen="" tcp_result=""
+  local chosen="" chosen_ip="" chosen_port="" tcp_result=""
   local row_serial row_ip row_port row_host
   while IFS="$(printf '\t')" read -r row_serial row_ip row_port row_host; do
     [[ -z "${row_ip:-}" ]] && continue
@@ -357,6 +428,8 @@ EOF
     tcp_result=$(tcp_open "$row_ip" "$row_port")
     if [[ "$tcp_result" == "ok" ]]; then
       chosen="$row_ip:$row_port"
+      chosen_ip="$row_ip"
+      chosen_port="$row_port"
       break
     fi
     if printf '%s\n' "$tcp_result" | grep -Eq 'Operation not permitted|Permission denied'; then
@@ -372,17 +445,19 @@ EOF
   fi
 
   log "Phone accepts connections on $chosen. Connecting adb…"
-  local output verdict state
+  local output verdict state listen
   output=$(connect_once "$chosen")
   verdict=$(classify_connect 1 "$output")
-  if [[ "$verdict" == "restart" ]]; then
+  if [[ "$verdict" == "blocked" ]]; then
     log "The phone is reachable, and adb said: $(printf '%s' "$output" | tr '\n' ' ')"
-    restart_server
+    log "adb's server is blocked from that Wi-Fi port. Relaying it to localhost instead of restarting adb."
+    listen=$(start_relay "$chosen_ip" "$chosen_port") || die 4 "Could not start the local relay with /usr/bin/python3."
+    chosen="127.0.0.1:$listen"
     output=$(connect_once "$chosen")
     verdict=$(classify_connect 1 "$output")
-    if [[ "$verdict" == "restart" ]]; then
+    if [[ "$verdict" == "blocked" ]]; then
       log "$output"
-      die 4 "The new adb server still cannot reach $chosen. This shell is probably sandboxed. Run tools/adb-wireless.sh from Terminal.app."
+      die 4 "The local relay is up, and adb still cannot use $chosen."
     fi
   fi
   if [[ "$verdict" != "ok" ]]; then
