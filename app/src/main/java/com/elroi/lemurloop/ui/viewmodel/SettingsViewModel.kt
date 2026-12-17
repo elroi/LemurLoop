@@ -6,6 +6,8 @@ import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
 import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitsConfig
 import com.elroi.lemurloop.domain.manager.SettingsManager
 import com.elroi.lemurloop.domain.manager.AlarmDefaults
+import com.elroi.lemurloop.domain.manager.PersonaPreviewSamples
+import com.elroi.lemurloop.domain.manager.isEnglishPersonaLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -54,6 +57,7 @@ class SettingsViewModel @Inject constructor(
     private val cloudTtsEngine: com.elroi.lemurloop.data.local.GoogleCloudTtsEngine,
     private val demoAlarmSeeder: DemoAlarmSeeder
 ) : ViewModel() {
+    private var voicePreviewJob: Job? = null
 
     private val _draftLocation = MutableStateFlow("")
     val location = _draftLocation.asStateFlow()
@@ -532,73 +536,42 @@ class SettingsViewModel @Inject constructor(
      * on-device TTS otherwise.
      */
     fun playPersonaPreview(personaId: String) {
-        viewModelScope.launch {
-            // Make sure latest settings (including Cloud TTS toggles) are persisted.
+        voicePreviewJob?.cancel()
+        voicePreviewJob = viewModelScope.launch {
             performSaveSettings()
             ttsManager.stop()
-
-            val uiLanguage = java.util.Locale.getDefault().language
-
-            val useCloud = isCloudTtsEnabled.value && cloudTtsApiKey.value.isNotBlank()
-            if (useCloud) {
-                try {
-                    val cached = cloudTtsEngine.getOrCreatePersonaPreviewFile(personaId, uiLanguage)
-                    if (cached != null && cached.exists()) {
-                        try {
-                            val player = android.media.MediaPlayer().apply {
-                                setDataSource(cached.absolutePath)
-                                setOnCompletionListener { mp ->
-                                    mp.release()
-                                }
-                                setOnErrorListener { mp, _, _ ->
-                                    mp.release()
-                                    true
-                                }
-                                prepare()
-                                start()
-                            }
-                            // We intentionally do not keep a reference; MediaPlayer manages its own lifecycle above.
-                            return@launch
-                        } catch (e: Exception) {
-                            // Fall back to on-device TTS below.
-                        }
-                    }
-                } catch (_: Exception) {
-                    // Fall through to on-device TTS.
-                }
-            }
-
-            // Fallback: use on-device TTS with persona-specific config.
-            val sample = com.elroi.lemurloop.domain.manager.PersonaPreviewSamples.getPreviewText(personaId)
-            ttsManager.speak(sample, personaId)
+            playPersonaSample(personaId, Locale.getDefault().language)
         }
     }
 
+    private suspend fun playPersonaSample(personaId: String, uiLanguage: String) {
+        if (isCloudTtsEnabled.value && cloudTtsApiKey.value.isNotBlank()) {
+            val cached = cloudTtsEngine.getOrCreatePersonaPreviewFile(personaId, uiLanguage)
+            if (cached != null && cloudTtsEngine.playPreview(cached)) return
+        }
+        ttsManager.speak(PersonaPreviewSamples.getPreviewText(personaId, uiLanguage), personaId)
+    }
+
     fun launchTestBriefing() {
-        viewModelScope.launch {
+        voicePreviewJob?.cancel()
+        voicePreviewJob = viewModelScope.launch {
             _isBriefingGenerating.value = true
-            // Save draft settings so the test briefing reflects the current UI state immediately
-            performSaveSettings() 
-            
-            val script = briefingGenerator.refreshBriefing()
-            _isBriefingGenerating.value = false
+            val script = try {
+                performSaveSettings()
+                briefingGenerator.refreshBriefing()
+            } finally {
+                _isBriefingGenerating.value = false
+            }
             
             if (!script.isNullOrBlank()) {
                 _previewBriefingScript.value = script
                 val filteredScript = BriefingUtils.filterBriefingForTts(script)
                 ttsManager.stop()
                 val useCloud = isCloudTtsEnabled.value && cloudTtsApiKey.value.isNotBlank()
-                if (useCloud) {
-                    val persona = _draftAlarmDefaults.value.aiPersona
-                    val uiLanguage = java.util.Locale.getDefault().language
-                    try {
-                        // GoogleCloudTtsEngine will handle playback and cleanup
-                        cloudTtsEngine.speakOnce(filteredScript, persona, uiLanguage)
-                    } catch (_: Exception) {
-                        ttsManager.speak(filteredScript)
-                    }
-                } else {
-                    ttsManager.speak(filteredScript)
+                val persona = _draftAlarmDefaults.value.aiPersona
+                val uiLanguage = Locale.getDefault().language
+                if (!useCloud || !cloudTtsEngine.speakOnce(filteredScript, persona, uiLanguage)) {
+                    ttsManager.speak(filteredScript, persona)
                 }
             } else {
                 _message.emit(ToastMessage(R.string.settings_toast_briefing_failed))
@@ -612,24 +585,26 @@ class SettingsViewModel @Inject constructor(
      * but for TTS.
      */
     fun previewPersonaVoiceShort() {
-        viewModelScope.launch {
+        voicePreviewJob?.cancel()
+        voicePreviewJob = viewModelScope.launch {
             _isPreviewingPersonaVoice.value = true
-            performSaveSettings()
-            ttsManager.stop()
-            val shortPhrase = context.getString(R.string.settings_tts_test_phrase)
-            val useCloud = isCloudTtsEnabled.value && cloudTtsApiKey.value.isNotBlank()
-            if (useCloud) {
+            try {
+                performSaveSettings()
+                ttsManager.stop()
                 val persona = _draftAlarmDefaults.value.aiPersona
-                val uiLanguage = java.util.Locale.getDefault().language
-                try {
-                    cloudTtsEngine.speakOnce(shortPhrase, persona, uiLanguage)
-                } catch (_: Exception) {
-                    ttsManager.speak(shortPhrase)
+                val uiLanguage = Locale.getDefault().language
+                if (isEnglishPersonaLanguage(uiLanguage)) {
+                    playPersonaSample(persona, uiLanguage)
+                } else {
+                    val shortPhrase = context.getString(R.string.settings_tts_test_phrase)
+                    val useCloud = isCloudTtsEnabled.value && cloudTtsApiKey.value.isNotBlank()
+                    if (!useCloud || !cloudTtsEngine.speakOnce(shortPhrase, persona, uiLanguage)) {
+                        ttsManager.speak(shortPhrase, persona)
+                    }
                 }
-            } else {
-                ttsManager.speak(shortPhrase)
+            } finally {
+                _isPreviewingPersonaVoice.value = false
             }
-            _isPreviewingPersonaVoice.value = false
         }
     }
 
@@ -699,6 +674,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun clearBriefingPreview() {
+        voicePreviewJob?.cancel()
         _previewBriefingScript.value = null
         ttsManager.stop()
     }

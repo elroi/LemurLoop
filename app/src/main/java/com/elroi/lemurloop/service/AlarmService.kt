@@ -501,34 +501,43 @@ class AlarmService : Service() {
                         }
                         serviceScope.launch {
                             val cloudFile = precomputedCloudAudio?.await()
+                            suspend fun speakOnDevice() {
+                                val filteredBriefing = BriefingUtils.filterBriefingForTts(briefing)
+                                ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())
+                            }
                             if (cloudFile != null) {
                                 try {
-                                    cloudMediaPlayer = android.media.MediaPlayer().apply {
+                                    val player = android.media.MediaPlayer()
+                                    cloudMediaPlayer = player
+                                    player.apply {
                                         setDataSource(cloudFile.absolutePath)
                                         setOnCompletionListener {
+                                            if (cloudMediaPlayer !== it) return@setOnCompletionListener
                                             it.release()
                                             cloudMediaPlayer = null
                                             cloudFile.delete()
                                             com.elroi.lemurloop.domain.manager.BriefingStateManager.markCompleted()
                                         }
                                         setOnErrorListener { mp, _, _ ->
+                                            if (cloudMediaPlayer !== mp) return@setOnErrorListener true
                                             mp.release()
                                             cloudMediaPlayer = null
                                             cloudFile.delete()
-                                            false
+                                            serviceScope.launch { speakOnDevice() }
+                                            true
                                         }
                                         prepare()
                                         start()
                                     }
                                 } catch (e: Exception) {
-                                    Log.w("TTS_DEBUG", "Failed to play cloud TTS audio, falling back to local: ${e.message}")
+                                    cloudMediaPlayer?.release()
+                                    cloudMediaPlayer = null
+                                    Log.w("TTS_DEBUG", "Cloud briefing playback failed; using on-device speech.")
                                     cloudFile.delete()
-                                    val filteredBriefing = BriefingUtils.filterBriefingForTts(briefing)
-                                    ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())
+                                    speakOnDevice()
                                 }
                             } else {
-                                val filteredBriefing = BriefingUtils.filterBriefingForTts(briefing)
-                                ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())
+                                speakOnDevice()
                             }
                         }
                     } else if (currentBriefingEnabled) {

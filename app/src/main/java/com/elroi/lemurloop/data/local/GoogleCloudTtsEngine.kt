@@ -9,7 +9,11 @@ import com.elroi.lemurloop.domain.manager.PersonaPreviewSamples
 import com.elroi.lemurloop.domain.manager.SettingsManager
 import com.elroi.lemurloop.domain.manager.getCloudPersonaVoiceConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -17,15 +21,16 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 @Singleton
 class GoogleCloudTtsEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settingsManager: SettingsManager
 ) {
+    private val previewCacheLock = Mutex()
 
     companion object {
         private const val TAG = "GoogleCloudTtsEngine"
@@ -53,8 +58,7 @@ class GoogleCloudTtsEngine @Inject constructor(
 
         synthesizeToFileInternal(
             text = text,
-            personaId = personaId,
-            uiLanguage = uiLanguage,
+            config = getCloudPersonaVoiceConfig(personaId ?: "COACH", uiLanguage),
             apiKey = apiKey
         )
     }
@@ -71,8 +75,7 @@ class GoogleCloudTtsEngine @Inject constructor(
     ): Boolean = withContext(Dispatchers.IO) {
         val file = synthesizeToFileInternal(
             text = text,
-            personaId = personaId,
-            uiLanguage = uiLanguage,
+            config = getCloudPersonaVoiceConfig(personaId ?: "COACH", uiLanguage),
             apiKey = apiKey
         )
 
@@ -87,59 +90,58 @@ class GoogleCloudTtsEngine @Inject constructor(
 
     private fun synthesizeToFileInternal(
         text: String,
-        personaId: String?,
-        uiLanguage: String,
+        config: CloudPersonaVoiceConfig,
         apiKey: String
     ): File? {
+        var connection: HttpURLConnection? = null
         return try {
-            val config: CloudPersonaVoiceConfig =
-                getCloudPersonaVoiceConfig(personaId ?: "COACH", uiLanguage)
-
-            val languageCode = when (uiLanguage.lowercase(Locale.getDefault())) {
-                "en" -> "en-US"
-                else -> "en-US"
-            }
-
             val requestJson = JSONObject().apply {
                 put("input", JSONObject().apply {
                     put("text", text)
                 })
                 put("voice", JSONObject().apply {
-                    put("languageCode", languageCode)
+                    put("languageCode", config.languageCode)
                     put("name", config.voiceName)
                 })
                 put("audioConfig", JSONObject().apply {
                     put("audioEncoding", "MP3")
                     put("speakingRate", config.speakingRate)
-                    put("pitch", config.pitch)
+                    config.pitch?.let { put("pitch", it) }
                 })
             }
 
-            val url = URL("$ENDPOINT?key=$apiKey")
-            val connection = (url.openConnection() as HttpURLConnection).apply {
+            val request = (URL(ENDPOINT).openConnection() as HttpURLConnection).also { connection = it }.apply {
                 requestMethod = "POST"
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 doOutput = true
+                instanceFollowRedirects = false
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("x-goog-api-key", apiKey.trim())
             }
 
-            connection.outputStream.use { os ->
+            request.outputStream.use { os ->
                 os.write(requestJson.toString().toByteArray(Charsets.UTF_8))
             }
 
-            val responseCode = connection.responseCode
+            val responseCode = request.responseCode
             if (responseCode != HttpURLConnection.HTTP_OK) {
-                val errorBody = try {
-                    connection.errorStream?.bufferedReader()?.readText()
-                } catch (e: Exception) {
-                    null
-                }
-                Log.w(TAG, "Cloud TTS HTTP $responseCode: $errorBody")
+                val errorDetails = runCatching {
+                    val body = request.errorStream?.bufferedReader()?.use { it.readText() }
+                    val details = body?.let(::JSONObject)?.optJSONObject("error")?.optJSONArray("details")
+                    (0 until (details?.length() ?: 0)).mapNotNull { index ->
+                        val detail = details?.optJSONObject(index) ?: return@mapNotNull null
+                        val reason = detail.optString("reason").takeIf { it.matches(Regex("[A-Z_]{1,64}")) }
+                        val project = detail.optJSONObject("metadata")?.optString("consumer")
+                            ?.takeIf { it.matches(Regex("projects/[0-9]+")) }
+                        listOfNotNull(reason, project).joinToString(" ")
+                    }.joinToString("; ")
+                }.getOrDefault("")
+                Log.w(TAG, "Cloud TTS HTTP $responseCode $errorDetails")
                 return null
             }
 
-            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            val response = request.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(response)
             val audioContent = json.optString("audioContent", "")
             if (audioContent.isBlank()) {
@@ -148,14 +150,19 @@ class GoogleCloudTtsEngine @Inject constructor(
             }
 
             val audioBytes = Base64.decode(audioContent, Base64.DEFAULT)
+            if (audioBytes.isEmpty()) return null
             val file = File.createTempFile("cloud_tts_", ".mp3", context.cacheDir)
             file.outputStream().use { it.write(audioBytes) }
 
             Log.d(TAG, "Cloud TTS synthesized audio to ${file.absolutePath}")
             file
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Cloud TTS synthesis failed: ${e.message}", e)
+            Log.w(TAG, "Cloud TTS synthesis failed: ${e.javaClass.simpleName}")
             null
+        } finally {
+            connection?.disconnect()
         }
     }
 
@@ -163,8 +170,7 @@ class GoogleCloudTtsEngine @Inject constructor(
      * Lazily generates (if needed) and returns a cached preview file for the given persona.
      * Returns null if Cloud TTS is disabled, the key is missing, or synthesis fails.
      *
-     * The returned file is stored under cacheDir/persona_previews/{personaId}.mp3
-     * and is kept for future previews until the cache is cleared.
+     * The preview key covers the effective speaker, delivery, language, and sample copy.
      */
     suspend fun getOrCreatePersonaPreviewFile(
         personaId: String,
@@ -178,29 +184,21 @@ class GoogleCloudTtsEngine @Inject constructor(
             return@withContext null
         }
 
-        val previewsDir = File(context.cacheDir, "persona_previews").apply { mkdirs() }
-        val targetFile = File(previewsDir, "${personaId.ifBlank { "COACH" }}.mp3")
-
-        if (targetFile.exists()) {
-            return@withContext targetFile
-        }
-
-        val text = PersonaPreviewSamples.getPreviewText(personaId)
-        val synthesized = synthesizeToFileInternal(
-            text = text,
-            personaId = personaId,
-            uiLanguage = uiLanguage,
-            apiKey = apiKey
-        ) ?: return@withContext null
-
-        return@withContext try {
-            synthesized.copyTo(targetFile, overwrite = true)
-            synthesized.delete()
-            targetFile
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to move persona preview to cache: ${e.message}", e)
-            synthesized.delete()
-            null
+        previewCacheLock.withLock {
+            val resolvedPersona = personaId.ifBlank { "COACH" }
+            val config = getCloudPersonaVoiceConfig(resolvedPersona, uiLanguage)
+            val text = PersonaPreviewSamples.getPreviewText(resolvedPersona, uiLanguage)
+            val previewsDir = File(context.cacheDir, "persona_previews").apply { mkdirs() }
+            val targetFile = File(previewsDir, config.previewFileName(uiLanguage, text))
+            if (targetFile.isFile && targetFile.length() > 0) return@withLock targetFile
+            val synthesized = synthesizeToFileInternal(text, config, apiKey) ?: return@withLock null
+            if (synthesized.renameTo(targetFile)) {
+                targetFile
+            } else {
+                synthesized.delete()
+                Log.w(TAG, "Could not store persona preview audio.")
+                null
+            }
         }
     }
 
@@ -208,50 +206,60 @@ class GoogleCloudTtsEngine @Inject constructor(
      * Clears all cached persona preview files. Safe to call even if the directory does not exist.
      */
     suspend fun clearPersonaPreviewCache() = withContext(Dispatchers.IO) {
-        try {
+        previewCacheLock.withLock {
             val previewsDir = File(context.cacheDir, "persona_previews")
-            if (!previewsDir.exists()) return@withContext
-            previewsDir.listFiles()?.forEach {
-                try {
-                    if (it.isFile) it.delete()
-                } catch (_: Exception) {
-                }
+            previewsDir.listFiles()?.filter { it.isFile }?.forEach { file ->
+                file.delete()
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to clear persona preview cache: ${e.message}", e)
         }
     }
 
     /**
-     * Convenience helper for settings/test flows: synthesizes audio and plays it once via
-     * MediaPlayer, then cleans up the temp file.
+     * Returns true only after playback completes, so the caller can fall back on failure.
      */
     suspend fun speakOnce(
         text: String,
         personaId: String?,
         uiLanguage: String
-    ) {
-        val file = synthesizeToFile(text, personaId, uiLanguage) ?: return
-        withContext(Dispatchers.Main) {
-            try {
-                val player = MediaPlayer().apply {
-                    setDataSource(file.absolutePath)
-                    setOnCompletionListener {
-                        it.release()
-                        file.delete()
-                    }
-                    setOnErrorListener { mp, _, _ ->
-                        mp.release()
-                        file.delete()
-                        true
-                    }
-                    prepare()
-                    start()
+    ): Boolean {
+        val file = synthesizeToFile(text, personaId, uiLanguage) ?: return false
+        return try {
+            playPreview(file)
+        } finally {
+            file.delete()
+        }
+    }
+
+    suspend fun playPreview(file: File): Boolean = withContext(Dispatchers.Main) {
+        val player = MediaPlayer()
+        try {
+            suspendCancellableCoroutine { result ->
+                player.setOnCompletionListener {
+                    if (result.isActive) result.resume(true)
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to play synthesized audio: ${e.message}", e)
-                file.delete()
+                player.setOnErrorListener { _, _, _ ->
+                    if (result.isActive) result.resume(false)
+                    true
+                }
+                player.setDataSource(file.absolutePath)
+                player.setOnPreparedListener {
+                    if (result.isActive) {
+                        try {
+                            it.start()
+                        } catch (_: IllegalStateException) {
+                            result.resume(false)
+                        }
+                    }
+                }
+                player.prepareAsync()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Cloud TTS preview playback failed: ${e.javaClass.simpleName}")
+            false
+        } finally {
+            player.release()
         }
     }
 }
@@ -259,6 +267,8 @@ class GoogleCloudTtsEngine @Inject constructor(
 private suspend fun <T> Flow<T>.firstOrNullSafe(): T? {
     return try {
         first()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         null
     }
