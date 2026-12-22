@@ -18,6 +18,9 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitSizeStep
 import com.elroi.lemurloop.domain.lemurdigits.FigurativeDigitsConfig
+import com.elroi.lemurloop.domain.briefing.BriefingPlaybackOutcome
+import com.elroi.lemurloop.domain.briefing.BriefingPlaybackStatusRecorder
+import com.elroi.lemurloop.domain.briefing.PreparedBriefing
 
 data class PersonaTemperament(
     val styleRules: String,
@@ -156,8 +159,14 @@ internal data class BriefingCacheEntry(
     val script: String?,
     val timestamp: Long,
     val inputKey: String?,
-    val weather: String? = null
+    val weather: String? = null,
+    val personaId: String? = null
 ) {
+    fun preparedFor(requestKey: String?, now: Long): PreparedBriefing? {
+        val resolvedPersona = personaId ?: return null
+        return scriptFor(requestKey, now)?.let { PreparedBriefing(it, resolvedPersona) }
+    }
+
     fun scriptFor(requestKey: String?, now: Long): String? {
         val text = script ?: return null
         if (inputKey != requestKey || text.isBlank() || text.startsWith("ERROR:")) return null
@@ -174,7 +183,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 @Singleton
 class SettingsManager @Inject constructor(
     @ApplicationContext private val context: Context
-) {
+) : BriefingPlaybackStatusRecorder {
     companion object {
         val LOCATION_KEY = stringPreferencesKey("location")
         val IS_CELSIUS_KEY = booleanPreferencesKey("is_celsius")
@@ -225,6 +234,9 @@ class SettingsManager @Inject constructor(
         val LAST_BRIEFING_SCRIPT = stringPreferencesKey("last_briefing_script")
         val LAST_BRIEFING_TIME = androidx.datastore.preferences.core.longPreferencesKey("last_briefing_time")
         val LAST_BRIEFING_INPUT_KEY = stringPreferencesKey("last_briefing_input_key")
+        val LAST_BRIEFING_PERSONA = stringPreferencesKey("last_briefing_persona")
+        val LAST_BRIEFING_VOICE_RUN_ID = stringPreferencesKey("last_briefing_voice_run_id")
+        val LAST_BRIEFING_VOICE_STATUS = stringPreferencesKey("last_briefing_voice_status")
         val LAST_WEATHER_CACHE = stringPreferencesKey("last_weather_cache")
         val LAST_FACT_CACHE = stringPreferencesKey("last_fact_cache")
         val LAST_GEN_STATUS = stringPreferencesKey("last_gen_status") // Format: "weather:ok|calendar:ok|gemini:fail"
@@ -415,6 +427,7 @@ class SettingsManager @Inject constructor(
             script = preferences[LAST_BRIEFING_SCRIPT],
             timestamp = preferences[LAST_BRIEFING_TIME] ?: 0L,
             inputKey = preferences[LAST_BRIEFING_INPUT_KEY],
+            personaId = preferences[LAST_BRIEFING_PERSONA],
             weather = preferences[LAST_WEATHER_CACHE]
         )
     }
@@ -426,12 +439,14 @@ class SettingsManager @Inject constructor(
         fact: String? = null,
         status: String? = null,
         error: String? = null,
-        inputKey: String? = null
+        inputKey: String? = null,
+        personaId: String? = null
     ) {
         context.dataStore.edit { settings ->
             settings[LAST_BRIEFING_SCRIPT] = script
             settings[LAST_BRIEFING_TIME] = timestamp
             inputKey?.let { settings[LAST_BRIEFING_INPUT_KEY] = it } ?: settings.remove(LAST_BRIEFING_INPUT_KEY)
+            personaId?.let { settings[LAST_BRIEFING_PERSONA] = it } ?: settings.remove(LAST_BRIEFING_PERSONA)
             weather?.let { settings[LAST_WEATHER_CACHE] = it } ?: settings.remove(LAST_WEATHER_CACHE)
             fact?.let { settings[LAST_FACT_CACHE] = it } ?: settings.remove(LAST_FACT_CACHE)
             status?.let { settings[LAST_GEN_STATUS] = it } ?: settings.remove(LAST_GEN_STATUS)
@@ -442,6 +457,24 @@ class SettingsManager @Inject constructor(
     val lastFactCacheFlow: Flow<String?> = context.dataStore.data.map { it[LAST_FACT_CACHE] }
     val lastGenStatusFlow: Flow<String> = context.dataStore.data.map { it[LAST_GEN_STATUS] ?: "waiting:pending" }
     val lastGenErrorFlow: Flow<String?> = context.dataStore.data.map { it[LAST_GEN_ERROR] }
+    val lastBriefingVoiceStatusFlow: Flow<String> = context.dataStore.data.map {
+        BriefingPlaybackOutcome.fromStorage(it[LAST_BRIEFING_VOICE_STATUS]).storageValue
+    }
+
+    override suspend fun startBriefingPlayback(runId: String) {
+        context.dataStore.edit { settings ->
+            settings[LAST_BRIEFING_VOICE_RUN_ID] = runId
+            settings[LAST_BRIEFING_VOICE_STATUS] = BriefingPlaybackOutcome.PENDING.storageValue
+        }
+    }
+
+    override suspend fun finishBriefingPlayback(runId: String, outcome: BriefingPlaybackOutcome) {
+        context.dataStore.edit { settings ->
+            if (settings[LAST_BRIEFING_VOICE_RUN_ID] == runId) {
+                settings[LAST_BRIEFING_VOICE_STATUS] = outcome.storageValue
+            }
+        }
+    }
 
     val isAutoLocationFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[IS_AUTO_LOCATION_KEY] ?: false // Default to manual location

@@ -11,6 +11,8 @@ import com.elroi.lemurloop.domain.manager.CalendarManager
 import com.elroi.lemurloop.domain.manager.GeminiManager
 import com.elroi.lemurloop.domain.manager.LocalLLMManager
 import com.elroi.lemurloop.domain.repository.AlarmRepository
+import com.elroi.lemurloop.domain.briefing.BriefingPersonaSelection
+import com.elroi.lemurloop.domain.briefing.PreparedBriefing
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -45,7 +47,10 @@ class BriefingGenerator @Inject constructor(
     private val generationLock = Mutex()
 
     /** [alarmId] resolves that alarm's persona override, if any; null uses the global default persona. */
-    suspend fun generateBriefing(alarmId: String? = null): String = withContext(Dispatchers.IO) {
+    suspend fun generateBriefing(alarmId: String? = null): String = prepareBriefing(alarmId).script
+
+    /** Prepares one script/persona pair so Surprise stays stable through synthesis and playback. */
+    suspend fun prepareBriefing(alarmId: String? = null): PreparedBriefing = withContext(Dispatchers.IO) {
         val request = readRequest(alarmId)
         val cached = getCachedBriefing(request.cacheKey)
         if (cached != null) {
@@ -58,28 +63,31 @@ class BriefingGenerator @Inject constructor(
             if (postLockCached != null) return@withLock postLockCached
 
             BriefingStateManager.updateStatus("Activating LemurLoop brain cells...")
-            val generated = generateFullBriefing(request)
-
-            generated
+            PreparedBriefing(generateFullBriefing(request), request.persona)
         }
 
-        if (script.isNotBlank() && !script.startsWith("ERROR:")) {
-            return@withContext script.trim()
+        if (script.script.isNotBlank() && !script.script.startsWith("ERROR:")) {
+            return@withContext script.copy(script = script.script.trim())
         }
 
         BriefingStateManager.updateStatus("AI is sleeping... using standard backup script.")
-        "Rise and shine! Your day is waiting for you."
+        PreparedBriefing("Rise and shine! Your day is waiting for you.", request.persona)
     }
 
     /** [alarmId] resolves that alarm's persona override, if any; null uses the global default persona. */
-    suspend fun refreshBriefing(alarmId: String? = null): String? = withContext(Dispatchers.IO) {
+    suspend fun refreshBriefing(alarmId: String? = null): String? =
+        refreshPreparedBriefing(alarmId)?.script
+
+    suspend fun refreshPreparedBriefing(alarmId: String? = null): PreparedBriefing? = withContext(Dispatchers.IO) {
         generationLock.withLock {
-            generateFullBriefing(readRequest(alarmId))
+            val request = readRequest(alarmId)
+            generateFullBriefing(request).takeIf { it.isNotBlank() }
+                ?.let { PreparedBriefing(it.trim(), request.persona) }
         }
     }
 
-    private suspend fun getCachedBriefing(requestKey: String?): String? =
-        settingsManager.briefingCacheFlow.first().scriptFor(requestKey, System.currentTimeMillis())
+    private suspend fun getCachedBriefing(requestKey: String?): PreparedBriefing? =
+        settingsManager.briefingCacheFlow.first().preparedFor(requestKey, System.currentTimeMillis())
 
     private suspend fun readRequest(alarmId: String?): BriefingRequest {
         val settings = settingsManager.alarmDefaultsFlow.first()
@@ -93,9 +101,15 @@ class BriefingGenerator @Inject constructor(
         val autoLocation = settingsManager.isAutoLocationFlow.first()
         val savedCity = settingsManager.locationFlow.first().trim()
         val deviceCity = if (settings.briefingIncludeWeather && autoLocation) readDeviceCity(locale) else null
+        val requestedPersona = BriefingPersonaSelection.requestedPersona(
+            alarmOverride = alarmPersona,
+            globalDefault = settings.aiPersona,
+            globalSurprise = settings.aiPersonaSurprise
+        )
         return BriefingRequest(
             alarmId = alarmId,
-            persona = resolvePersona(alarmPersona, settings.aiPersona),
+            persona = BriefingPersonaSelection.resolve(requestedPersona),
+            requestedPersona = requestedPersona,
             settings = settings,
             locale = locale,
             date = LocalDate.now(),
@@ -362,7 +376,8 @@ class BriefingGenerator @Inject constructor(
                 !isCloudEnabled -> "AI skipped: Cloud Enhancement is disabled."
                 else -> "Cloud writing unavailable or did not match the expected briefing format."
             },
-            inputKey = request.cacheKey
+            inputKey = request.cacheKey,
+            personaId = request.persona
         )
         
         return finalScript.trim()
@@ -454,7 +469,13 @@ REWRITTEN:""".trimIndent()
     companion object {
         /** The per-alarm persona override wins when set; otherwise the global default persona applies. */
         internal fun resolvePersona(alarmOverride: String?, globalDefault: String): String =
-            alarmOverride ?: globalDefault
+            BriefingPersonaSelection.resolve(
+                BriefingPersonaSelection.requestedPersona(
+                    alarmOverride = alarmOverride,
+                    globalDefault = globalDefault,
+                    globalSurprise = false
+                )
+            )
     }
 
     private fun getWeatherDescription(code: Int): String {

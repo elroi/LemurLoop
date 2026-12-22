@@ -374,6 +374,10 @@
     <string name="settings_health_calendar">יומן</string>
     <string name="settings_health_ai_brain">מוח AI</string>
     <string name="settings_health_ai_voice">קול AI</string>
+    <string name="settings_health_voice_cloud">ענן</string>
+    <string name="settings_health_voice_on_device">במכשיר</string>
+    <string name="settings_health_failed">נכשל</string>
+    <string name="settings_health_pending">ממתין</string>
     <string name="settings_issue_tap_details">בעיה: %1$s… (הקש לפרטים)</string>
     <string name="settings_toast_brain_wiped">זיכרון המוח נמחק</string>
     <string name="settings_toast_calendar_required">נדרש גישה ליומן כדי לכלול אירועים בבריפינג</string>

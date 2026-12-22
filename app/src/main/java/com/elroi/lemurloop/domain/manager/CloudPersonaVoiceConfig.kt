@@ -29,7 +29,7 @@ internal fun isEnglishPersonaLanguage(languageTag: String): Boolean =
     Locale.forLanguageTag(languageTag.replace('_', '-')).language == Locale.ENGLISH.language
 
 fun getCloudPersonaVoiceConfig(personaId: String, uiLanguage: String): CloudPersonaVoiceConfig {
-    val persona = if (personaId == "SURPRISE") englishCastVoices.keys.random() else personaId
+    val persona = personaId
     if (isEnglishPersonaLanguage(uiLanguage)) {
         englishCastVoices[persona]?.let { return it }
     }
