@@ -20,6 +20,9 @@ interface TtsEngine {
     fun initializeIfNeeded()
     suspend fun speak(text: String, personaId: String? = null)
 
+    /** Returns true only when the full briefing utterance reaches onDone. */
+    suspend fun speakBriefingAndAwait(text: String, personaId: String? = null): Boolean
+
     /**
      * Speak [text] and suspend until the engine actually finishes speaking it
      * (UtteranceProgressListener.onDone for this specific utterance, or onError), plus a short
@@ -57,6 +60,8 @@ class TextToSpeechManager @Inject constructor(
     /** Per-utterance completion signals for [speakAndAwait], keyed by utterance id. */
     private val pendingUtterances =
         java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<Unit>>()
+    private val pendingBriefingUtterances =
+        java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<Boolean>>()
 
     init {
         initializeIfNeeded()
@@ -93,6 +98,7 @@ class TextToSpeechManager @Inject constructor(
                     override fun onDone(utteranceId: String?) {
                         Log.d("TTS_DEBUG", "TTS finished speaking")
                         utteranceId?.let { pendingUtterances.remove(it)?.complete(Unit) }
+                        utteranceId?.let { pendingBriefingUtterances.remove(it)?.complete(true) }
                         // Only the briefing utterance drives the briefing state machine. A voice-challenge
                         // utterance completes its own deferred above; emitting here would make AlarmService
                         // treat the spoken math question as a finished briefing and dismiss the alarm.
@@ -107,6 +113,7 @@ class TextToSpeechManager @Inject constructor(
                         Log.e("TTS_DEBUG", "TTS encountered an error")
                         // Complete the awaiting caller so speakAndAwait never hangs on an error.
                         utteranceId?.let { pendingUtterances.remove(it)?.complete(Unit) }
+                        utteranceId?.let { pendingBriefingUtterances.remove(it)?.complete(false) }
                         // Same guard as onDone: don't let a voice-challenge utterance's error trip the
                         // briefing-complete path. The briefing still fires completion on its own error.
                         if (notifiesBriefingComplete(utteranceId)) {
@@ -152,6 +159,36 @@ class TextToSpeechManager @Inject constructor(
             @Suppress("DEPRECATION")
             tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, hashmap)
         }
+    }
+
+    override suspend fun speakBriefingAndAwait(text: String, personaId: String?): Boolean {
+        initializeIfNeeded()
+        val ready = kotlinx.coroutines.withTimeoutOrNull(TTS_INIT_TIMEOUT_MS) {
+            isInitialized.first { it }
+            true
+        } ?: false
+        if (!ready) return false
+
+        applyPersonaVoiceConfig(personaId)
+        setTtsStream(android.media.AudioAttributes.USAGE_MEDIA)
+        val cleanText = text.replace(Regex("""[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F700}-\x{1F77F}\x{1F780}-\x{1F7FF}\x{1F800}-\x{1F8FF}\x{1F900}-\x{1F9FF}\x{1FA00}-\x{1FA6F}\x{1FA70}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{2300}-\x{23FF}]"""), "")
+        val utteranceId = "$BRIEFING_AWAIT_UTTERANCE_PREFIX${java.util.UUID.randomUUID()}"
+        val completion = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        pendingBriefingUtterances[utteranceId] = completion
+        val params = android.os.Bundle().apply {
+            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
+        }
+        val queued = tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        if (queued == null || queued == TextToSpeech.ERROR) {
+            pendingBriefingUtterances.remove(utteranceId)
+            return false
+        }
+
+        val completed = kotlinx.coroutines.withTimeoutOrNull(FULL_BRIEFING_TIMEOUT_MS) {
+            completion.await()
+        } ?: false
+        pendingBriefingUtterances.remove(utteranceId)
+        return completed
     }
 
     override suspend fun speakAndAwait(text: String, personaId: String?, settlingGapMs: Long) {
@@ -201,11 +238,16 @@ class TextToSpeechManager @Inject constructor(
         // Release any speakAndAwait callers so they don't hang after the engine is gone.
         pendingUtterances.values.forEach { it.complete(Unit) }
         pendingUtterances.clear()
+        pendingBriefingUtterances.values.forEach { it.complete(false) }
+        pendingBriefingUtterances.clear()
     }
 
     companion object {
         /** Safety net for an engine that reports neither onDone nor onError. */
         private const val SPEAK_TIMEOUT_MS = 15_000L
+        private const val TTS_INIT_TIMEOUT_MS = 10_000L
+        private const val FULL_BRIEFING_TIMEOUT_MS = 120_000L
+        private const val BRIEFING_AWAIT_UTTERANCE_PREFIX = "briefing_utterance_"
 
         /**
          * Utterance id for the spoken wake-up briefing. Only this utterance's completion drives

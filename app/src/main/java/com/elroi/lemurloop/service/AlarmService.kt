@@ -19,6 +19,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.elroi.lemurloop.R
 import com.elroi.lemurloop.domain.alarm.AlarmRingSession
+import com.elroi.lemurloop.domain.briefing.BriefingPlaybackOutcome
+import com.elroi.lemurloop.domain.briefing.FullBriefingPlayback
+import com.elroi.lemurloop.domain.briefing.PreparedBriefing
 import com.elroi.lemurloop.receiver.AlarmReceiver
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.UUID
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -65,9 +69,8 @@ class AlarmService : Service() {
     private var volumeAnimator: android.animation.ValueAnimator? = null
     private var accountabilityJob: kotlinx.coroutines.Job? = null
     private var ttsJob: kotlinx.coroutines.Job? = null
-    private var precomputedBriefing: kotlinx.coroutines.Deferred<String>? = null
+    private var precomputedBriefing: kotlinx.coroutines.Deferred<PreparedBriefing>? = null
     private var precomputedCloudAudio: kotlinx.coroutines.Deferred<java.io.File?>? = null
-    private var cloudMediaPlayer: android.media.MediaPlayer? = null
     private var vibrator: android.os.Vibrator? = null
     private var vibrationJob: kotlinx.coroutines.Job? = null
 
@@ -97,6 +100,7 @@ class AlarmService : Service() {
     private var currentWakeupCheckDelayMinutes: Int = 3
     private var currentWakeupCheckTimeoutSeconds: Int = 60
     private var currentBriefingTimeoutSeconds: Int = 30
+    private var currentBriefingPersona: String? = null
     private var currentVibrationPattern: String = "BASIC"
     private var currentVibrationStartGapSeconds: Int = 30
     
@@ -333,15 +337,14 @@ class AlarmService : Service() {
             com.elroi.lemurloop.domain.manager.BriefingStateManager.startGenerating()
             ttsManager.initializeIfNeeded()
             precomputedBriefing = serviceScope.async {
-                briefingGenerator.generateBriefing(currentAlarmId)
+                briefingGenerator.prepareBriefing(currentAlarmId)
             }
             precomputedCloudAudio = serviceScope.async {
                 try {
-                    val script = precomputedBriefing?.await() ?: briefingGenerator.generateBriefing(currentAlarmId)
-                    val filtered = BriefingUtils.filterBriefingForTts(script)
-                    val persona = resolveOnDeviceTtsPersona()
+                    val prepared = awaitPreparedBriefing()
+                    val filtered = BriefingUtils.filterBriefingForTts(prepared.script)
                     val uiLanguage = java.util.Locale.getDefault().language
-                    cloudTtsEngine.synthesizeToFile(filtered, persona, uiLanguage)
+                    cloudTtsEngine.synthesizeToFile(filtered, prepared.personaId, uiLanguage)
                 } catch (e: Exception) {
                     Log.w("TTS_DEBUG", "Cloud TTS precompute failed: ${e.message}")
                     null
@@ -482,7 +485,8 @@ class AlarmService : Service() {
             // Start the briefing retrieval and UI update IMMEDIATELY, don't wait for ringtone fade-out
             ttsJob = serviceScope.launch {
                 Log.d("TTS_DEBUG", "Awaiting pre-computed briefing...")
-                val briefing = precomputedBriefing?.await() ?: briefingGenerator.generateBriefing(currentAlarmId)
+                val prepared = awaitPreparedBriefing()
+                val briefing = prepared.script
                 Log.d("TTS_DEBUG", "Briefing ready")
                 
                 com.elroi.lemurloop.domain.manager.BriefingStateManager.onBriefingReady(briefing)
@@ -500,45 +504,33 @@ class AlarmService : Service() {
                             audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, targetVolume, 0)
                         }
                         serviceScope.launch {
-                            val cloudFile = precomputedCloudAudio?.await()
-                            suspend fun speakOnDevice() {
-                                val filteredBriefing = BriefingUtils.filterBriefingForTts(briefing)
-                                ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())
-                            }
-                            if (cloudFile != null) {
-                                try {
-                                    val player = android.media.MediaPlayer()
-                                    cloudMediaPlayer = player
-                                    player.apply {
-                                        setDataSource(cloudFile.absolutePath)
-                                        setOnCompletionListener {
-                                            if (cloudMediaPlayer !== it) return@setOnCompletionListener
-                                            it.release()
-                                            cloudMediaPlayer = null
-                                            cloudFile.delete()
-                                            com.elroi.lemurloop.domain.manager.BriefingStateManager.markCompleted()
-                                        }
-                                        setOnErrorListener { mp, _, _ ->
-                                            if (cloudMediaPlayer !== mp) return@setOnErrorListener true
-                                            mp.release()
-                                            cloudMediaPlayer = null
-                                            cloudFile.delete()
-                                            serviceScope.launch { speakOnDevice() }
-                                            true
-                                        }
-                                        prepare()
-                                        start()
+                            var cloudFile: java.io.File? = null
+                            val filteredPrepared = prepared.copy(
+                                script = BriefingUtils.filterBriefingForTts(briefing)
+                            )
+                            val outcome = try {
+                                FullBriefingPlayback.play(
+                                    prepared = filteredPrepared,
+                                    runId = UUID.randomUUID().toString(),
+                                    statusRecorder = settingsManager,
+                                    playCloud = {
+                                        precomputedCloudAudio?.await()?.let { file ->
+                                            cloudFile = file
+                                            cloudTtsEngine.playPreview(file)
+                                        } ?: false
+                                    },
+                                    playOnDevice = { ready ->
+                                        ttsManager.speakBriefingAndAwait(ready.script, ready.personaId)
                                     }
-                                } catch (e: Exception) {
-                                    cloudMediaPlayer?.release()
-                                    cloudMediaPlayer = null
-                                    Log.w("TTS_DEBUG", "Cloud briefing playback failed; using on-device speech.")
-                                    cloudFile.delete()
-                                    speakOnDevice()
-                                }
-                            } else {
-                                speakOnDevice()
+                                )
+                            } finally {
+                                cloudFile?.delete()
                             }
+                            Log.d("TTS_DEBUG", "Full briefing playback outcome=$outcome persona=${prepared.personaId}")
+                            if (outcome == BriefingPlaybackOutcome.FAILED) {
+                                Log.w("TTS_DEBUG", "Neither cloud nor on-device briefing audio completed.")
+                            }
+                            com.elroi.lemurloop.domain.manager.BriefingStateManager.markCompleted()
                         }
                     } else if (currentBriefingEnabled) {
                         // If briefing is enabled but TTS is off (or sound is off), 
@@ -620,11 +612,6 @@ class AlarmService : Service() {
 
     private fun handleStopTts() {
         Log.d("TTS_DEBUG", "handleStopTts called")
-        cloudMediaPlayer?.let {
-            it.stop()
-            it.release()
-            cloudMediaPlayer = null
-        }
         precomputedBriefing?.cancel()
         ttsJob?.cancel()
         ttsManager.shutdown()
@@ -906,13 +893,15 @@ class AlarmService : Service() {
         accountabilityJob?.cancel()
     }
 
-    /**
-     * Persona for briefing TTS (on-device and cloud precompute). Prefers the firing
-     * alarm's [Alarm.aiPersona]; falls back to general AlarmDefaults when the row
-     * has no override or cannot be loaded. Passing null into [TtsEngine.speak] would
-     * also fall back inside TextToSpeechManager — we resolve here so cloud + local share one path.
-     */
+    /** Keeps the prepared script's concrete persona available to playback and resume actions. */
+    private suspend fun awaitPreparedBriefing(): PreparedBriefing {
+        val prepared = precomputedBriefing?.await() ?: briefingGenerator.prepareBriefing(currentAlarmId)
+        currentBriefingPersona = prepared.personaId
+        return prepared
+    }
+
     private suspend fun resolveOnDeviceTtsPersona(): String {
+        currentBriefingPersona?.let { return it }
         val alarmPersona = currentAlarmId?.let { repository.getAlarmById(it)?.aiPersona }
         return alarmPersona
             ?: settingsManager.alarmDefaultsFlow.first().aiPersona

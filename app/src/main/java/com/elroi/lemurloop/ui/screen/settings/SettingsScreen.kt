@@ -1918,6 +1918,7 @@ fun IntelligenceHealthView(viewModel: SettingsViewModel, onWipeBrainMemory: () -
     }
     
     val aiState = statusParts["ai"] ?: "pending"
+    val voiceState = statusParts["voice"] ?: "pending"
     val containerColor = when(aiState) {
         "ok" -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         "draft" -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
@@ -1946,7 +1947,7 @@ fun IntelligenceHealthView(viewModel: SettingsViewModel, onWipeBrainMemory: () -
                 HealthIndicator(stringResource(R.string.settings_health_weather), statusParts["weather"] ?: "pending", Modifier.weight(1f))
                 HealthIndicator(stringResource(R.string.settings_health_calendar), statusParts["calendar"] ?: "pending", Modifier.weight(1f))
                 HealthIndicator(stringResource(R.string.settings_health_ai_brain), aiState, Modifier.weight(1f))
-                HealthIndicator(stringResource(R.string.settings_health_ai_voice), aiState, Modifier.weight(1f))
+                HealthIndicator(stringResource(R.string.settings_health_ai_voice), voiceState, Modifier.weight(1f))
             }
 
             error?.takeIf { it.isNotBlank() }?.let { e ->
@@ -2063,10 +2064,17 @@ fun IntelligenceHealthView(viewModel: SettingsViewModel, onWipeBrainMemory: () -
 @Composable
 fun HealthIndicator(name: String, status: String, modifier: Modifier = Modifier) {
     val color = when(status) {
-        "ok" -> MaterialTheme.colorScheme.primary
+        "ok", "cloud", "on_device" -> MaterialTheme.colorScheme.primary
         "fail" -> MaterialTheme.colorScheme.error
         "cached" -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.outline
+    }
+    val statusLabel = when (status) {
+        "cloud" -> stringResource(R.string.settings_health_voice_cloud)
+        "on_device" -> stringResource(R.string.settings_health_voice_on_device)
+        "fail" -> stringResource(R.string.settings_health_failed)
+        "pending" -> stringResource(R.string.settings_health_pending)
+        else -> status
     }
     
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
@@ -2076,7 +2084,7 @@ fun HealthIndicator(name: String, status: String, modifier: Modifier = Modifier)
                 .background(color = color, shape = CircleShape)
         )
         Text(name, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
-        Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(statusLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

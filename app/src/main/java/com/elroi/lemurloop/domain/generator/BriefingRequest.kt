@@ -15,7 +15,8 @@ internal data class BriefingRequest(
     val autoLocation: Boolean,
     val celsius: Boolean,
     val cloudEnabled: Boolean,
-    val calendarReadable: Boolean
+    val calendarReadable: Boolean,
+    val requestedPersona: String = persona
 ) {
     val english: Boolean get() = locale.language == Locale.ENGLISH.language
     val personaInstruction: String = when (persona) {
@@ -27,11 +28,22 @@ internal data class BriefingRequest(
 
     // English copy cannot reuse a script for a different character, alarm, or set of briefing inputs.
     val cacheKey: String? = if (!english) null else {
+        val cachePersona = if (requestedPersona == "SURPRISE") requestedPersona else persona
+        val cachePersonaInstruction = if (requestedPersona == "SURPRISE") {
+            listOf(
+                settings.promptCoach,
+                settings.promptComedian,
+                settings.promptZen,
+                settings.promptHypeman
+            ).joinToString("\n")
+        } else {
+            personaInstruction
+        }
         val parts = listOf(
-            "english-briefing-v2", alarmId, persona, locale.toLanguageTag(), date,
+            "english-briefing-v3", alarmId, cachePersona, locale.toLanguageTag(), date,
             location, autoLocation, celsius, cloudEnabled, calendarReadable, settings.briefingUserName,
             settings.briefingIncludeWeather, settings.briefingIncludeCalendar, settings.briefingIncludeFact,
-            personaInstruction
+            cachePersonaInstruction
         ).joinToString("") { value ->
             val text = value?.toString()
             if (text == null) "-1:" else "${text.length}:$text"

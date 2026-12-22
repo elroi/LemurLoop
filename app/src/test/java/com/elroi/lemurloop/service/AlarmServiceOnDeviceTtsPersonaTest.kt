@@ -33,8 +33,8 @@ class AlarmServiceOnDeviceTtsPersonaTest {
     @Test
     fun alarmService_speakSites_passResolvedPersona() {
         assertTrue(
-            "Cloud-fallback and local briefing speak must use resolveOnDeviceTtsPersona()",
-            serviceSource.contains("ttsManager.speak(filteredBriefing, resolveOnDeviceTtsPersona())")
+            "Cloud fallback must await the prepared briefing persona through actual playback",
+            serviceSource.contains("ttsManager.speakBriefingAndAwait(ready.script, ready.personaId)")
         )
         assertTrue(
             "ACTION_RESUME_TTS must pass persona into speak",
@@ -43,6 +43,7 @@ class AlarmServiceOnDeviceTtsPersonaTest {
         assertTrue(
             "resolveOnDeviceTtsPersona must prefer alarm.aiPersona then defaults",
             serviceSource.contains("resolveOnDeviceTtsPersona") &&
+                serviceSource.contains("currentBriefingPersona") &&
                 serviceSource.contains("?.aiPersona") &&
                 serviceSource.contains("alarmDefaultsFlow")
         )

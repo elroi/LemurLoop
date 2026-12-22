@@ -50,6 +50,7 @@ class SettingsCompactionTest {
         every { settingsManager.globalBuddiesFlow } returns MutableStateFlow(emptySet())
         every { settingsManager.confirmedBuddyNumbersFlow } returns MutableStateFlow(emptySet())
         every { settingsManager.lastGenStatusFlow } returns MutableStateFlow("")
+        every { settingsManager.lastBriefingVoiceStatusFlow } returns MutableStateFlow("pending")
         every { settingsManager.lastGenErrorFlow } returns MutableStateFlow(null)
         every { settingsManager.lastBriefingScriptFlow } returns MutableStateFlow(null)
         every { settingsManager.alarmCreationStyleFlow } returns MutableStateFlow("WIZARD")

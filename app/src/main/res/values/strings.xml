@@ -372,6 +372,10 @@
     <string name="settings_health_calendar">Calendar</string>
     <string name="settings_health_ai_brain">AI Brain</string>
     <string name="settings_health_ai_voice">AI Voice</string>
+    <string name="settings_health_voice_cloud">Cloud</string>
+    <string name="settings_health_voice_on_device">On-device</string>
+    <string name="settings_health_failed">Failed</string>
+    <string name="settings_health_pending">Pending</string>
     <string name="settings_issue_tap_details">Issue: %1$s… (Tap for details)</string>
     <string name="settings_toast_brain_wiped">Brain memory wiped</string>
     <string name="settings_toast_calendar_required">Calendar access is required to include events in your briefing</string>

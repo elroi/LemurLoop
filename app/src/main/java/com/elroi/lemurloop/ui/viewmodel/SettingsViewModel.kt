@@ -38,6 +38,9 @@ import com.elroi.lemurloop.domain.manager.SettingsSearchRegistry
 import com.elroi.lemurloop.domain.manager.searchSettings
 import com.elroi.lemurloop.domain.manager.SettingSearchTarget
 import com.elroi.lemurloop.R
+import com.elroi.lemurloop.domain.briefing.BriefingPlaybackOutcome
+import com.elroi.lemurloop.domain.briefing.FullBriefingPlayback
+import java.util.UUID
 
 /**
  * Toast message for UI to show via [android.content.Context.getString].
@@ -140,20 +143,20 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Generating...")
 
     val briefingStatus = settingsManager.lastGenStatusFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "waiting:pending")
+    val briefingVoiceStatus = settingsManager.lastBriefingVoiceStatusFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BriefingPlaybackOutcome.PENDING.storageValue)
     val liveHealth = com.elroi.lemurloop.domain.manager.BriefingStateManager.liveHealth
     
-    val combinedHealthStatus = combine(briefingStatus, isBriefingGenerating, liveHealth) { persistent, generating, live ->
+    val combinedHealthStatus = combine(briefingStatus, isBriefingGenerating, liveHealth, briefingVoiceStatus) { persistent, generating, live, voice ->
+        val parts = persistent.split("|").associate {
+            val kv = it.split(":")
+            kv[0] to (kv.getOrNull(1) ?: "unknown")
+        }.toMutableMap()
         if (generating && live.isNotEmpty()) {
-            val parts = persistent.split("|").associate { 
-                val kv = it.split(":")
-                kv[0] to (kv.getOrNull(1) ?: "unknown")
-            }.toMutableMap()
-            
             live.forEach { (k, v) -> parts[k] = v }
-            parts.map { "${it.key}:${it.value}" }.joinToString("|")
-        } else {
-            persistent
         }
+        parts["voice"] = voice
+        parts.map { "${it.key}:${it.value}" }.joinToString("|")
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "waiting:pending")
 
     val briefingError = settingsManager.lastGenErrorFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -547,22 +550,36 @@ class SettingsViewModel @Inject constructor(
         voicePreviewJob?.cancel()
         voicePreviewJob = viewModelScope.launch {
             _isBriefingGenerating.value = true
-            val script = try {
+            val prepared = try {
                 performSaveSettings()
-                briefingGenerator.refreshBriefing()
+                briefingGenerator.refreshPreparedBriefing()
             } finally {
                 _isBriefingGenerating.value = false
             }
             
-            if (!script.isNullOrBlank()) {
-                _previewBriefingScript.value = script
-                val filteredScript = BriefingUtils.filterBriefingForTts(script)
+            if (prepared != null && prepared.script.isNotBlank()) {
+                _previewBriefingScript.value = prepared.script
+                val filteredScript = BriefingUtils.filterBriefingForTts(prepared.script)
                 ttsManager.stop()
                 val useCloud = isCloudTtsEnabled.value && cloudTtsApiKey.value.isNotBlank()
-                val persona = _draftAlarmDefaults.value.aiPersona
                 val uiLanguage = Locale.getDefault().language
-                if (!useCloud || !cloudTtsEngine.speakOnce(filteredScript, persona, uiLanguage)) {
-                    ttsManager.speak(filteredScript, persona)
+                val outcome = FullBriefingPlayback.play(
+                    prepared = prepared.copy(script = filteredScript),
+                    runId = UUID.randomUUID().toString(),
+                    statusRecorder = settingsManager,
+                    playCloud = { ready ->
+                        useCloud && cloudTtsEngine.speakOnce(
+                            ready.script,
+                            ready.personaId,
+                            uiLanguage
+                        )
+                    },
+                    playOnDevice = { ready ->
+                        ttsManager.speakBriefingAndAwait(ready.script, ready.personaId)
+                    }
+                )
+                if (outcome == BriefingPlaybackOutcome.FAILED) {
+                    _message.emit(ToastMessage(R.string.settings_toast_briefing_failed))
                 }
             } else {
                 _message.emit(ToastMessage(R.string.settings_toast_briefing_failed))

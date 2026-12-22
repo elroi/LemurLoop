@@ -43,6 +43,14 @@ class CloudPersonaVoiceConfigTest {
     }
 
     @Test
+    fun getCloudPersonaVoiceConfig_surpriseRequiresEarlierResolution() {
+        val config = getCloudPersonaVoiceConfig(personaId = "SURPRISE", uiLanguage = "en")
+
+        assertEquals("en-US-Wavenet-D", config.voiceName)
+        assertEquals(1.0, config.speakingRate, 0.01)
+    }
+
+    @Test
     fun previewFileName_changedSynthesisInputs_useNewCacheEntry() {
         val voice = getCloudPersonaVoiceConfig("COACH", "en-US")
         val text = PersonaPreviewSamples.getPreviewText("COACH", "en-US")

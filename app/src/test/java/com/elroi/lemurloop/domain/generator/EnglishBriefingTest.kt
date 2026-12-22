@@ -149,12 +149,20 @@ class EnglishBriefingTest {
         )) assertNotEquals(key, changed.cacheKey)
         assertNull(request.copy(locale = Locale.forLanguageTag("he")).cacheKey)
 
+        val surprise = request.copy(persona = "COACH", requestedPersona = "SURPRISE")
+        assertEquals(
+            surprise.cacheKey,
+            surprise.copy(persona = "ZEN").cacheKey
+        )
+
         val time = 1000L
         val legacy = BriefingCacheEntry("old draft", time, null)
-        val current = BriefingCacheEntry("current draft", time, key)
+        val current = BriefingCacheEntry("current draft", time, key, personaId = "COACH")
         assertNull(legacy.scriptFor(key, time))
         assertNull(current.scriptFor(null, time))
         assertEquals("current draft", current.scriptFor(key, time + 1))
+        assertEquals("COACH", current.preparedFor(key, time + 1)?.personaId)
+        assertNull(legacy.preparedFor(key, time + 1))
         assertNull(current.scriptFor(key, time + 7_200_000))
         assertNull(current.scriptFor(key, time - 1))
     }
